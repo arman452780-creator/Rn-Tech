@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Download RN-TECH App</title>
+    <link rel="icon" href="Favicon.jpg" type="image/jpeg">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Theme CSS -->
+    <link rel="stylesheet" href="global.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            background: var(--rn-bg-darkest);
+            position: relative;
+        }
+
+        .download-container {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--rn-border-default);
+            border-radius: var(--rn-radius-2xl);
+            padding: var(--rn-space-2xl) var(--rn-space-xl);
+            max-width: 480px;
+            width: 90%;
+            backdrop-filter: var(--rn-glass-blur);
+            box-shadow: var(--rn-shadow-xl);
+            animation: rn-scale-in var(--rn-transition-default);
+            position: relative;
+            z-index: 10;
+        }
+
+        .brand-logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            margin-bottom: var(--rn-space-md);
+            box-shadow: var(--rn-glow-cyan);
+            animation: rn-glow-pulse 3s infinite;
+        }
+
+        .brand-name {
+            font-size: var(--rn-size-2xl);
+            font-weight: var(--rn-fw-bold);
+            margin-bottom: var(--rn-space-xs);
+        }
+
+        .brand-name span {
+            color: var(--rn-color-primary);
+        }
+
+        .status-title {
+            color: var(--rn-text-primary);
+            font-size: var(--rn-size-lg);
+            margin-bottom: var(--rn-space-xs);
+            font-weight: var(--rn-fw-semibold);
+        }
+
+        .status-subtitle {
+            color: var(--rn-text-muted);
+            font-size: var(--rn-size-sm);
+            margin-bottom: var(--rn-space-lg);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(0, 242, 255, 0.1);
+            border-top-color: var(--rn-color-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto var(--rn-space-lg);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--rn-space-md);
+            background: rgba(0, 0, 0, 0.2);
+            padding: var(--rn-space-md);
+            border-radius: var(--rn-radius-lg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: var(--rn-space-xl);
+            text-align: left;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all var(--rn-transition-default);
+        }
+
+        .meta-grid.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .meta-label {
+            font-size: 0.75rem;
+            color: var(--rn-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: var(--rn-fw-semibold);
+        }
+
+        .meta-value {
+            color: var(--rn-text-primary);
+            font-size: 0.95rem;
+            font-weight: var(--rn-fw-medium);
+        }
+        
+        .meta-value .badge {
+            background: var(--rn-color-primary);
+            color: #000;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-left: 4px;
+        }
+
+        .fallback-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            flex-direction: column;
+            gap: var(--rn-space-sm);
+        }
+
+        .fallback-section.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .error-state {
+            display: none;
+        }
+
+        .error-state.show {
+            display: block;
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            color: var(--rn-color-error);
+            margin-bottom: var(--rn-space-md);
+            text-shadow: var(--rn-glow-crimson);
+        }
+
+        .footer {
+            margin-top: var(--rn-space-2xl);
+            font-size: 0.8rem;
+            color: var(--rn-text-dim);
+        }
+        
+        /* Toast setup from admin-common */
+        .rn-toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(15, 15, 25, 0.9);
+            color: var(--rn-text-primary);
+            padding: 16px 24px;
+            border-radius: var(--rn-radius-lg);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 99999;
+            border-left: 4px solid var(--rn-color-primary);
+            transform: translateY(100px) scale(0.9);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: var(--rn-glass-blur);
+        }
+        .rn-toast.show {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="download-container" id="mainContainer">
+        <!-- Main Loader / Success State -->
+        <div id="loaderState">
+            <img src="Favicon.jpg" alt="RN-TECH Logo" class="brand-logo">
+            <h1 class="brand-name">RN-TECH<span>.</span></h1>
+            
+            <div id="loadingSpinner" class="spinner"></div>
+            
+            <h2 id="statusTitle" class="status-title">Searching for release...</h2>
+            <p id="statusSubtitle" class="status-subtitle">Please wait while we prepare your download.</p>
+
+            <div id="metaGrid" class="meta-grid">
+                <div class="meta-item">
+                    <span class="meta-label">Latest Version</span>
+                    <span class="meta-value" id="metaVersion">-- <span class="badge">LATEST</span></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">APK Size</span>
+                    <span class="meta-value" id="metaSize">-- MB</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Release Date</span>
+                    <span class="meta-value" id="metaDate">--</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">Provider</span>
+                    <span class="meta-value" id="metaProvider">--</span>
+                </div>
+            </div>
+
+            <div id="fallbackSection" class="fallback-section">
+                <p style="font-size: 0.9rem; color: var(--rn-text-muted); margin-bottom: 0;">Download did not start automatically?</p>
+                <a href="#" id="downloadNowBtn" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-download"></i> Download Now
+                </a>
+                <button type="button" id="copyLinkBtn" class="btn btn-outline" style="width: 100%;">
+                    <i class="fas fa-link"></i> Copy Download Link
+                </button>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="error-state">
+            <i class="fas fa-exclamation-circle error-icon"></i>
+            <h2 class="status-title" id="errorTitle">Download Unavailable</h2>
+            <p class="status-subtitle" id="errorSubtitle">No active release is currently available.</p>
+            <a href="index.html" class="btn btn-outline" style="margin-top: 1rem;">
+                <i class="fas fa-home"></i> Return to Homepage
+            </a>
+        </div>
+
+        <div class="footer">
+            Powered by RN-TECH
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast" class="rn-toast"></div>
+
+    <script type="module">
+        import { appService } from './js/app-service.js';
+
+        // DOM Elements
+        const statusTitle = document.getElementById('statusTitle');
+        const statusSubtitle = document.getElementById('statusSubtitle');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const metaGrid = document.getElementById('metaGrid');
+        
+        const metaVersion = document.getElementById('metaVersion');
+        const metaSize = document.getElementById('metaSize');
+        const metaDate = document.getElementById('metaDate');
+        const metaProvider = document.getElementById('metaProvider');
+        
+        const fallbackSection = document.getElementById('fallbackSection');
+        const downloadNowBtn = document.getElementById('downloadNowBtn');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        
+        const loaderState = document.getElementById('loaderState');
+        const errorState = document.getElementById('errorState');
+        const errorTitle = document.getElementById('errorTitle');
+        const errorSubtitle = document.getElementById('errorSubtitle');
+
+        // Simple Toast implementation
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            let icon = 'info-circle';
+            if(type === 'success') icon = 'check-circle';
+            if(type === 'error') icon = 'exclamation-circle';
+            
+            toast.innerHTML = `<i class="fas fa-${icon} rn-toast-icon"></i> <span>${message}</span>`;
+            toast.className = `rn-toast show ${type}`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showError(title, subtitle) {
+            loaderState.style.display = 'none';
+            errorState.classList.add('show');
+            errorTitle.textContent = title;
+            errorSubtitle.textContent = subtitle;
+        }
+
+        async function initDownload() {
+            try {
+                // Fetch the active release
+                const release = await appService.getLatestRelease();
+
+                if (!release) {
+                    showError("No APK Available", "There is currently no active app release published.");
+                    return;
+                }
+
+                const directLink = release.direct_download_link || release.download_link;
+
+                if (!directLink) {
+                    showError("Link Unavailable", "The download link is temporarily unavailable. Please try again later.");
+                    return;
+                }
+
+                // Populate Meta
+                metaVersion.innerHTML = `${release.version || 'Unknown'} <span class="badge">LATEST</span>`;
+                metaSize.textContent = release.apk_size || 'Unknown';
+                
+                const dateValue = release.created_at ? new Date(release.created_at) : new Date();
+                metaDate.textContent = isNaN(dateValue) ? 'Unknown' : dateValue.toLocaleDateString();
+                metaProvider.textContent = release.provider || 'Google Drive';
+
+                // Update Status UI
+                statusTitle.textContent = "Preparing your download...";
+                statusSubtitle.textContent = "Redirecting you securely to the latest release.";
+                metaGrid.classList.add('show');
+                
+                // Configure Fallback Buttons
+                downloadNowBtn.href = directLink;
+                copyLinkBtn.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(directLink);
+                        showToast("Link copied to clipboard!", "success");
+                    } catch (err) {
+                        showToast("Failed to copy link", "error");
+                    }
+                });
+
+                // Wait 1.5s for professional UX, then redirect
+                setTimeout(() => {
+                    loadingSpinner.style.display = 'none';
+                    statusTitle.textContent = "Downloading...";
+                    statusSubtitle.textContent = "Your download has started.";
+                    
+                    // Show fallback section just in case redirect doesn't work (e.g. pop-up blocked)
+                    fallbackSection.classList.add('show');
+                    
+                    // Trigger redirect
+                    window.location.href = directLink;
+                }, 1500);
+
+            } catch (error) {
+                console.error("Download Error:", error);
+                showError("System Error", "An unexpected error occurred while fetching the download link.");
+            }
+        }
+
+        // Start flow on load
+        window.addEventListener('DOMContentLoaded', initDownload);
+    </script>
+</body>
+</html>

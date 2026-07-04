@@ -66,11 +66,14 @@ body {
     flex-grow: 1;
     overflow-y: auto;
     min-height: 0;
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
 }
 
 /* Custom scrollbar for nav-menu */
 .nav-menu::-webkit-scrollbar {
-    width: 4px;
+    width: 0;
+    display: none;
 }
 .nav-menu::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.1);
@@ -274,6 +277,49 @@ body {
     outline: none;
     border-color: var(--rn-color-primary);
     background: rgba(0, 242, 255, 0.05);
+    box-shadow: var(--rn-glow-cyan);
+}
+
+/* Fix browser autofill background */
+.form-input:-webkit-autofill,
+.form-input:-webkit-autofill:hover, 
+.form-input:-webkit-autofill:focus, 
+.form-input:-webkit-autofill:active {
+    transition: background-color 5000s ease-in-out 0s;
+    -webkit-text-fill-color: var(--rn-text-primary) !important;
+}
+
+/* Remove arrows from number inputs */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+input[type="file"].form-input {
+    padding: 6px;
+    color: var(--rn-text-muted);
+}
+
+input[type="file"].form-input::file-selector-button {
+    background: transparent;
+    color: var(--rn-color-primary);
+    border: 1px solid var(--rn-color-primary);
+    padding: 6px 12px;
+    border-radius: var(--rn-radius-sm);
+    cursor: pointer;
+    margin-right: 15px;
+    font-weight: var(--rn-fw-semibold);
+    font-family: var(--rn-font-primary);
+    transition: all var(--rn-transition-default);
+}
+
+input[type="file"].form-input::file-selector-button:hover {
+    background: var(--rn-color-primary);
+    color: #0b1121;
     box-shadow: var(--rn-glow-cyan);
 }
 
@@ -657,4 +703,147 @@ select.form-input option {
     .action-menu-popup.active {
         transform: translate(-50%, 0) scale(1);
     }
+}
+
+/* ============================================================
+   APP MANAGEMENT MODULE
+   ============================================================ */
+.app-management-grid {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 2rem;
+    align-items: flex-start;
+}
+
+@media (max-width: 1024px) {
+    .app-management-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.premium-form .form-group {
+    margin-bottom: 1.25rem;
+}
+
+.premium-form .form-row {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.premium-form .form-row .form-group {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.form-hint {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--rn-text-muted);
+    font-size: 0.8rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+.preview-box {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 1.5rem;
+}
+
+.preview-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.preview-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+}
+
+.preview-brand h4 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--rn-text-primary);
+}
+
+.preview-brand p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--rn-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.preview-version-badge {
+    background: var(--rn-color-primary);
+    color: #000;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 0.7rem;
+}
+
+.preview-body {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.preview-qr-container {
+    background: #fff;
+    padding: 10px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.preview-qr-container p {
+    color: #000;
+    font-size: 0.7rem;
+    font-weight: bold;
+    margin: 5px 0 0 0;
+    text-transform: uppercase;
+}
+
+.preview-details {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.preview-details p {
+    margin: 0;
+    color: var(--rn-text-muted);
+}
+
+.preview-details strong {
+    color: var(--rn-text-primary);
+}
+
+.preview-notes h5 {
+    margin: 0 0 0.5rem 0;
+    color: var(--rn-text-primary);
+}
+
+.preview-notes pre {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 1rem;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--rn-text-muted);
+    white-space: pre-wrap;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.05);
 }

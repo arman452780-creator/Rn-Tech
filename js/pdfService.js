@@ -308,7 +308,7 @@ export const pdfService = {
         doc.setTextColor(51, 51, 51);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
-        doc.text('Parent Signature', sigX + sigWidth/2, y + 5, { align: 'center' });
+        doc.text('Parents Signature', sigX + sigWidth/2, y + 5, { align: 'center' });
         
         // Student Signature placeholder
         sigX += sigWidth + sigSpacing;

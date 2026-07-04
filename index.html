@@ -32,6 +32,9 @@
     <!-- Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+    <!-- QRCode JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
     <!-- Global Theme System -->
     <link rel="stylesheet" href="global.css">
 
@@ -176,6 +179,110 @@
             </div>
         </section>
     </main>
+
+    <!-- App Download Section -->
+    <section class="app-download-section section" id="app-download">
+        <div class="hero-bg-glow" style="top: 20%; left: -20%;"></div>
+        <div class="container app-dl-container">
+            <!-- Left Side: Visuals & Info -->
+            <div class="app-dl-left reveal-fade-up">
+                <div class="android-mockup floating-animation">
+                    <div class="android-speaker"></div>
+                    <div class="android-camera"></div>
+                    <div class="android-screen">
+                        <div class="screenshots-track" id="public-screenshots-track">
+                            <!-- Injected dynamically by JS -->
+                            <div class="screenshot-item">
+                                <img src="assets/app_screen_1.png" alt="RN-TECH App" class="lazy-screenshot" id="fallback-screen">
+                            </div>
+                        </div>
+                        <div class="carousel-arrows">
+                            <button class="carousel-arrow prev" id="carousel-prev"><i class="fas fa-chevron-left"></i></button>
+                            <button class="carousel-arrow next" id="carousel-next"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                        <div class="screenshots-pagination" id="public-carousel-dots">
+                            <span class="s-dot active"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Action & Features -->
+            <div class="app-dl-right reveal-fade-up" style="animation-delay: 0.2s;">
+
+                <div class="download-unified-panel shimmer-glass">
+                    <div class="version-chips">
+                        <div class="chip" title="App Version"><i class="fas fa-code-branch"></i> <span id="app-version">v1.0.0</span></div>
+                        <div class="chip" title="APK Size"><i class="fas fa-file-archive"></i> <span id="app-size">18 MB</span></div>
+                        <div class="chip" title="Android Version"><i class="fab fa-android"></i> <span id="app-android-req">8.0+</span></div>
+                        <div class="chip" title="Last Updated"><i class="fas fa-calendar-alt"></i> <span id="app-last-updated">30 June 2026</span></div>
+                        <div class="chip status-chip" title="Status"><i class="fas fa-check-circle"></i> <span id="app-release-status">Production</span></div>
+                    </div>
+
+                    <div class="panel-actions-wrapper">
+                        <div class="dl-action-main">
+                            <button class="btn btn-primary lg download-apk-btn">
+                                <i class="fas fa-download"></i> Download APK
+                            </button>
+                            <button class="btn btn-outline" id="how-to-install-btn">
+                                <i class="fas fa-question-circle"></i> How to Install
+                            </button>
+                            <div class="downloads-count">
+                                <i class="fas fa-users"></i> <span id="app-downloads-count">1,250+</span> Downloads
+                            </div>
+                        </div>
+
+                        <div class="qr-box tooltip-container" id="qr-enlarge-btn">
+                            <div id="app-qr-code" class="qr-code-interactive"></div>
+                            <p>Scan to Download</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How to Install Modal -->
+    <div class="modal-overlay" id="install-guide-modal">
+        <div class="modal-content shimmer-glass">
+            <button class="modal-close" id="close-install-modal"><i class="fas fa-times"></i></button>
+            <h3 class="modal-title">How to Install RN-TECH App</h3>
+            <div class="install-steps">
+                <div class="install-step">
+                    <div class="step-num">1</div>
+                    <div class="step-desc">
+                        <h4>Download APK</h4>
+                        <p>Click the download button and wait for the file to save.</p>
+                    </div>
+                </div>
+                <div class="install-step">
+                    <div class="step-num">2</div>
+                    <div class="step-desc">
+                        <h4>Allow Unknown Sources</h4>
+                        <p>Go to Settings > Security > Enable "Install from unknown sources".</p>
+                    </div>
+                </div>
+                <div class="install-step">
+                    <div class="step-num">3</div>
+                    <div class="step-desc">
+                        <h4>Install App</h4>
+                        <p>Open the downloaded APK file and click Install.</p>
+                    </div>
+                </div>
+                <div class="install-step">
+                    <div class="step-num">4</div>
+                    <div class="step-desc">
+                        <h4>Open RN-TECH</h4>
+                        <p>Launch the app and log in with your student credentials.</p>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary download-apk-btn" style="width: 100%; margin-top: 1.5rem;">
+                <i class="fas fa-download"></i> Download Now
+            </button>
+        </div>
+    </div>
+
     <section class="partners-section">
         <h2 class="partners-title">OUR <span class="accent-color">PARTNERS</span></h2>
 

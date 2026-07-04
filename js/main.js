@@ -1,9 +1,13 @@
 import { dbService } from './db-service.js';
 import { authService } from './auth-service.js';
 import { getSupabase } from './supabase-client.js';
+import { initAppDownloadSection } from './app-download.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('RN-TECH Supabase Integration Initialized');
+    
+    // Initialize App Download Section
+    initAppDownloadSection();
 
     // --- Load Notices ---
     // Moved to initDynamicNotices() for enhanced functionality and realtime sync
