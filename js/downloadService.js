@@ -142,8 +142,8 @@ export const downloadService = {
 
     async _handleGoogleDriveDownload(directLink, fallbackLink) {
         try {
-            this.openConfirmationPage(directLink);
-            this._showToast("Google Drive requires one confirmation before downloading. The page has been opened automatically.", "info");
+            this._forceBrowserDownload(directLink, fallbackLink);
+            this._showToast("Starting secure browser download...", "info");
         } catch (e) {
             this.handleDownloadFallback(fallbackLink);
         }
@@ -163,13 +163,37 @@ export const downloadService = {
     },
 
     _attemptDirectDownload(url) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = '';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        this._forceBrowserDownload(url, url);
         this._showToast("Download started!", "success");
+    },
+
+    /**
+     * Bypasses Android OS Intents by using a sub-frame navigation (hidden iframe).
+     * This forces the native browser download manager to handle the file.
+     */
+    _forceBrowserDownload(url, fallbackLink) {
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        
+        // If the iframe fully loads a document, it means the provider (e.g. Google Drive)
+        // served an HTML confirmation page (like a virus scan warning) instead of a direct file attachment.
+        iframe.onload = () => {
+            console.log("Confirmation page detected. Opening in new tab.");
+            if (document.body.contains(iframe)) {
+                document.body.removeChild(iframe);
+            }
+            this.openConfirmationPage(url);
+        };
+        
+        iframe.src = url;
+        document.body.appendChild(iframe);
+
+        // Cleanup iframe after a long delay to prevent memory leaks
+        setTimeout(() => {
+            if (document.body.contains(iframe)) {
+                document.body.removeChild(iframe);
+            }
+        }, 120000);
     },
 
     handleDownloadFallback(url) {

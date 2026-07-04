@@ -43,9 +43,9 @@ export async function initAppDownloadSection() {
 
                 buildCarousel(screenshots);
 
-                // Update QR Code with Direct Link
-                const directLink = currentRelease.direct_download_link || currentRelease.download_link;
-                updateQRCode(directLink);
+                // Update QR Code to point to the Smart Redirect Page
+                const qrLink = new URL('download.html', window.location.href).href;
+                updateQRCode(qrLink);
             }
         } catch (error) {
             console.error("Error fetching latest release:", error);

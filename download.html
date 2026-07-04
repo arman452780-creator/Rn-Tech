@@ -309,6 +309,39 @@
             errorSubtitle.textContent = subtitle;
         }
 
+        /**
+         * Bypasses Android OS Intents by using a sub-frame navigation (hidden iframe).
+         * This forces the native browser download manager to handle the file.
+         */
+        function forceBrowserDownload(url) {
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            
+            iframe.onload = () => {
+                // If it fully loads a page, it's likely a Google Drive confirmation page
+                console.log("Confirmation page detected. Opening in new tab.");
+                if (document.body.contains(iframe)) {
+                    document.body.removeChild(iframe);
+                }
+                const a = document.createElement('a');
+                a.href = url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+            
+            iframe.src = url;
+            document.body.appendChild(iframe);
+
+            setTimeout(() => {
+                if (document.body.contains(iframe)) {
+                    document.body.removeChild(iframe);
+                }
+            }, 120000);
+        }
+
         async function initDownload() {
             try {
                 // Fetch the active release
@@ -359,8 +392,8 @@
                     // Show fallback section just in case redirect doesn't work (e.g. pop-up blocked)
                     fallbackSection.classList.add('show');
                     
-                    // Trigger redirect
-                    window.location.href = directLink;
+                    // Trigger native browser download bypass
+                    forceBrowserDownload(directLink);
                 }, 1500);
 
             } catch (error) {
