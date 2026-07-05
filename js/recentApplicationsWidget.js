@@ -292,15 +292,15 @@ export const recentApplicationsWidget = {
                                 <i class="fas fa-ellipsis-v"></i>
                             </button>
                             <div class="menu-dropdown" id="menu-${student.student_id}">
-                                <a href="#" onclick="recentApplicationsWidget.viewStudent('${student.student_id}')"><i class="fas fa-eye"></i> View Student</a>
-                                <a href="#" onclick="recentApplicationsWidget.previewPDF('${student.student_id}')"><i class="fas fa-file-pdf"></i> Preview Registration Form</a>
-                                <a href="#" onclick="recentApplicationsWidget.downloadPDF('${student.student_id}')"><i class="fas fa-download"></i> Download Registration PDF</a>
-                                <a href="#" onclick="recentApplicationsWidget.printPDF('${student.student_id}')"><i class="fas fa-print"></i> Print Registration PDF</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.viewStudent('${student.student_id}')"><i class="fas fa-eye"></i> View Student</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.previewPDF('${student.student_id}')"><i class="fas fa-file-pdf"></i> Preview Registration Form</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.downloadPDF('${student.student_id}')"><i class="fas fa-download"></i> Download Registration PDF</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.printPDF('${student.student_id}')"><i class="fas fa-print"></i> Print Registration PDF</a>
                                 <div class="menu-divider"></div>
-                                <a href="#" class="disabled"><i class="fas fa-rupee-sign"></i> Fee Details <span>Coming Soon</span></a>
-                                <a href="#" class="disabled"><i class="fas fa-calendar-check"></i> Attendance <span>Coming Soon</span></a>
-                                <a href="#" class="disabled"><i class="fas fa-id-card"></i> ID Card <span>Coming Soon</span></a>
-                                <a href="#" class="disabled"><i class="fas fa-certificate"></i> Certificate <span>Coming Soon</span></a>
+                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-rupee-sign"></i> Fee Details <span>Coming Soon</span></a>
+                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-calendar-check"></i> Attendance <span>Coming Soon</span></a>
+                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-id-card"></i> ID Card <span>Coming Soon</span></a>
+                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-certificate"></i> Certificate <span>Coming Soon</span></a>
                             </div>
                         </div>
                     </div>
@@ -321,17 +321,31 @@ export const recentApplicationsWidget = {
         // Close menus when clicking outside
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.three-dots-menu')) {
-                document.querySelectorAll('.menu-dropdown.show').forEach(m => m.classList.remove('show'));
+                document.querySelectorAll('.menu-dropdown.show').forEach(m => {
+                    m.classList.remove('show');
+                    const card = m.closest('.app-card-premium');
+                    if(card) card.style.zIndex = '1';
+                });
             }
         });
     },
 
     toggleMenu(id) {
         document.querySelectorAll('.menu-dropdown.show').forEach(m => {
-            if (m.id !== `menu-${id}`) m.classList.remove('show');
+            if (m.id !== `menu-${id}`) {
+                m.classList.remove('show');
+                const card = m.closest('.app-card-premium');
+                if(card) card.style.zIndex = '1';
+            }
         });
         const menu = document.getElementById(`menu-${id}`);
-        if (menu) menu.classList.toggle('show');
+        if (menu) {
+            menu.classList.toggle('show');
+            const card = menu.closest('.app-card-premium');
+            if (card) {
+                card.style.zIndex = menu.classList.contains('show') ? '50' : '1';
+            }
+        }
     },
 
     viewStudent(id) {
@@ -460,6 +474,8 @@ export const recentApplicationsWidget = {
                     align-items: center;
                     margin-bottom: 0.75rem;
                     transition: all 0.3s ease;
+                    position: relative;
+                    z-index: 1;
                 }
                 .app-card-premium:hover {
                     transform: translateY(-2px);

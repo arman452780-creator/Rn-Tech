@@ -518,6 +518,33 @@ select:focus,
 textarea,
 .textarea {
     resize: vertical;
+}
+
+/* File Input Customization */
+input[type="file"] {
+    font-size: 0.8rem;
+    color: var(--rn-text-muted);
+}
+
+input[type="file"]::file-selector-button {
+    background: linear-gradient(135deg, rgba(0, 242, 255, 0.1), rgba(0, 242, 255, 0.05));
+    border: 1px solid rgba(0, 242, 255, 0.3);
+    color: var(--rn-color-primary);
+    padding: 6px 12px;
+    border-radius: var(--rn-radius-sm);
+    font-family: var(--rn-font-primary);
+    font-size: 0.8rem;
+    font-weight: var(--rn-fw-semibold);
+    cursor: pointer;
+    margin-right: 12px;
+    transition: all var(--rn-transition-default);
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: rgba(0, 242, 255, 0.2);
+    box-shadow: 0 0 10px rgba(0, 242, 255, 0.3);
+    color: #fff;
+}
     min-height: 100px;
 }
 

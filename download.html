@@ -235,6 +235,11 @@
                 </div>
             </div>
 
+            <div id="releaseNotesSection" style="display: none; text-align: left; margin-bottom: 2rem; padding: 1.5rem; background: rgba(0,0,0,0.3); border-radius: var(--rn-radius-lg); border: 1px solid var(--rn-color-glass-border);">
+                <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; color: var(--rn-color-primary);"><i class="fas fa-file-alt"></i> Release Notes</h3>
+                <pre id="releaseNotesText" style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 0.85rem; color: var(--rn-text-muted); margin: 0;"></pre>
+            </div>
+
             <div id="fallbackSection" class="fallback-section">
                 <p style="font-size: 0.9rem; color: var(--rn-text-muted); margin-bottom: 0;">Download did not start automatically?</p>
                 <a href="#" id="downloadNowBtn" class="btn btn-primary" style="width: 100%;">
@@ -266,6 +271,7 @@
 
     <script type="module">
         import { appService } from './js/app-service.js';
+        import { markdownRenderer } from './js/markdownRenderer.js';
 
         // DOM Elements
         const statusTitle = document.getElementById('statusTitle');
@@ -365,7 +371,16 @@
                 
                 const dateValue = release.created_at ? new Date(release.created_at) : new Date();
                 metaDate.textContent = isNaN(dateValue) ? 'Unknown' : dateValue.toLocaleDateString();
-                metaProvider.textContent = release.provider || 'Google Drive';
+                
+                metaProvider.textContent = release.provider || 'GitHub Releases';
+
+                // Release Notes
+                if (release.release_notes && release.release_notes.trim() !== '') {
+                    const rnSection = document.getElementById('releaseNotesSection');
+                    const rnText = document.getElementById('releaseNotesText');
+                    rnText.innerHTML = markdownRenderer.render(release.release_notes);
+                    rnSection.style.display = 'block';
+                }
 
                 // Update Status UI
                 statusTitle.textContent = "Preparing your download...";

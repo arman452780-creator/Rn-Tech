@@ -2,6 +2,7 @@ import { appService } from './app-service.js';
 import { getSupabase } from './supabase-client.js';
 import { appScreenshotService } from './appScreenshotService.js';
 import { downloadService } from './downloadService.js';
+import { markdownRenderer } from './markdownRenderer.js';
 
 export async function initAppDownloadSection() {
     const downloadSection = document.getElementById('app-download');
@@ -46,6 +47,16 @@ export async function initAppDownloadSection() {
                 // Update QR Code to point to the Smart Redirect Page
                 const qrLink = new URL('download.html', window.location.href).href;
                 updateQRCode(qrLink);
+
+                // Release Notes
+                if (currentRelease.release_notes && currentRelease.release_notes.trim() !== '') {
+                    const rnSection = document.getElementById('indexReleaseNotesSection');
+                    const rnText = document.getElementById('indexReleaseNotesText');
+                    if (rnSection && rnText) {
+                        rnText.innerHTML = markdownRenderer.render(currentRelease.release_notes);
+                        rnSection.style.display = 'block';
+                    }
+                }
             }
         } catch (error) {
             console.error("Error fetching latest release:", error);
@@ -62,8 +73,8 @@ export async function initAppDownloadSection() {
 
         if (screenshots.length === 0) {
             track.innerHTML = `
-                <div class="screenshot-item active">
-                    <img src="assets/app_screen_1.png" alt="RN-TECH App" class="lazy-screenshot" id="fallback-screen">
+                <div style="display: flex; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-style: italic;">
+                    <p>No screenshots available</p>
                 </div>
             `;
             return;

@@ -133,6 +133,20 @@ export const appService = {
     },
 
     /**
+     * Update an existing release
+     */
+    async updateRelease(releaseId, updates) {
+        const { data, error } = await supabase
+            .from('app_releases')
+            .update(updates)
+            .eq('id', releaseId)
+            .select();
+
+        if (error) throw error;
+        return data && data.length > 0 ? data[0] : null;
+    },
+
+    /**
      * Note: validateGoogleDriveLink moved to downloadService.js
      */
 };

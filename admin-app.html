@@ -1,42 +1,103 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>App Management | Admin | RN-TECH</title>
     <link rel="icon" href="Favicon.jpg" type="image/jpeg">
-    
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
-    
+
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- Global Theme System -->
     <link rel="stylesheet" href="global.css">
-    
+
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="admin-common.css">
-    
+
     <!-- QRCode JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <!-- Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        /* Responsive Overrides for App Management */
+        .gh-status-grid,
+        .sync-engine-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .gh-status-grid {
+            font-size: 0.85rem;
+        }
+
+        .sync-engine-grid {
+            margin-bottom: 1.5rem;
+        }
+
+        .header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+
+            .gh-status-grid,
+            .sync-engine-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-flex {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .branding-controls .form-group>div {
+                flex-wrap: wrap;
+            }
+
+            .app-management-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-responsive {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .preview-details {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+        }
+    </style>
 </head>
+
 <body>
     <!-- Protection Overlay -->
     <div id="authOverlay">
-        <div class="spinner" style="width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #00f2ff; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <div class="spinner"
+            style="width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #00f2ff; border-radius: 50%; animation: spin 1s linear infinite;">
+        </div>
         <p style="margin-top: 1rem; color: rgba(255,255,255,0.5);">Verifying Authorization...</p>
     </div>
 
     <aside class="sidebar">
         <a href="index.html" class="logo">RN-TECH<span style="color: #00f2ff;">.</span> Admin</a>
-        
+
         <nav class="nav-menu">
             <div class="nav-item">
                 <a href="admin-dashboard.html" class="nav-link">
@@ -88,122 +149,126 @@
     <main class="main-content">
         <header class="welcome-section" style="margin-bottom: 2rem;">
             <h1 class="welcome-title">App <span style="color: #00f2ff;">Management</span></h1>
-            <p style="color: rgba(255, 255, 255, 0.5);">Manage the RN-TECH Android app releases and live website download links.</p>
+            <p style="color: rgba(255, 255, 255, 0.5);">Manage the RN-TECH Android app releases and live website
+                download links.</p>
         </header>
 
         <div class="app-management-grid">
-            <!-- Left Column: Form -->
+            <!-- Left Column: Sync & Management -->
             <div class="admin-panel form-panel">
                 <div class="panel-header">
-                    <h2><i class="fas fa-upload"></i> Publish New Release</h2>
+                    <h2><i class="fab fa-github"></i> GitHub Release Management</h2>
                 </div>
-                <form id="appReleaseForm" class="premium-form">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="provider">Download Provider *</label>
-                            <select id="provider" class="form-input">
-                                <option value="Google Drive">Google Drive</option>
-                                <option value="Supabase Storage">Supabase Storage</option>
-                                <option value="Cloudflare R2">Cloudflare R2</option>
-                                <option value="GitHub Releases">GitHub Releases</option>
-                                <option value="AWS S3">AWS S3</option>
-                                <option value="Play Store">Play Store</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="download_link">Download Link *</label>
-                            <input type="url" id="download_link" class="form-input" placeholder="Paste sharing or direct link..." required>
-                        </div>
-                    </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="version">Version *</label>
-                            <input type="text" id="version" class="form-input" placeholder="e.g. v1.0.3" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="build_number">Build Number</label>
-                            <input type="number" id="build_number" class="form-input" placeholder="e.g. 10030">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="apk_size">File Size</label>
-                            <input type="text" id="apk_size" class="form-input" placeholder="e.g. 18.6 MB">
-                        </div>
-                        <div class="form-group">
-                            <label for="download_count">Initial Downloads</label>
-                            <input type="number" id="download_count" class="form-input" placeholder="e.g. 500" value="0">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="android_version">Android Requirement</label>
-                            <input type="text" id="android_version" class="form-input" placeholder="e.g. Android 8.0+" value="Android 8.0+">
-                        </div>
-                        <div class="form-group">
-                            <label for="release_status">Release Status</label>
-                            <select id="release_status" class="form-input">
-                                <option value="Active">Active</option>
-                                <option value="Testing">Testing</option>
-                                <option value="Draft">Draft</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="release_notes">Release Notes</label>
-                        <textarea id="release_notes" class="form-input" rows="4" placeholder="• Bug fixes&#10;• Faster loading"></textarea>
-                    </div>
-
-                    <div class="panel-header" style="margin-top: 2rem; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">
-                        <h3 style="font-size: 1.1rem;"><i class="fas fa-image"></i> App Media (Optional)</h3>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="app_logo_file">App Logo Image</label>
-                        <input type="file" id="app_logo_file" class="form-input" accept="image/*">
-                        <small class="form-hint" id="app_logo_status">Leave blank to keep current.</small>
-                        <input type="hidden" id="app_logo_url">
-                    </div>
-
-                    <div class="form-group" style="margin-bottom: 2rem;">
-                        <label>App Screenshots (Max 10)</label>
-                        
-                        <!-- Drag & Drop / File Selection Area -->
-                        <div id="screenshot_dropzone" style="border: 2px dashed rgba(0,242,255,0.3); padding: 2rem; text-align: center; border-radius: 12px; cursor: pointer; margin-bottom: 1rem; transition: background 0.3s; background: rgba(0,0,0,0.2);">
-                            <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; color: var(--rn-color-primary); margin-bottom: 10px;"></i>
-                            <p style="margin: 0; color: var(--rn-text-muted);">Click or Drag & Drop images here (WEBP, PNG, JPG)</p>
-                            <input type="file" id="screenshots_file_input" accept="image/*" multiple style="display: none;">
-                        </div>
-                        
-                        <!-- Preview Grid for Reordering -->
-                        <div id="screenshots_preview_grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; min-height: 50px;">
-                            <!-- Previews injected here -->
-                        </div>
-                        <small class="form-hint" style="display: block; margin-top: 10px;">The first image will be the Cover Screenshot. Pre-optimized images will be uploaded to Supabase.</small>
-                    </div>
-
-
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-primary" id="saveReleaseBtn">
-                            <i class="fas fa-save"></i> Save Release
-                        </button>
-                        <button type="button" class="btn btn-outline" id="testDownloadBtn">
-                            <i class="fas fa-vial"></i> Test Download
+                <!-- GitHub Connection Status Card -->
+                <div class="github-status-card" id="githubStatusCard"
+                    style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem;">
+                    <div class="header-flex" style="margin-bottom: 1rem;">
+                        <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                            <span id="gh-status-indicator" style="color: #ff4757;"><i class="fas fa-circle"></i></span>
+                            <span id="gh-status-text">Checking Connection...</span>
+                        </h3>
+                        <button type="button" class="btn btn-outline btn-sm" id="btnCheckConnection">
+                            <i class="fas fa-sync-alt"></i> Retry
                         </button>
                     </div>
 
-                    <!-- Test Download Validation Checklist -->
-                    <div id="test_checklist" style="display: none; margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid var(--rn-color-glass-border);">
-                        <h4 style="margin-bottom: 10px; color: var(--rn-color-primary);">Validation Results</h4>
-                        <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px;" id="checklist_items">
-                            <!-- Items injected via JS -->
-                        </ul>
+                    <div class="gh-status-grid">
+                        <div>
+                            <p style="margin: 0; color: var(--rn-text-muted);">Repository</p>
+                            <strong id="gh-repo-name">--/--</strong>
+                        </div>
+                        <div>
+                            <p style="margin: 0; color: var(--rn-text-muted);">Latest Sync Time</p>
+                            <strong id="gh-last-sync">--</strong>
+                        </div>
+                        <div>
+                            <p style="margin: 0; color: var(--rn-text-muted);">API Status</p>
+                            <strong id="gh-api-status">--</strong>
+                        </div>
+                        <div>
+                            <p style="margin: 0; color: var(--rn-text-muted);">APK Found</p>
+                            <strong id="gh-apk-found">--</strong>
+                        </div>
                     </div>
-                </form>
+                </div>
+
+                <!-- Sync Controls -->
+                <div class="sync-controls"
+                    style="background: rgba(0,242,255,0.02); border: 1px solid rgba(0,242,255,0.1); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem;">
+                    <h3
+                        style="margin-top: 0; margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--rn-color-primary);">
+                        Release Sync Engine</h3>
+
+                    <div class="sync-engine-grid">
+                        <div
+                            style="text-align: center; padding: 1rem; background: rgba(0,0,0,0.3); border-radius: 8px;">
+                            <p style="margin: 0 0 5px 0; color: var(--rn-text-muted); font-size: 0.8rem;">Current Live
+                                Version</p>
+                            <strong id="sync-current-version" style="font-size: 1.2rem;">--</strong>
+                        </div>
+                        <div
+                            style="text-align: center; padding: 1rem; background: rgba(0,0,0,0.3); border-radius: 8px;">
+                            <p style="margin: 0 0 5px 0; color: var(--rn-text-muted); font-size: 0.8rem;">Latest on
+                                GitHub</p>
+                            <strong id="sync-github-version" style="font-size: 1.2rem;">--</strong>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <button type="button" class="btn btn-outline" id="btnFetchLatest">
+                            <i class="fas fa-cloud-download-alt"></i> Fetch Latest (Preview)
+                        </button>
+                        <button type="button" class="btn btn-primary" id="btnSyncReleases">
+                            <i class="fas fa-sync"></i> Sync Releases & Publish
+                        </button>
+                    </div>
+                </div>
+
+                <!-- App Branding Options -->
+                <div class="branding-controls"
+                    style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); padding: 1.5rem; border-radius: 12px; margin-bottom: 2rem;">
+                    <h3
+                        style="margin-top: 0; margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--rn-color-primary);">
+                        App Branding Options</h3>
+
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="app_logo_url" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">App
+                            Logo</label>
+                        <div style="display: flex; gap: 1rem; align-items: center;">
+                            <img id="branding_logo_preview" src="Favicon.jpg"
+                                style="width: 50px; height: 50px; border-radius: 12px; object-fit: cover; border: 2px solid rgba(255,255,255,0.1);">
+                            <div>
+                                <input type="file" id="app_logo_url" class="form-control" accept="image/*"
+                                    style="padding: 0.4rem;">
+                                <small style="color: var(--rn-text-muted); display: block; margin-top: 4px;">Leave empty
+                                    to keep current logo</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <label for="app_screenshots"
+                            style="display: block; margin-bottom: 0.5rem; font-weight: 600;">App Screenshots</label>
+                        <input type="file" id="app_screenshots" class="form-control" accept="image/*" multiple
+                            style="padding: 0.4rem;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                            <small style="color: var(--rn-text-muted);">Select multiple files. Leave empty to keep
+                                current.</small>
+                        </div>
+
+                        <div id="branding_screenshots_preview"
+                            style="display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap;">
+                            <!-- Thumbnails will appear here -->
+                        </div>
+                    </div>
+
+                    <button id="btnUpdateBranding" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-save"></i> Save Branding Options
+                    </button>
+                </div>
+
             </div>
 
             <!-- Right Column: Live Preview -->
@@ -212,7 +277,7 @@
                     <h2><i class="fas fa-eye"></i> Live Website Preview</h2>
 
                 </div>
-                
+
                 <div class="preview-box shimmer-glass">
                     <div class="preview-header">
                         <img src="Favicon.jpg" alt="Logo" class="preview-logo">
@@ -221,46 +286,62 @@
                             <p>Student App <span id="preview-version" class="preview-version-badge">v1.0.0</span></p>
                         </div>
                     </div>
-                    
+
                     <div class="preview-body">
                         <div class="preview-qr-container">
                             <div id="preview-qr"></div>
                             <p>Scan to Download</p>
                         </div>
-                        <div style="font-size: 0.7rem; color: var(--rn-text-muted); text-align: center; margin-top: 8px; width: 100px;">
-                            This QR Code is permanent and always downloads the latest published APK.
-                        </div>
-                        
+
                         <div class="preview-details">
                             <p><strong>Size:</strong> <span id="preview-size">-- MB</span></p>
                             <p><strong>Req:</strong> <span id="preview-req">Android 8.0+</span></p>
                             <p><strong>Updated:</strong> <span id="preview-date">Today</span></p>
                         </div>
                     </div>
-                    
+
                     <div class="preview-notes">
                         <h5>Release Notes:</h5>
                         <pre id="preview-notes-text">No notes provided.</pre>
                     </div>
 
-                    <div class="preview-actions">
-                        <button class="btn btn-primary" style="width: 100%; pointer-events: none;">
-                            <i class="fas fa-download"></i> Download APK
-                        </button>
+                    <!-- NEW SCREENSHOTS PREVIEW -->
+                    <div class="preview-screenshots-section"
+                        style="margin-top: 1rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1rem;">
+                        <h5
+                            style="margin: 0 0 1rem 0; font-size: 0.85rem; color: var(--rn-text-muted); text-align: center;">
+                            App Screenshots Preview</h5>
+
+                        <div class="admin-android-mockup">
+                            <div class="admin-android-speaker"></div>
+                            <div class="admin-android-camera"></div>
+                            <div class="admin-android-screen">
+                                <div class="admin-screenshots-track" id="live_preview_screenshots">
+                                    <div
+                                        style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-style: italic;">
+                                        <p style="font-size: 0.75rem; margin: 0;">No screenshots available</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p
+                            style="text-align: center; color: rgba(255,255,255,0.3); font-size: 0.75rem; margin-top: 0.5rem; margin-bottom: 0;">
+                            Swipe left/right to view</p>
                     </div>
                 </div>
             </div>
         </div>
+        </div>
 
         <!-- Version History -->
-        <section class="admin-panel" style="margin-top: 2rem;">
-            <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <section class="admin-panel" style="margin-top: 2rem; width: 100%; overflow: hidden;">
+            <div class="panel-header header-flex">
                 <h2><i class="fas fa-history"></i> Release History</h2>
                 <button class="btn btn-outline btn-sm" id="copyLinkBtn">
                     <i class="fas fa-copy"></i> Copy Latest Link
                 </button>
             </div>
-            
+
             <div class="table-responsive">
                 <table class="data-table">
                     <thead>
@@ -286,22 +367,21 @@
     </main>
 
     <!-- Toast Notification -->
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="rn-toast"></div>
 
     <script type="module">
         import { authService } from './js/auth-service.js';
         import { appService } from './js/app-service.js';
-        import { appScreenshotService } from './js/appScreenshotService.js';
         import { downloadService } from './js/downloadService.js';
+        import { providerFactory } from './js/providers/providerFactory.js';
+        import CONFIG from './js/config.js';
 
         const authOverlay = document.getElementById('authOverlay');
         const logoutBtn = document.getElementById('logoutBtn');
-        const form = document.getElementById('appReleaseForm');
-        
-        let currentDirectLink = '';
-        let currentOriginalLink = '';
+
         let qrCodePreview = null;
-        let screenshotList = []; // Array of { type: 'url' | 'file', data: string | File, url: string }
+        let latestGitHubReleaseCache = null;
+        let currentSupabaseRelease = null;
 
         // Route Protection
         async function checkAuth() {
@@ -321,191 +401,9 @@
 
         async function initAppManagement() {
             initQRPreview();
-            setupLivePreview();
-            setupScreenshotUploader();
             await loadHistory();
-            
-            // Prefill with latest if exists
-            try {
-                const latest = await appService.getLatestRelease();
-                if (latest) {
-                    document.getElementById('version').value = latest.version || '';
-                    document.getElementById('download_link').value = latest.original_link || latest.download_link || '';
-                    document.getElementById('apk_size').value = latest.apk_size || '';
-                    document.getElementById('android_version').value = latest.android_version || '';
-                    document.getElementById('release_notes').value = latest.release_notes || '';
-                    document.getElementById('release_status').value = latest.status || latest.release_status || 'Active';
-                    document.getElementById('download_count').value = latest.download_count || 0;
-                    document.getElementById('provider').value = latest.provider || 'Google Drive';
-                    document.getElementById('build_number').value = latest.build_number || '';
-                    
-                    document.getElementById('app_logo_url').value = latest.app_logo_url || '';
-                    
-                    // Handle Screenshots Array
-                    if (latest.screenshots && Array.isArray(latest.screenshots)) {
-                        screenshotList = latest.screenshots.map(url => ({ type: 'url', data: url, url: url }));
-                    } else if (latest.screenshot_1_url) {
-                        // Fallback to legacy
-                        screenshotList.push({ type: 'url', data: latest.screenshot_1_url, url: latest.screenshot_1_url });
-                        if (latest.screenshot_2_url) screenshotList.push({ type: 'url', data: latest.screenshot_2_url, url: latest.screenshot_2_url });
-                        if (latest.screenshot_3_url) screenshotList.push({ type: 'url', data: latest.screenshot_3_url, url: latest.screenshot_3_url });
-                    }
-                    renderScreenshotGrid();
-
-                    currentOriginalLink = latest.original_link || latest.download_link;
-                    currentDirectLink = latest.direct_download_link || latest.download_link;
-                    updatePreview(currentDirectLink);
-                }
-            } catch (e) {
-                console.log("No latest release found.", e);
-            }
-        }
-
-        function setupScreenshotUploader() {
-            const dropzone = document.getElementById('screenshot_dropzone');
-            const fileInput = document.getElementById('screenshots_file_input');
-
-            dropzone.addEventListener('click', () => fileInput.click());
-            
-            dropzone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropzone.style.background = 'rgba(0,242,255,0.1)';
-            });
-
-            dropzone.addEventListener('dragleave', (e) => {
-                e.preventDefault();
-                dropzone.style.background = 'rgba(0,0,0,0.2)';
-            });
-
-            dropzone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropzone.style.background = 'rgba(0,0,0,0.2)';
-                handleFiles(e.dataTransfer.files);
-            });
-
-            fileInput.addEventListener('change', (e) => {
-                handleFiles(e.target.files);
-            });
-        }
-
-        function handleFiles(files) {
-            Array.from(files).forEach(file => {
-                if (screenshotList.length >= 10) {
-                    showToast("Max 10 screenshots allowed.", "error");
-                    return;
-                }
-                try {
-                    appScreenshotService.validateScreenshot(file);
-                    const objectUrl = URL.createObjectURL(file);
-                    screenshotList.push({ type: 'file', data: file, url: objectUrl });
-                } catch (e) {
-                    showToast(e.message, "error");
-                }
-            });
-            renderScreenshotGrid();
-        }
-
-        function renderScreenshotGrid() {
-            const grid = document.getElementById('screenshots_preview_grid');
-            grid.innerHTML = '';
-            
-            screenshotList.forEach((item, index) => {
-                const wrapper = document.createElement('div');
-                wrapper.style.position = 'relative';
-                wrapper.style.borderRadius = '8px';
-                wrapper.style.overflow = 'hidden';
-                wrapper.style.aspectRatio = '9/19.5';
-                wrapper.style.background = '#000';
-
-                const img = document.createElement('img');
-                img.src = item.url;
-                img.style.width = '100%';
-                img.style.height = '100%';
-                img.style.objectFit = 'cover';
-                
-                // Delete button
-                const delBtn = document.createElement('button');
-                delBtn.innerHTML = '<i class="fas fa-trash"></i>';
-                delBtn.style.position = 'absolute';
-                delBtn.style.top = '5px';
-                delBtn.style.right = '5px';
-                delBtn.style.background = 'rgba(255,0,0,0.8)';
-                delBtn.style.color = '#fff';
-                delBtn.style.border = 'none';
-                delBtn.style.borderRadius = '50%';
-                delBtn.style.cursor = 'pointer';
-                delBtn.style.padding = '5px';
-                
-                delBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    screenshotList.splice(index, 1);
-                    renderScreenshotGrid();
-                };
-
-                // Reorder buttons
-                const controls = document.createElement('div');
-                controls.style.position = 'absolute';
-                controls.style.bottom = '5px';
-                controls.style.left = '50%';
-                controls.style.transform = 'translateX(-50%)';
-                controls.style.display = 'flex';
-                controls.style.gap = '5px';
-                
-                if (index > 0) {
-                    const leftBtn = document.createElement('button');
-                    leftBtn.innerHTML = '<i class="fas fa-arrow-left"></i>';
-                    leftBtn.style.background = 'rgba(0,0,0,0.7)';
-                    leftBtn.style.color = '#fff';
-                    leftBtn.style.border = 'none';
-                    leftBtn.style.cursor = 'pointer';
-                    leftBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        const temp = screenshotList[index - 1];
-                        screenshotList[index - 1] = screenshotList[index];
-                        screenshotList[index] = temp;
-                        renderScreenshotGrid();
-                    };
-                    controls.appendChild(leftBtn);
-                }
-
-                if (index < screenshotList.length - 1) {
-                    const rightBtn = document.createElement('button');
-                    rightBtn.innerHTML = '<i class="fas fa-arrow-right"></i>';
-                    rightBtn.style.background = 'rgba(0,0,0,0.7)';
-                    rightBtn.style.color = '#fff';
-                    rightBtn.style.border = 'none';
-                    rightBtn.style.cursor = 'pointer';
-                    rightBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        const temp = screenshotList[index + 1];
-                        screenshotList[index + 1] = screenshotList[index];
-                        screenshotList[index] = temp;
-                        renderScreenshotGrid();
-                    };
-                    controls.appendChild(rightBtn);
-                }
-
-                // Cover Badge
-                if (index === 0) {
-                    const badge = document.createElement('span');
-                    badge.textContent = 'COVER';
-                    badge.style.position = 'absolute';
-                    badge.style.top = '5px';
-                    badge.style.left = '5px';
-                    badge.style.background = 'var(--rn-color-primary)';
-                    badge.style.color = '#000';
-                    badge.style.fontSize = '10px';
-                    badge.style.fontWeight = 'bold';
-                    badge.style.padding = '2px 5px';
-                    badge.style.borderRadius = '3px';
-                    wrapper.appendChild(badge);
-                }
-
-                wrapper.appendChild(img);
-                wrapper.appendChild(delBtn);
-                wrapper.appendChild(controls);
-               grid.appendChild(wrapper);
-            });
+            await fetchCurrentLiveVersion();
+            await checkGitHubConnection();
         }
 
         function initQRPreview() {
@@ -520,125 +418,449 @@
             });
         }
 
-        function setupLivePreview() {
-            const inputs = ['download_link', 'version', 'apk_size', 'android_version', 'release_notes'];
-            inputs.forEach(id => {
-                document.getElementById(id).addEventListener('input', () => updatePreview());
-            });
-
-            document.getElementById('app_logo_file').addEventListener('change', function(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const objectUrl = URL.createObjectURL(file);
-                    const logoImg = document.querySelector('.preview-logo');
-                    if (logoImg) logoImg.src = objectUrl;
-                    document.getElementById('app_logo_status').textContent = "Selected: " + file.name;
+        async function fetchCurrentLiveVersion() {
+            try {
+                const latest = await appService.getLatestRelease();
+                if (latest) {
+                    currentSupabaseRelease = latest;
+                    document.getElementById('sync-current-version').textContent = latest.version || 'Unknown';
+                    updatePreview(latest);
+                } else {
+                    document.getElementById('sync-current-version').textContent = 'None';
                 }
-            });
+            } catch (e) {
+                console.error("No latest release found.", e);
+            }
         }
 
-        function updatePreview(forceDirectLink = null) {
-            let link = forceDirectLink;
-            if (!link) {
-                const provider = document.getElementById('provider').value;
-                const inputUrl = document.getElementById('download_link').value;
-                const result = downloadService.validateLink(provider, inputUrl);
-                if (result.isValid) link = result.directLink;
-            }
-            
-            if (link) {
-                // Generate QR Code using the permanent smart redirect page (relative to current path)
-                const qrLink = new URL('download.html', window.location.href).href;
-                qrCodePreview.clear();
-                qrCodePreview.makeCode(qrLink);
-                currentDirectLink = link;
-            }
+        async function checkGitHubConnection() {
+            const statusInd = document.getElementById('gh-status-indicator');
+            const statusText = document.getElementById('gh-status-text');
+            const repoName = document.getElementById('gh-repo-name');
+            const apiStatus = document.getElementById('gh-api-status');
+            const lastSync = document.getElementById('gh-last-sync');
 
-            document.getElementById('preview-version').textContent = document.getElementById('version').value || 'v1.0.0';
-            document.getElementById('preview-size').textContent = document.getElementById('apk_size').value || '-- MB';
-            document.getElementById('preview-req').textContent = document.getElementById('android_version').value || 'Android 8.0+';
-            document.getElementById('preview-notes-text').textContent = document.getElementById('release_notes').value || 'No notes provided.';
+            repoName.textContent = `${CONFIG.GITHUB.OWNER}/${CONFIG.GITHUB.REPO}`;
+            statusInd.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            statusInd.style.color = '#feca57';
+            statusText.textContent = 'Checking Connection...';
+
+            const provider = providerFactory.getProvider('GitHub Releases');
+            const conn = await provider.checkConnection();
+
+            lastSync.textContent = new Date().toLocaleTimeString();
+
+            if (conn.connected) {
+                statusInd.innerHTML = '<i class="fas fa-circle"></i>';
+                statusInd.style.color = '#2ed573';
+                statusText.textContent = 'Connected';
+                apiStatus.textContent = '🟢 Reachable';
+                apiStatus.style.color = '#2ed573';
+            } else {
+                statusInd.innerHTML = '<i class="fas fa-circle"></i>';
+                statusInd.style.color = '#ff4757';
+                statusText.textContent = 'Connection Error';
+                apiStatus.textContent = '🔴 ' + conn.message;
+                apiStatus.style.color = '#ff4757';
+                document.getElementById('gh-apk-found').textContent = '--';
+                document.getElementById('sync-github-version').textContent = '--';
+            }
         }
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const btn = document.getElementById('saveReleaseBtn');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing & Saving...';
+        document.getElementById('btnCheckConnection').addEventListener('click', checkGitHubConnection);
+
+        document.getElementById('btnFetchLatest').addEventListener('click', async () => {
+            const btn = document.getElementById('btnFetchLatest');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Fetching...';
             btn.disabled = true;
 
-            const provider = document.getElementById('provider').value;
-            const inputLink = document.getElementById('download_link').value;
-            const validation = downloadService.validateLink(provider, inputLink);
+            const provider = providerFactory.getProvider('GitHub Releases');
+            const release = await provider.fetchLatestRelease();
 
-            if (!validation.isValid) {
-                showToast(validation.error || "Invalid Link!", "error");
-                btn.innerHTML = '<i class="fas fa-save"></i> Save Release';
-                btn.disabled = false;
-                return;
+            if (release.isValid) {
+                latestGitHubReleaseCache = release;
+                document.getElementById('sync-github-version').textContent = release.version;
+
+                const apkStatus = document.getElementById('gh-apk-found');
+                apkStatus.textContent = `🟢 Yes (${release.apk_size})`;
+                apkStatus.style.color = '#2ed573';
+
+                showToast("Fetched Latest GitHub Release successfully!", "success");
+
+                // Update Preview to show what would happen
+                updatePreview(release);
+            } else {
+                showToast(release.error, "error");
+                const apkStatus = document.getElementById('gh-apk-found');
+                apkStatus.textContent = '🔴 No APK found';
+                apkStatus.style.color = '#ff4757';
             }
 
-            try {
-                // Upload Logo
-                let finalLogoUrl = document.getElementById('app_logo_url').value || null;
-                const logoFile = document.getElementById('app_logo_file').files[0];
-                if (logoFile) finalLogoUrl = await appService.uploadImage(logoFile, 'logos');
+            btn.innerHTML = '<i class="fas fa-cloud-download-alt"></i> Fetch Latest (Preview)';
+            btn.disabled = false;
+        });
 
-                // Process & Upload Screenshots
-                let finalScreenshotUrls = [];
-                for (let i = 0; i < screenshotList.length; i++) {
-                    const item = screenshotList[i];
-                    if (item.type === 'url') {
-                        finalScreenshotUrls.push(item.data);
-                    } else {
-                        // It's a new file, optimize and upload!
-                        showToast(`Optimizing image ${i+1}/${screenshotList.length}...`, "info");
-                        const optimizedFile = await appScreenshotService.optimizeScreenshot(item.data);
-                        showToast(`Uploading image ${i+1}/${screenshotList.length}...`, "info");
-                        const uploadedUrl = await appService.uploadImage(optimizedFile, 'screenshots');
-                        finalScreenshotUrls.push(uploadedUrl);
+        document.getElementById('btnSyncReleases').addEventListener('click', async () => {
+            const btn = document.getElementById('btnSyncReleases');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+            btn.disabled = true;
+
+            try {
+                const provider = providerFactory.getProvider('GitHub Releases');
+                const release = await provider.fetchLatestRelease();
+
+                if (!release.isValid) {
+                    throw new Error(release.error);
+                }
+
+                if (!release.apk_size || release.apk_size === '0.0 MB') {
+                    throw new Error("Invalid APK size detected.");
+                }
+
+                // Handle File Uploads
+                let final_app_logo_url = currentSupabaseRelease ? currentSupabaseRelease.app_logo_url : null;
+                const logoInput = document.getElementById('app_logo_url');
+                if (logoInput.files && logoInput.files.length > 0) {
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading Logo...';
+                    final_app_logo_url = await appService.uploadImage(logoInput.files[0], 'app-branding');
+                }
+
+                let final_screenshots = currentSupabaseRelease ? (currentSupabaseRelease.screenshots || []) : [];
+                // Fallback for older database formats
+                if (!final_screenshots.length && currentSupabaseRelease) {
+                    if (currentSupabaseRelease.screenshot_1_url) final_screenshots.push(currentSupabaseRelease.screenshot_1_url);
+                    if (currentSupabaseRelease.screenshot_2_url) final_screenshots.push(currentSupabaseRelease.screenshot_2_url);
+                    if (currentSupabaseRelease.screenshot_3_url) final_screenshots.push(currentSupabaseRelease.screenshot_3_url);
+                }
+
+                const screenshotsInput = document.getElementById('app_screenshots');
+                const clearScreenshotsCheck = document.getElementById('clear_screenshots_db');
+
+                if (clearScreenshotsCheck && clearScreenshotsCheck.checked) {
+                    final_screenshots = [];
+                } else if (screenshotsInput.files && screenshotsInput.files.length > 0) {
+                    btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Uploading ${screenshotsInput.files.length} Screenshots...`;
+                    // Overwrite the fallback screenshots with the newly uploaded unlimited ones
+                    final_screenshots = [];
+                    for (let i = 0; i < screenshotsInput.files.length; i++) {
+                        const url = await appService.uploadImage(screenshotsInput.files[i], 'app-branding');
+                        if (url) final_screenshots.push(url);
                     }
                 }
 
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving Release...';
+
+                // Compile Release Data for Supabase
                 const releaseData = {
-                    version: document.getElementById('version').value,
-                    build_number: document.getElementById('build_number').value,
-                    provider: provider,
-                    original_link: validation.originalLink,
-                    direct_download_link: validation.directLink,
-                    download_link: validation.directLink, // Legacy fallback
-                    apk_size: document.getElementById('apk_size').value,
-                    android_version: document.getElementById('android_version').value,
-                    release_notes: document.getElementById('release_notes').value,
-                    status: document.getElementById('release_status').value,
-                    release_status: document.getElementById('release_status').value, // Legacy fallback
-                    download_count: parseInt(document.getElementById('download_count').value) || 0,
-                    app_logo_url: finalLogoUrl,
-                    screenshots: finalScreenshotUrls
+                    version: release.version,
+                    provider: 'GitHub Releases',
+                    original_link: release.original_link,
+                    direct_download_link: release.direct_download_link,
+                    download_link: release.direct_download_link, // Legacy fallback
+                    apk_size: release.apk_size,
+                    android_version: 'Android 8.0+', // Default requirement
+                    release_notes: release.release_notes,
+                    status: 'Active',
+                    release_status: 'Active',
+                    download_count: release.download_count,
+                    app_logo_url: final_app_logo_url,
+                    screenshots: final_screenshots.filter(Boolean)
                 };
 
                 await appService.saveRelease(releaseData);
-                showToast("App Release Published Successfully!", "success");
+                showToast(`Successfully synced version ${release.version} to Production!`, "success");
+
                 await loadHistory();
+                await fetchCurrentLiveVersion();
+
             } catch (err) {
-                console.error("Save error:", err);
-                alert("Failed to save release! Error: " + (err.message || JSON.stringify(err)));
-                showToast("Failed to save release.", "error");
+                console.error("Sync error:", err);
+                showToast("Failed to sync: " + err.message, "error");
             } finally {
-                btn.innerHTML = '<i class="fas fa-save"></i> Save Release';
+                btn.innerHTML = '<i class="fas fa-sync"></i> Sync Releases & Publish';
                 btn.disabled = false;
             }
         });
+
+        // App Branding Update Button
+        document.getElementById('btnUpdateBranding').addEventListener('click', async () => {
+            if (!currentSupabaseRelease) {
+                showToast("No active release to update. Please sync a release first.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('btnUpdateBranding');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving Branding...';
+
+            try {
+                let final_app_logo_url = currentSupabaseRelease.app_logo_url;
+                const logoInput = document.getElementById('app_logo_url');
+
+                if (logoInput.files && logoInput.files[0]) {
+                    final_app_logo_url = await appService.uploadImage(logoInput.files[0], 'app-branding');
+                }
+
+                let final_screenshots = currentSupabaseRelease.screenshots || [];
+                const screenshotsInput = document.getElementById('app_screenshots');
+
+                let updates = { app_logo_url: final_app_logo_url };
+
+                if (screenshotsInput.files && screenshotsInput.files.length > 0) {
+                    final_screenshots = [];
+                    for (let i = 0; i < screenshotsInput.files.length; i++) {
+                        const url = await appService.uploadImage(screenshotsInput.files[i], 'app-branding');
+                        if (url) final_screenshots.push(url);
+                    }
+                }
+
+                updates.screenshots = final_screenshots;
+                if ('screenshot_1_url' in currentSupabaseRelease) updates.screenshot_1_url = null;
+                if ('screenshot_2_url' in currentSupabaseRelease) updates.screenshot_2_url = null;
+                if ('screenshot_3_url' in currentSupabaseRelease) updates.screenshot_3_url = null;
+
+                // Save to database
+                const updatedRelease = await appService.updateRelease(currentSupabaseRelease.id, updates);
+                if (updatedRelease) {
+                    currentSupabaseRelease = updatedRelease;
+
+                    // Clear inputs visually
+                    if (logoInput) logoInput.value = '';
+                    if (screenshotsInput) screenshotsInput.value = '';
+
+                    updatePreview(currentSupabaseRelease);
+                    showToast("Branding saved to database successfully!", "success");
+                }
+            } catch (error) {
+                console.error("Failed to update branding:", error);
+                showToast("Failed to save branding.", "error");
+            } finally {
+                btn.innerHTML = '<i class="fas fa-save"></i> Save Branding Options';
+                btn.disabled = false;
+            }
+        });
+
+        function updatePreview(releaseData) {
+            if (!releaseData) return;
+
+            // Ensure QR Code uses relative path to smart redirect page
+            const qrLink = new URL('download.html', window.location.href).href;
+            qrCodePreview.clear();
+            qrCodePreview.makeCode(qrLink);
+
+            document.getElementById('preview-version').textContent = releaseData.version || 'v1.0.0';
+            document.getElementById('preview-size').textContent = releaseData.apk_size || '-- MB';
+            document.getElementById('preview-req').textContent = releaseData.android_version || 'Android 8.0+';
+
+            // Initial logo load from DB if file input hasn't replaced it
+            const logoPreview = document.querySelector('.preview-logo');
+            if (logoPreview.src.includes('Favicon.jpg') && releaseData.app_logo_url) {
+                logoPreview.src = releaseData.app_logo_url;
+                document.getElementById('branding_logo_preview').src = releaseData.app_logo_url;
+            }
+
+            // Load initial thumbnails if input is empty
+            const previewContainer = document.getElementById('branding_screenshots_preview');
+            const livePreviewScreenshots = document.getElementById('live_preview_screenshots');
+            const screenshotsInput = document.getElementById('app_screenshots');
+
+            if ((!screenshotsInput.files || screenshotsInput.files.length === 0) && releaseData.screenshots) {
+                previewContainer.innerHTML = '';
+                livePreviewScreenshots.innerHTML = '';
+
+                if (releaseData.screenshots.length === 0) {
+                    livePreviewScreenshots.innerHTML = '<div style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-style: italic;"><p style="font-size: 0.75rem; margin: 0;">No screenshots available</p></div>';
+                } else {
+                    releaseData.screenshots.forEach((url, index) => {
+                        const thumbWrapper = document.createElement('div');
+                        thumbWrapper.style.position = 'relative';
+                        thumbWrapper.style.display = 'inline-block';
+                        thumbWrapper.style.margin = '4px';
+
+                        const img = document.createElement('img');
+                        img.src = url;
+                        img.style.width = '60px';
+                        img.style.height = '100px';
+                        img.style.objectFit = 'cover';
+                        img.style.borderRadius = '8px';
+                        img.style.border = '1px solid rgba(255,255,255,0.2)';
+                        thumbWrapper.appendChild(img);
+
+                        const delBtn = document.createElement('button');
+                        delBtn.innerHTML = '<i class="fas fa-times"></i>';
+                        delBtn.style.position = 'absolute';
+                        delBtn.style.top = '-5px';
+                        delBtn.style.right = '-5px';
+                        delBtn.style.background = '#ff4757';
+                        delBtn.style.color = '#fff';
+                        delBtn.style.border = 'none';
+                        delBtn.style.borderRadius = '50%';
+                        delBtn.style.width = '20px';
+                        delBtn.style.height = '20px';
+                        delBtn.style.cursor = 'pointer';
+                        delBtn.style.display = 'flex';
+                        delBtn.style.alignItems = 'center';
+                        delBtn.style.justifyContent = 'center';
+                        delBtn.style.fontSize = '12px';
+                        delBtn.style.zIndex = '100';
+                        delBtn.style.padding = '0';
+                        delBtn.type = 'button';
+                        delBtn.innerHTML = 'X';
+                        delBtn.style.fontWeight = 'bold';
+
+                        delBtn.onclick = (e) => {
+                            e.preventDefault();
+                            currentSupabaseRelease.screenshots = currentSupabaseRelease.screenshots.filter(s => s !== url);
+                            updatePreview(currentSupabaseRelease);
+                        };
+
+                        thumbWrapper.appendChild(delBtn);
+
+                        if (index > 0) {
+                            const leftBtn = document.createElement('button');
+                            leftBtn.type = 'button';
+                            leftBtn.innerHTML = '&#9664;';
+                            leftBtn.style.position = 'absolute';
+                            leftBtn.style.bottom = '-5px';
+                            leftBtn.style.left = '-5px';
+                            leftBtn.style.background = '#0984e3';
+                            leftBtn.style.color = '#fff';
+                            leftBtn.style.border = 'none';
+                            leftBtn.style.borderRadius = '50%';
+                            leftBtn.style.width = '20px';
+                            leftBtn.style.height = '20px';
+                            leftBtn.style.cursor = 'pointer';
+                            leftBtn.style.display = 'flex';
+                            leftBtn.style.alignItems = 'center';
+                            leftBtn.style.justifyContent = 'center';
+                            leftBtn.style.fontSize = '10px';
+                            leftBtn.style.zIndex = '100';
+                            leftBtn.style.padding = '0';
+                            leftBtn.onclick = (e) => {
+                                e.preventDefault();
+                                const temp = currentSupabaseRelease.screenshots[index - 1];
+                                currentSupabaseRelease.screenshots[index - 1] = url;
+                                currentSupabaseRelease.screenshots[index] = temp;
+                                updatePreview(currentSupabaseRelease);
+                            };
+                            thumbWrapper.appendChild(leftBtn);
+                        }
+
+                        if (index < releaseData.screenshots.length - 1) {
+                            const rightBtn = document.createElement('button');
+                            rightBtn.type = 'button';
+                            rightBtn.innerHTML = '&#9654;';
+                            rightBtn.style.position = 'absolute';
+                            rightBtn.style.bottom = '-5px';
+                            rightBtn.style.right = '-5px';
+                            rightBtn.style.background = '#0984e3';
+                            rightBtn.style.color = '#fff';
+                            rightBtn.style.border = 'none';
+                            rightBtn.style.borderRadius = '50%';
+                            rightBtn.style.width = '20px';
+                            rightBtn.style.height = '20px';
+                            rightBtn.style.cursor = 'pointer';
+                            rightBtn.style.display = 'flex';
+                            rightBtn.style.alignItems = 'center';
+                            rightBtn.style.justifyContent = 'center';
+                            rightBtn.style.fontSize = '10px';
+                            rightBtn.style.zIndex = '100';
+                            rightBtn.style.padding = '0';
+                            rightBtn.onclick = (e) => {
+                                e.preventDefault();
+                                const temp = currentSupabaseRelease.screenshots[index + 1];
+                                currentSupabaseRelease.screenshots[index + 1] = url;
+                                currentSupabaseRelease.screenshots[index] = temp;
+                                updatePreview(currentSupabaseRelease);
+                            };
+                            thumbWrapper.appendChild(rightBtn);
+                        }
+
+                        previewContainer.appendChild(thumbWrapper);
+
+                        const imgLiveWrapper = document.createElement('div');
+                        imgLiveWrapper.className = 'admin-screenshot-item';
+                        const imgLive = document.createElement('img');
+                        imgLive.src = url;
+                        imgLiveWrapper.appendChild(imgLive);
+                        livePreviewScreenshots.appendChild(imgLiveWrapper);
+                    });
+                }
+            }
+
+            let notesText = releaseData.release_notes || 'No notes provided.';
+            // Basic markdown cleanup for preview
+            notesText = notesText.replace(/##/g, '').trim();
+            document.getElementById('preview-notes-text').textContent = notesText;
+        }
 
         async function loadHistory() {
             const tbody = document.getElementById('historyTableBody');
             try {
                 const history = await appService.getReleaseHistory();
                 tbody.innerHTML = '';
-                
+
+                // Add event listener for file input to show local preview
+                const screenInput = document.getElementById('app_screenshots');
+                if (screenInput) {
+                    screenInput.addEventListener('change', () => {
+                        // Show local preview
+                        const previewContainer = document.getElementById('branding_screenshots_preview');
+                        const livePreviewScreenshots = document.getElementById('live_preview_screenshots');
+
+                        if (screenInput.files && screenInput.files.length > 0) {
+                            previewContainer.innerHTML = '';
+                            livePreviewScreenshots.innerHTML = '';
+                            Array.from(screenInput.files).forEach(file => {
+                                const reader = new FileReader();
+                                reader.onload = (e) => {
+                                    const thumbWrapper = document.createElement('div');
+                                    thumbWrapper.style.position = 'relative';
+                                    thumbWrapper.style.display = 'inline-block';
+                                    thumbWrapper.style.margin = '4px';
+
+                                    const img = document.createElement('img');
+                                    img.src = e.target.result;
+                                    img.style.width = '60px';
+                                    img.style.height = '100px';
+                                    img.style.objectFit = 'cover';
+                                    img.style.borderRadius = '8px';
+                                    img.style.border = '1px solid rgba(255,255,255,0.2)';
+
+                                    thumbWrapper.appendChild(img);
+                                    previewContainer.appendChild(thumbWrapper);
+
+                                    const imgLiveWrapper = document.createElement('div');
+                                    imgLiveWrapper.className = 'admin-screenshot-item';
+                                    const imgLive = document.createElement('img');
+                                    imgLive.src = e.target.result;
+                                    imgLiveWrapper.appendChild(imgLive);
+                                    livePreviewScreenshots.appendChild(imgLiveWrapper);
+                                }
+                                reader.readAsDataURL(file);
+                            });
+                        }
+                    });
+                }
+
+                // Add event listener for logo to show local preview
+                const logoInput = document.getElementById('app_logo_url');
+                if (logoInput) {
+                    logoInput.addEventListener('change', () => {
+                        if (logoInput.files && logoInput.files[0]) {
+                            const reader = new FileReader();
+                            reader.onload = function (e) {
+                                document.getElementById('branding_logo_preview').src = e.target.result;
+                                document.querySelector('.preview-logo').src = e.target.result;
+                            }
+                            reader.readAsDataURL(logoInput.files[0]);
+                        }
+                    });
+                }
+
                 if (history && history.error) {
                     if (history.code === '42P01') {
-                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #ff4757;"><strong>Database Table Missing!</strong><br>You need to create the <code>app_releases</code> table in Supabase. Please run the SQL script I provided earlier.</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #ff4757;"><strong>Database Table Missing!</strong></td></tr>';
                     } else {
                         tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #ff4757;">Error: ${history.error}</td></tr>`;
                     }
@@ -646,7 +868,7 @@
                 }
 
                 if (!history || history.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;">No releases found.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No releases found.</td></tr>';
                     return;
                 }
 
@@ -654,16 +876,16 @@
                     const tr = document.createElement('tr');
                     const isActive = release.status === 'Active';
                     if (isActive) tr.style.backgroundColor = 'rgba(0, 242, 255, 0.05)';
-                    
+
                     const dateValue = release.created_at ? new Date(release.created_at) : new Date();
                     const date = isNaN(dateValue) ? 'Unknown' : dateValue.toLocaleDateString();
-                    
+
                     const status = release.status || release.release_status || 'Archived';
                     let badgeClass = 'badge-primary';
                     if (status === 'Archived') badgeClass = 'badge-warning';
                     if (status === 'Testing' || status === 'Draft') badgeClass = 'badge-danger';
                     if (status === 'Active') badgeClass = 'badge-success';
-                    
+
                     tr.innerHTML = `
                         <td>
                             <strong>${release.version || 'Unknown'}</strong>
@@ -676,11 +898,11 @@
                         <td><span class="badge ${badgeClass}">${status}</span></td>
                         <td>
                             <div style="display: flex; gap: 8px;">
-                                ${!isActive ? 
-                                `<button class="btn btn-outline btn-sm rollback-btn" data-id="${release.id}" title="Restore">
+                                ${!isActive ?
+                            `<button class="btn btn-outline btn-sm rollback-btn" data-id="${release.id}" title="Restore">
                                     <i class="fas fa-undo"></i> Restore
-                                 </button>` : 
-                                `<button class="btn btn-primary btn-sm" disabled>Current</button>`}
+                                 </button>` :
+                            `<button class="btn btn-primary btn-sm" disabled>Current</button>`}
                                 <button class="btn btn-outline btn-sm test-btn" data-url="${release.direct_download_link || release.download_link}" title="Download">
                                     <i class="fas fa-download"></i>
                                 </button>
@@ -699,7 +921,7 @@
                                 await appService.rollbackRelease(id);
                                 showToast("Rolled back successfully!", "success");
                                 await loadHistory();
-                            } catch(err) {
+                            } catch (err) {
                                 console.error("Rollback error:", err);
                                 showToast("Rollback failed.", "error");
                             }
@@ -719,52 +941,12 @@
             }
         }
 
-        // Test Download Logic
-        document.getElementById('testDownloadBtn').addEventListener('click', () => {
-            const provider = document.getElementById('provider').value;
-            const inputLink = document.getElementById('download_link').value;
-            
-            const checklistContainer = document.getElementById('test_checklist');
-            const checklistItems = document.getElementById('checklist_items');
-            
-            checklistContainer.style.display = 'block';
-            checklistItems.innerHTML = '<li><i class="fas fa-spinner fa-spin"></i> Validating link...</li>';
 
-            const result = downloadService.validateLink(provider, inputLink);
-
-            setTimeout(() => {
-                if (result.isValid) {
-                    checklistItems.innerHTML = `
-                        <li style="color: #2ed573;"><i class="fas fa-check-circle"></i> URL Format Valid</li>
-                        ${provider === 'Google Drive' ? `<li style="color: #2ed573;"><i class="fas fa-check-circle"></i> File ID Found</li>` : ''}
-                        <li style="color: #2ed573;"><i class="fas fa-check-circle"></i> Direct Link Generated</li>
-                        <li style="color: #2ed573;"><i class="fas fa-check-circle"></i> QR Ready</li>
-                        <li style="color: #2ed573;"><i class="fas fa-check-circle"></i> Ready to Publish</li>
-                    `;
-                    updatePreview(result.directLink);
-                    showToast("Validation Passed", "success");
-                } else {
-                    checklistItems.innerHTML = `
-                        <li style="color: #ff4757;"><i class="fas fa-times-circle"></i> Validation Failed: ${result.error}</li>
-                    `;
-                    showToast("Validation Failed", "error");
-                }
-            }, 600);
-        });
-
-        // Copy Link
-        document.getElementById('copyLinkBtn').addEventListener('click', () => {
-            if (currentDirectLink) {
-                downloadService.copyDownloadLink(currentDirectLink);
-            } else {
-                showToast("No active link found.", "error");
-            }
-        });
 
         function showToast(message, type = 'success') {
             const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.className = `toast ${type} show`;
+            toast.innerHTML = `<i class="fas fa-info-circle rn-toast-icon"></i> <span style="margin-left: 10px;">${message}</span>`;
+            toast.className = `rn-toast ${type} show`;
             setTimeout(() => {
                 toast.classList.remove('show');
             }, 3000);
@@ -779,4 +961,5 @@
         });
     </script>
 </body>
+
 </html>

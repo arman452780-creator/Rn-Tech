@@ -139,7 +139,7 @@
         </nav>
 
         <div class="logout-btn" id="logoutBtn">
-            <i class="fas fa-sign-out-alt"></i> Logout
+            <i class="fas fa-sign-out-alt"></i>
         </div>
     </aside>
 
@@ -211,6 +211,11 @@
             </div>
         </section>
     </main>
+    <!-- Hidden PDF QR Code Container -->
+    <div id="pdf-qrcode" style="display: none;"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WU1yMtaDqjj027cV44QxO1X07U8gv5iXgQ5n1zL931xXq6L4/8Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <script type="module">
         import { authService } from './js/auth-service.js';
@@ -318,3 +323,4 @@
     </script>
 </body>
 </html>
+

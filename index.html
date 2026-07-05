@@ -192,8 +192,8 @@
                     <div class="android-screen">
                         <div class="screenshots-track" id="public-screenshots-track">
                             <!-- Injected dynamically by JS -->
-                            <div class="screenshot-item">
-                                <img src="assets/app_screen_1.png" alt="RN-TECH App" class="lazy-screenshot" id="fallback-screen">
+                            <div style="display: flex; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-style: italic;">
+                                <p>No screenshots available</p>
                             </div>
                         </div>
                         <div class="carousel-arrows">
@@ -209,6 +209,14 @@
 
             <!-- Right Side: Action & Features -->
             <div class="app-dl-right reveal-fade-up" style="animation-delay: 0.2s;">
+            
+                <div class="section-header" style="text-align: left; margin-bottom: 2rem;">
+                    <span class="subtitle" style="display: inline-block; padding: 0.4rem 1.2rem; background: rgba(9, 132, 227, 0.1); color: var(--rn-color-primary); border-radius: 50px; font-weight: 600; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1rem; border: 1px solid rgba(9, 132, 227, 0.2);">Mobile App</span>
+                    <h2 class="section-title" style="font-size: 2.8rem; margin-bottom: 1rem; line-height: 1.2;">DOWNLOAD <span class="accent-color" style="color: var(--rn-color-primary);">APP</span></h2>
+                    <p style="color: var(--rn-text-muted); font-size: 1.1rem; line-height: 1.6; max-width: 550px;">
+                        Carry your classroom in your pocket! Seamlessly track attendance, manage your schedule, monitor course progress, and receive instant updates—all from your smartphone.
+                    </p>
+                </div>
 
                 <div class="download-unified-panel shimmer-glass">
                     <div class="version-chips">
@@ -237,6 +245,11 @@
                             <p>Scan to Download</p>
                         </div>
                     </div>
+                </div>
+
+                <div id="indexReleaseNotesSection" style="display: none; margin-top: 1.5rem; text-align: left; padding: 1.5rem; background: rgba(0,0,0,0.3); border-radius: var(--rn-radius-lg); border: 1px solid var(--rn-color-glass-border);">
+                    <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; color: var(--rn-color-primary);"><i class="fas fa-file-alt"></i> What's New</h3>
+                    <pre id="indexReleaseNotesText" style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 0.85rem; color: var(--rn-text-muted); margin: 0;"></pre>
                 </div>
             </div>
         </div>

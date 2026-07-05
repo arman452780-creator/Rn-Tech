@@ -1,95 +1,11 @@
 /**
  * downloadService.js
  * Universal Modular Download Engine for RN-TECH App
- * Handles Provider routing, Google Drive direct download, analytics, and fallbacks.
+ * Handles Provider routing, direct download, analytics, and fallbacks.
  */
 
 export const downloadService = {
-    SUPPORTED_PROVIDERS: ['Google Drive', 'Supabase Storage', 'Cloudflare R2', 'GitHub Releases', 'AWS S3', 'Play Store'],
     
-    /**
-     * Master Validation Function. Validates a link against a specific provider.
-     * @param {string} provider 
-     * @param {string} url 
-     * @returns {object} { isValid: boolean, originalLink: string, directLink: string, error?: string }
-     */
-    validateLink(provider, url) {
-        if (!url) return { isValid: false, error: "URL cannot be empty." };
-        if (!this.SUPPORTED_PROVIDERS.includes(provider)) {
-            return { isValid: false, error: `Provider ${provider} is not supported.` };
-        }
-
-        switch (provider) {
-            case 'Google Drive':
-                return this._validateGoogleDrive(url);
-            case 'Supabase Storage':
-            case 'Cloudflare R2':
-            case 'AWS S3':
-            case 'GitHub Releases':
-                return this._validateDirectLink(url);
-            case 'Play Store':
-                return this._validatePlayStore(url);
-            default:
-                return { isValid: false, error: "Unknown validation error." };
-        }
-    },
-
-    /**
-     * Extracts Google Drive File ID
-     * @param {string} link 
-     * @returns {string|null} File ID
-     */
-    extractGoogleDriveFileId(link) {
-        if (!link) return null;
-        // Matches /file/d/ID, /open?id=ID, /uc?id=ID, /uc?export=download&id=ID
-        const regex = /(?:file\/d\/|open\?id=|uc\?id=|id=)([-\w]{25,})/;
-        const match = link.match(regex);
-        return match && match[1] ? match[1] : null;
-    },
-
-    /**
-     * Generates a Direct Download Link for Google Drive
-     * @param {string} fileId 
-     * @returns {string} Direct URL
-     */
-    generateDirectDownloadLink(fileId) {
-        if (!fileId) return null;
-        return `https://drive.google.com/uc?export=download&id=${fileId}`;
-    },
-
-    _validateGoogleDrive(link) {
-        if (!link.includes('drive.google.com')) {
-            return { isValid: false, error: "Not a valid Google Drive link." };
-        }
-        
-        const fileId = this.extractGoogleDriveFileId(link);
-        if (!fileId) {
-            return { isValid: false, error: "Could not extract File ID. Please use a valid sharing link." };
-        }
-
-        return {
-            isValid: true,
-            originalLink: link,
-            directLink: this.generateDirectDownloadLink(fileId)
-        };
-    },
-
-    _validateDirectLink(link) {
-        try {
-            new URL(link);
-            return { isValid: true, originalLink: link, directLink: link };
-        } catch (e) {
-            return { isValid: false, error: "Invalid URL format." };
-        }
-    },
-
-    _validatePlayStore(link) {
-        if (!link.includes('play.google.com/store/apps/details?id=')) {
-            return { isValid: false, error: "Invalid Play Store URL." };
-        }
-        return { isValid: true, originalLink: link, directLink: link };
-    },
-
     /**
      * Triggers the download process with 3-second UI lock, analytics, and fallback.
      * @param {HTMLElement} btnElement The download button DOM element
@@ -112,16 +28,13 @@ export const downloadService = {
                 throw new Error("No active release found or missing download link.");
             }
 
-            // 4. Provider specific execution
-            await new Promise(resolve => setTimeout(resolve, 800)); // Smooth UX delay
+            // 4. Smooth UX delay
+            await new Promise(resolve => setTimeout(resolve, 800)); 
             
             if (release.provider === 'Play Store') {
                 this._updateButtonState(btnElement, "Redirecting to Play Store...", "fa-external-link-alt");
                 window.open(release.direct_download_link, '_blank');
                 this._showToast("Opening Play Store...", "success");
-            } else if (release.provider === 'Google Drive') {
-                this._updateButtonState(btnElement, "Connecting to Google Drive...", "fa-google-drive fab");
-                await this._handleGoogleDriveDownload(release.direct_download_link, release.original_link);
             } else {
                 this._updateButtonState(btnElement, "Starting Download...", "fa-download");
                 this._attemptDirectDownload(release.direct_download_link);
@@ -140,30 +53,8 @@ export const downloadService = {
         }
     },
 
-    async _handleGoogleDriveDownload(directLink, fallbackLink) {
-        try {
-            this._forceBrowserDownload(directLink, fallbackLink);
-            this._showToast("Starting secure browser download...", "info");
-        } catch (e) {
-            this.handleDownloadFallback(fallbackLink);
-        }
-    },
-
-    /**
-     * Opens Google's confirmation page in a new tab if direct download fails or requires a large file virus scan.
-     */
-    openConfirmationPage(url) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-    },
-
     _attemptDirectDownload(url) {
-        this._forceBrowserDownload(url, url);
+        this._forceBrowserDownload(url);
         this._showToast("Download started!", "success");
     },
 
@@ -171,18 +62,15 @@ export const downloadService = {
      * Bypasses Android OS Intents by using a sub-frame navigation (hidden iframe).
      * This forces the native browser download manager to handle the file.
      */
-    _forceBrowserDownload(url, fallbackLink) {
+    _forceBrowserDownload(url) {
         const iframe = document.createElement('iframe');
         iframe.style.display = 'none';
         
-        // If the iframe fully loads a document, it means the provider (e.g. Google Drive)
-        // served an HTML confirmation page (like a virus scan warning) instead of a direct file attachment.
         iframe.onload = () => {
-            console.log("Confirmation page detected. Opening in new tab.");
+            console.log("Sub-frame loaded. Check download state.");
             if (document.body.contains(iframe)) {
                 document.body.removeChild(iframe);
             }
-            this.openConfirmationPage(url);
         };
         
         iframe.src = url;
@@ -197,8 +85,14 @@ export const downloadService = {
     },
 
     handleDownloadFallback(url) {
-        this._showToast("Direct download failed. Falling back to default view.", "warning");
-        this.openConfirmationPage(url);
+        this._showToast("Direct download failed. Falling back.", "warning");
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
     },
 
     /**
@@ -215,9 +109,19 @@ export const downloadService = {
     },
 
     _recordDownloadAnalytics(release) {
+        // Prevent duplicate counting within 10 seconds
+        const now = Date.now();
+        const lastDownload = sessionStorage.getItem('last_download_time');
+        
+        if (lastDownload && (now - parseInt(lastDownload, 10)) < 10000) {
+            console.log("Analytics: Skipped duplicate download event.");
+            return;
+        }
+        sessionStorage.setItem('last_download_time', now.toString());
+
         // Analytics Architecture Ready
         const analyticsData = {
-            timestamp: new Date().toISOString(),
+            timestamp: new Date(now).toISOString(),
             version: release.version,
             provider: release.provider,
             browser: navigator.userAgent,
@@ -228,7 +132,7 @@ export const downloadService = {
     },
 
     _lockButton(btn, timeMs) {
-        btn.disabled = true;
+        if(btn) btn.disabled = true;
     },
 
     _updateButtonState(btn, text, iconClass) {
@@ -241,18 +145,15 @@ export const downloadService = {
         if (!toast) {
             toast = document.createElement('div');
             toast.id = 'toast';
-            toast.className = 'toast';
+            toast.className = 'rn-toast';
             document.body.appendChild(toast);
         }
 
-        toast.textContent = message;
-        toast.className = `toast show ${type}`;
+        toast.innerHTML = `<i class="fas fa-info-circle rn-toast-icon"></i> <span style="margin-left: 10px;">${message}</span>`;
+        toast.className = `rn-toast show ${type}`;
         
-        void toast.offsetWidth;
-
         setTimeout(() => {
             toast.classList.remove('show');
-            toast.className = 'toast';
         }, 3000);
     }
 };
