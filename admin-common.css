@@ -1438,12 +1438,19 @@ select.form-input option {
 }
 
 .inline-progress-subtext {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
     font-size: 0.68rem;
-    line-height: 1.2;
+    line-height: 1.3;
     color: var(--rn-text-muted);
+}
+
+.inline-progress-elapsed,
+.inline-progress-remaining {
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* Status Distribution Bar (Students Summary & Course Cards) */

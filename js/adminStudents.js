@@ -60,17 +60,23 @@ async function init() {
     unsubscribeCrossTabSync = studentService.subscribeToCrossTabSync(() => {
         loadInitialData();
     });
-    await loadInitialData();
-    setupRealtime();
-    checkHighlight();
+
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('pdfDesign') === '1') {
+    const openPdfImmediately = urlParams.get('pdfDesign') === '1';
+    if (openPdfImmediately) {
         urlParams.delete('pdfDesign');
         const cleanQuery = urlParams.toString();
         const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
         window.history.replaceState({}, '', cleanUrl);
+    }
+
+    const dataLoadPromise = loadInitialData();
+    if (openPdfImmediately) {
         await pdfService.openGlobalDesignEditor();
     }
+    await dataLoadPromise;
+    setupRealtime();
+    checkHighlight();
     console.log('Admin Students Module Loaded');
 }
 
@@ -234,28 +240,6 @@ function setupSummaryAndFilterListeners() {
             }
         });
     }
-
-    const openPdfDesignBtn = document.getElementById('openPdfDesignBtn');
-    if (openPdfDesignBtn) {
-        openPdfDesignBtn.addEventListener('click', async (e) => {
-            e.preventDefault();
-            if (openPdfDesignBtn.dataset.loading === '1') return;
-            const originalHtml = openPdfDesignBtn.innerHTML;
-            try {
-                openPdfDesignBtn.dataset.loading = '1';
-                openPdfDesignBtn.style.pointerEvents = 'none';
-                openPdfDesignBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Loading...</span>';
-                await pdfService.openGlobalDesignEditor();
-            } catch (err) {
-                console.error('Failed to open PDF design editor:', err);
-                showToast('Error opening PDF design editor', 'error');
-            } finally {
-                delete openPdfDesignBtn.dataset.loading;
-                openPdfDesignBtn.style.pointerEvents = '';
-                openPdfDesignBtn.innerHTML = originalHtml;
-            }
-        });
-    }
 }
 
 const INLINE_PCT_CLASS_MAP = {
@@ -272,28 +256,49 @@ function getCompletionDateLabel(lc) {
     return lc?.statusCode === COURSE_STATUS.COMPLETED ? 'Completion Date' : 'Expected Completion';
 }
 
+function formatDayCount(value) {
+    const n = Math.max(0, Number(value) || 0);
+    return `${n} ${n === 1 ? 'day' : 'days'}`;
+}
+
 function renderInlineCourseProgress(lc) {
     const isDataIncomplete = lc.statusCode === COURSE_STATUS.DATA_INCOMPLETE || !lc.hasValidTimeline;
     const pct = isDataIncomplete ? 0 : Math.max(0, Math.min(100, lc.progressPercentage || 0));
     const pctText = isDataIncomplete ? 'Progress unavailable' : `${pct}%`;
     const pctClass = INLINE_PCT_CLASS_MAP[lc.statusCode] || 'pct-incomplete';
 
-    let subtext = '';
+    const elapsed = lc.elapsedDays ?? 0;
+    const remaining = lc.remainingDays ?? 0;
+
+    let subtextHtml = '';
     if (isDataIncomplete) {
-        subtext = 'Missing date or duration';
+        subtextHtml = `<span class="inline-progress-elapsed">Missing date or duration</span>`;
     } else if (lc.statusCode === COURSE_STATUS.COMPLETED) {
-        subtext = 'Course completed';
+        subtextHtml = `
+            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(0))} remaining</span>
+        `;
     } else if (lc.statusCode === COURSE_STATUS.UPCOMING) {
         const d = lc.daysUntilStart ?? 0;
-        subtext = `Starts in ${d} ${d === 1 ? 'day' : 'days'}`;
+        subtextHtml = `
+            <span class="inline-progress-elapsed">0 days completed</span>
+            <span class="inline-progress-remaining">Starts in ${escapeHtml(formatDayCount(d))} (${escapeHtml(formatDayCount(remaining))} total)</span>
+        `;
     } else if (lc.statusCode === COURSE_STATUS.CANCELLED) {
-        subtext = 'Admission cancelled';
+        subtextHtml = `
+            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(remaining))} remaining (Cancelled)</span>
+        `;
     } else if (lc.statusCode === COURSE_STATUS.ON_HOLD) {
-        const d = lc.remainingDays ?? 0;
-        subtext = `${d} ${d === 1 ? 'day' : 'days'} remaining (On hold)`;
+        subtextHtml = `
+            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(remaining))} remaining (On hold)</span>
+        `;
     } else {
-        const d = lc.remainingDays ?? 0;
-        subtext = `${d} ${d === 1 ? 'day' : 'days'} remaining`;
+        subtextHtml = `
+            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(remaining))} remaining</span>
+        `;
     }
 
     const completionLabel = getCompletionDateLabel(lc);
@@ -310,7 +315,7 @@ function renderInlineCourseProgress(lc) {
             <div class="inline-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
                 <div class="inline-progress-fill ${lc.progressClass}" style="width: ${pct}%;"></div>
             </div>
-            <div class="inline-progress-subtext">${escapeHtml(subtext)}</div>
+            <div class="inline-progress-subtext">${subtextHtml}</div>
         </div>
     `;
 }
@@ -478,6 +483,10 @@ function showStatusTooltip(anchorEl, studentId) {
     const lc = courseStatusService.calculateStudentCourseStatus(s, { coursesLookup });
     activeTooltipStudentId = studentId;
 
+    const elapsedDisplay = lc.hasValidTimeline && lc.elapsedDays !== null
+        ? `${lc.elapsedDays} / ${lc.totalDays} day(s)`
+        : 'N/A';
+
     const remainingDisplay = lc.hasValidTimeline
         ? (lc.statusCode === COURSE_STATUS.UPCOMING && lc.daysUntilStart
             ? `Starts in ${lc.daysUntilStart} day(s)`
@@ -503,6 +512,10 @@ function showStatusTooltip(anchorEl, studentId) {
         <div class="status-tooltip-row">
             <span>${escapeHtml(completionLabel)}</span>
             <strong>${escapeHtml(lc.completionDateDisplay)}</strong>
+        </div>
+        <div class="status-tooltip-row">
+            <span>Days Completed</span>
+            <strong>${escapeHtml(elapsedDisplay)}</strong>
         </div>
         <div class="status-tooltip-row">
             <span>Remaining</span>

@@ -64,3 +64,33 @@ export const authService = {
         });
     }
 };
+
+// Direct in-page PDF Design Studio launcher across all admin pages (prevents Student page redirect flash)
+if (typeof document !== 'undefined' && !window.__rnTechPdfDesignListenerBound) {
+    window.__rnTechPdfDesignListenerBound = true;
+    document.addEventListener('click', async (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+            return;
+        }
+        const trigger = e.target.closest('[data-open-pdf-design], #openPdfDesignBtn, a[href*="pdfDesign=1"]');
+        if (!trigger) return;
+
+        e.preventDefault();
+        if (trigger.dataset.loading === '1') return;
+        const originalHtml = trigger.innerHTML;
+        try {
+            trigger.dataset.loading = '1';
+            trigger.style.pointerEvents = 'none';
+            trigger.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Loading...</span>';
+            const { pdfService } = await import('./pdfService.js');
+            await pdfService.openGlobalDesignEditor();
+        } catch (err) {
+            console.error('Failed to open PDF design editor:', err);
+            window.alert('Error opening PDF design editor. Please try again.');
+        } finally {
+            delete trigger.dataset.loading;
+            trigger.style.pointerEvents = '';
+            trigger.innerHTML = originalHtml;
+        }
+    });
+}

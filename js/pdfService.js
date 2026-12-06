@@ -682,11 +682,50 @@ NOTIFY pgrst, 'reload schema';`;
         };
     },
 
+    _loadExternalScript(src) {
+        if (typeof document === 'undefined') return Promise.resolve(false);
+        this._scriptPromises = this._scriptPromises || new Map();
+        if (this._scriptPromises.has(src)) {
+            return this._scriptPromises.get(src);
+        }
+        const existing = Array.from(document.scripts).find((s) => s.src === src);
+        if (existing) {
+            const p = Promise.resolve(true);
+            this._scriptPromises.set(src, p);
+            return p;
+        }
+        const promise = new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+        this._scriptPromises.set(src, promise);
+        return promise;
+    },
+
+    async _ensureExternalLibraries() {
+        const tasks = [];
+        if (!window.jspdf) {
+            tasks.push(this._loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'));
+        }
+        if (typeof window.QRCode === 'undefined') {
+            tasks.push(this._loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'));
+        }
+        if (tasks.length) {
+            await Promise.all(tasks);
+        }
+        return Boolean(window.jspdf);
+    },
+
     /**
      * Generate the jsPDF document and return a Blob URL and the doc instance
      */
     async generateBlob(registrationNo, studentId, studentData, customOptions = {}) {
-        if (!window.jspdf) {
+        const hasJsPdf = await this._ensureExternalLibraries();
+        if (!hasJsPdf || !window.jspdf) {
             console.error("jsPDF library is not loaded.");
             return null;
         }
@@ -726,8 +765,9 @@ NOTIFY pgrst, 'reload schema';`;
         const pageHeight = doc.internal.pageSize.getHeight();
         const contentWidth = pageWidth - (margin * 2);
         const footerY = pageHeight - margin - 12;
-        const qrReserve = opts.showQrCode !== false ? 27 : 8;
-        const safeContentBottom = footerY - qrReserve;
+        const bottomSigLineY = footerY - 11;
+        const sigReserve = opts.showSignatures !== false ? 28 : (opts.showQrCode !== false ? 27 : 8);
+        const safeContentBottom = footerY - sigReserve;
 
         const drawPageDecorations = () => {
             if (opts.watermarkText && String(opts.watermarkText).trim()) {
@@ -1142,7 +1182,7 @@ NOTIFY pgrst, 'reload schema';`;
             const declLines = splitTextSafe(doc, opts.declarationText || DEFAULT_DECLARATION, contentWidth - 10);
             const declBoxHeight = Math.max(14, declLines.length * declLineH + 5);
 
-            if (y + 7 + declBoxHeight > safeContentBottom - 16) {
+            if (y + 7 + declBoxHeight > safeContentBottom) {
                 doc.addPage();
                 drawPageDecorations();
                 y = margin;
@@ -1159,20 +1199,17 @@ NOTIFY pgrst, 'reload schema';`;
             y += declBoxHeight;
         }
 
-        // 5. Signatures (with vertical overflow guard against QR/footer)
+        // 5. Signatures (anchored cleanly at the bottom just above the footer line)
         if (opts.showSignatures !== false) {
             const sigWidth = Math.min(45, (contentWidth - 20) / 3);
             const sigSpacing = (contentWidth - (sigWidth * 3)) / 2;
-            const preferredSigGap = opts.showSignature !== false ? 15 : 12;
-            const maxSigY = safeContentBottom - 6;
+            const minGapAfterDecl = opts.showSignature !== false ? 15 : 10;
 
-            if (y + 8 > maxSigY) {
+            if (y + minGapAfterDecl > bottomSigLineY) {
                 doc.addPage();
                 drawPageDecorations();
-                y = margin + 18;
-            } else {
-                y = Math.min(maxSigY, y + preferredSigGap);
             }
+            y = bottomSigLineY;
 
             let authSignatureB64 = null;
             if (opts.showSignature !== false) {
@@ -1255,7 +1292,10 @@ NOTIFY pgrst, 'reload schema';`;
                     if (canvas) {
                         const qrDataUrl = canvas.toDataURL('image/png');
                         const qrSize = 20;
-                        doc.addImage(qrDataUrl, 'PNG', margin, footerY - qrSize - 5, qrSize, qrSize);
+                        const qrY = opts.showSignatures !== false
+                            ? (bottomSigLineY - qrSize - 4)
+                            : (footerY - qrSize - 5);
+                        doc.addImage(qrDataUrl, 'PNG', margin, Math.max(margin, qrY), qrSize, qrSize);
                     }
                     if (tempQrDiv.parentNode) {
                         tempQrDiv.parentNode.removeChild(tempQrDiv);
@@ -1880,7 +1920,8 @@ NOTIFY pgrst, 'reload schema';`;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 12px;
+                flex-wrap: wrap;
+                gap: 14px;
                 background: rgba(255, 255, 255, 0.03);
                 border: 1px solid rgba(255, 255, 255, 0.08);
                 border-radius: 9px;
@@ -1888,18 +1929,26 @@ NOTIFY pgrst, 'reload schema';`;
             }
             #pdfPreviewModal .pdf-sig-dpad {
                 display: grid;
-                grid-template-columns: repeat(3, 32px);
-                grid-template-rows: repeat(3, 30px);
-                gap: 4px;
+                grid-template-columns: repeat(3, 34px);
+                grid-template-rows: repeat(3, 32px);
+                gap: 5px;
                 flex-shrink: 0;
             }
             #pdfPreviewModal .pdf-dpad-btn {
+                width: 34px;
+                height: 32px;
+                min-width: 0;
+                min-height: 0;
+                padding: 0;
+                margin: 0;
+                box-sizing: border-box;
+                line-height: 1;
                 border: 1px solid rgba(0, 242, 255, 0.25);
                 background: rgba(0, 242, 255, 0.08);
                 color: #00f2ff;
                 border-radius: 6px;
                 cursor: pointer;
-                display: flex;
+                display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 font-size: 0.8rem;
@@ -1921,16 +1970,18 @@ NOTIFY pgrst, 'reload schema';`;
                 color: #00f2ff;
             }
             #pdfPreviewModal .pdf-sig-coords {
-                flex: 1;
+                flex: 1 1 160px;
+                min-width: 0;
                 display: flex;
                 flex-direction: column;
-                gap: 6px;
+                gap: 7px;
                 font-size: 0.75rem;
                 color: #94a3b8;
             }
             #pdfPreviewModal .pdf-sig-step-row {
                 display: flex;
                 align-items: center;
+                flex-wrap: wrap;
                 gap: 6px;
             }
             #pdfPreviewModal .pdf-step-chip {
@@ -1938,7 +1989,10 @@ NOTIFY pgrst, 'reload schema';`;
                 background: rgba(255, 255, 255, 0.04);
                 color: #94a3b8;
                 border-radius: 5px;
-                padding: 2px 7px;
+                padding: 3px 8px;
+                margin: 0;
+                min-width: 0;
+                line-height: 1.2;
                 font-size: 0.7rem;
                 cursor: pointer;
             }
@@ -2177,7 +2231,7 @@ NOTIFY pgrst, 'reload schema';`;
                 <div id="pdfDesignSaveStatus" style="margin-top: 6px; font-size: 0.74rem; line-height: 1.35;"></div>
             </div>
 
-            <details class="pdf-section" open>
+            <details class="pdf-section">
                 <summary class="pdf-section-summary">Theme Presets &amp; Colors <span>&#9662;</span></summary>
                 <div class="pdf-section-grid">
                     <div class="pdf-field full">
@@ -2213,7 +2267,7 @@ NOTIFY pgrst, 'reload schema';`;
                 </div>
             </details>
 
-            <details class="pdf-section" open>
+            <details class="pdf-section">
                 <summary class="pdf-section-summary">Typography &amp; Spacing <span>&#9662;</span></summary>
                 <div class="pdf-section-grid">
                     <div class="pdf-field full">
@@ -2258,7 +2312,7 @@ NOTIFY pgrst, 'reload schema';`;
                 </div>
             </details>
 
-            <details class="pdf-section" open>
+            <details class="pdf-section">
                 <summary class="pdf-section-summary">Authorized Signature (Upload, Resize &amp; Move) <span>&#9662;</span></summary>
                 <div class="pdf-section-grid">
                     <div class="pdf-field full">
