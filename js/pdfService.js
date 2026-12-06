@@ -97,7 +97,7 @@ export const pdfService = {
         doc.rect(xMail - 7, contactY - 3.5, 5, 3.5);
         doc.line(xMail - 7, contactY - 3.5, xMail - 4.5, contactY - 1.5);
         doc.line(xMail - 2, contactY - 3.5, xMail - 4.5, contactY - 1.5);
-        doc.text('razjalal@gamil.com', xMail, contactY);
+        doc.text('razjalal@gmail.com', xMail, contactY);
 
         // Thick Blue Separator Line
         doc.setDrawColor(0, 51, 153);
