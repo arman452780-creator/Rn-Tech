@@ -83,58 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.warn("Realtime subscription failed:", err);
     }
 
-    // --- Load Dynamic Courses (for courses.html) ---
-    const dynamicCoursesContainer = document.getElementById('dynamic-courses-container');
-    if (dynamicCoursesContainer) {
-        try {
-            const courses = await dbService.getCourses();
-            if (courses && courses.length > 0) {
-                // Group by category if needed, but for now just show them
-                dynamicCoursesContainer.innerHTML = `
-                    <div class="accordion-item">
-                        <button class="accordion-header">
-                            Managed Courses <span class="accordion-icon">+</span>
-                        </button>
-                        <div class="accordion-content courses-list" id="supabase-courses-list"></div>
-                    </div>
-                `;
-                const list = document.getElementById('supabase-courses-list');
-                courses.forEach(course => {
-                    const courseEl = document.createElement('div');
-                    courseEl.className = 'course-card-item color-green';
-                    courseEl.innerHTML = `
-                        <div class="course-info">
-                            <p><strong>Course Name :</strong> ${course.course_name || course.title}</p>
-                            <p><strong>Duration :</strong> ${course.duration || 'N/A'}</p>
-                            <p><strong>Fee :</strong> ₹ ${course.fees || 'N/A'}</p>
-                            <p><strong>Content :</strong> ${(course.subjects && course.subjects.length > 0) ? course.subjects.join(' ') : (course.description || 'N/A')}</p>
-                        </div>
-                        <div style="display: flex; gap: 10px;">
-                            <a href="apply.html?course=${encodeURIComponent(course.title)}" class="btn btn-apply">Apply</a>
-                            <a href="register.html?course=${encodeURIComponent(course.title)}" class="btn btn-outline" style="border-color: var(--color-accent); color: var(--color-accent);">Register</a>
-                        </div>
-                    `;
-                    list.appendChild(courseEl);
-                });
-                
-                // Re-initialize accordion logic for the new item
-                const newHeader = dynamicCoursesContainer.querySelector('.accordion-header');
-                newHeader.addEventListener('click', () => {
-                    const item = newHeader.parentElement;
-                    const content = newHeader.nextElementSibling;
-                    if (item.classList.contains('active')) {
-                        item.classList.remove('active');
-                        content.style.maxHeight = null;
-                    } else {
-                        item.classList.add('active');
-                        content.style.maxHeight = content.scrollHeight + 48 + "px";
-                    }
-                });
-            }
-        } catch (error) {
-            console.error('Error loading courses:', error);
-        }
-    }
+    // Public Courses page is managed dynamically by js/publicCourses.js
 
     // --- Handle Form Submissions ---
     const applyForm = document.getElementById('courseApplyForm');

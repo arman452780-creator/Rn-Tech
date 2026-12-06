@@ -221,6 +221,7 @@
         import { authService } from './js/auth-service.js';
         import { dashboardService } from './js/dashboard-service.js';
         import { recentApplicationsWidget } from './js/recentApplicationsWidget.js';
+        import { studentService } from './js/studentService.js';
 
         const authOverlay = document.getElementById('authOverlay');
         const adminNameDisplay = document.getElementById('adminName');
@@ -236,6 +237,7 @@
         
         const applicationsList = document.getElementById('applicationsList');
         let dashboardSubscription = null;
+        let unsubscribeCrossTabSync = null;
 
         // Route Protection
         async function checkAuth() {
@@ -263,7 +265,16 @@
         async function initDashboard() {
             loadStats();
             recentApplicationsWidget.init();
-            
+
+            unsubscribeCrossTabSync = studentService.subscribeToCrossTabSync(() => {
+                loadStats();
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    loadStats();
+                }
+            });
+
             // Set up realtime updates for stats (widget handles its own)
             dashboardSubscription = dashboardService.subscribeToChanges((table, payload) => {
                 if (table !== 'students' && table !== 'applications' && table !== 'registrations') {
@@ -307,6 +318,9 @@
         // Logout
         logoutBtn.addEventListener('click', async () => {
             try {
+                if (typeof unsubscribeCrossTabSync === 'function') {
+                    unsubscribeCrossTabSync();
+                }
                 // Remove realtime subscriptions
                 if (dashboardSubscription && typeof dashboardSubscription.unsubscribe === 'function') {
                     await dashboardSubscription.unsubscribe();

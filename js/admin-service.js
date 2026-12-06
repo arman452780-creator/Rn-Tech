@@ -1,4 +1,65 @@
 import { getSupabase } from './supabase-client.js';
+import { courseService, broadcastCourseSync } from './courseService.js';
+import { courseStatusService } from './courseStatusService.js';
+
+function toDetailedSupabaseError(error, status = null) {
+    const detailed = new Error(error?.message || 'Supabase database request failed');
+    detailed.code = error?.code || null;
+    detailed.details = error?.details || null;
+    detailed.hint = error?.hint || null;
+    detailed.status = status ?? error?.status ?? null;
+    return detailed;
+}
+
+function extractMissingColumn(error) {
+    const msg = `${error?.message || ''} ${error?.details || ''}`;
+    const pgrstMatch = /Could not find the '([^']+)' column/i.exec(msg);
+    if (pgrstMatch) return pgrstMatch[1];
+    const pgMatch = /column "([^"]+)" of relation/i.exec(msg) || /column "([^"]+)" does not exist/i.exec(msg);
+    if (pgMatch) return pgMatch[1];
+    return null;
+}
+
+async function executeCourseMutationWithSchemaAdaptation(supabase, operation, initialPayload, id = null) {
+    let payload = { ...initialPayload };
+    let lastResult = null;
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+        const query = operation === 'insert'
+            ? supabase.from('courses').insert([payload]).select()
+            : supabase.from('courses').update(payload).eq('id', id).select();
+
+        const res = await query;
+        lastResult = res;
+        if (!res.error) {
+            return res.data?.[0] || null;
+        }
+
+        const err = res.error;
+        if (err.code === 'PGRST204' || err.code === '42703') {
+            const missingCol = extractMissingColumn(err);
+            if (missingCol && Object.prototype.hasOwnProperty.call(payload, missingCol)) {
+                // Map `active` -> `is_active` if legacy column naming is used
+                if (missingCol === 'active' && !Object.prototype.hasOwnProperty.call(payload, 'is_active')) {
+                    payload.is_active = payload.active;
+                }
+                delete payload[missingCol];
+                continue;
+            }
+        }
+
+        // Handle numeric `fees` column receiving descriptive text like "1200 / ₹ 300 (Per Months)"
+        if (err.code === '22P02' && payload.fees && typeof payload.fees === 'string') {
+            const digitsMatch = /\d+(\.\d+)?/.exec(payload.fees);
+            payload.fees = digitsMatch ? Number(digitsMatch[0]) : null;
+            continue;
+        }
+
+        throw toDetailedSupabaseError(err, res.status);
+    }
+
+    throw toDetailedSupabaseError(lastResult?.error || new Error('Course mutation failed'), lastResult?.status);
+}
 
 export const adminService = {
     // --- Students ---
@@ -50,45 +111,72 @@ export const adminService = {
     async getAllCourses() {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
-        const { data, error } = await supabase
-            .from('courses')
-            .select('*')
-            .order('created_at', { ascending: false });
-        if (error) throw error;
-        return data;
+        try {
+            return await courseService.fetchAdminCourses(supabase);
+        } catch (err) {
+            throw toDetailedSupabaseError(err, err?.status);
+        }
     },
 
     async addCourse(courseData) {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
-        const { data, error } = await supabase
-            .from('courses')
-            .insert([courseData])
-            .select();
-        if (error) throw error;
-        return data[0];
+        const created = await executeCourseMutationWithSchemaAdaptation(supabase, 'insert', courseData);
+        broadcastCourseSync({ type: 'COURSE_CREATED', courseId: created?.id || null });
+        return created;
     },
 
     async updateCourse(id, courseData) {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
-        const { data, error } = await supabase
-            .from('courses')
-            .update(courseData)
-            .eq('id', id)
-            .select();
-        if (error) throw error;
-        return data[0];
+        const updated = await executeCourseMutationWithSchemaAdaptation(supabase, 'update', courseData, id);
+        broadcastCourseSync({ type: 'COURSE_UPDATED', courseId: id });
+        return updated;
     },
 
-    async deleteCourse(id) {
+    async getAssociatedStudentCountForCourse(id, courseSnapshot = null) {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
+
+        const [coursesRes, studentsRes] = await Promise.all([
+            courseSnapshot ? Promise.resolve([courseSnapshot]) : courseService.fetchAdminCourses(supabase),
+            this.getAllStudents()
+        ]);
+
+        const targetCourse = courseSnapshot || (coursesRes || []).find(c => String(c.id) === String(id));
+        if (!targetCourse) return 0;
+
+        const stats = courseStatusService.computeCourseWiseStatistics([targetCourse], studentsRes || []);
+        const byId = targetCourse.id !== undefined && targetCourse.id !== null
+            ? stats.statsByCourseId.get(String(targetCourse.id))
+            : null;
+        const byName = stats.statsByCourseKey.get(courseStatusService.normalizeCourseName(targetCourse.course_name));
+        return (byId || byName)?.TOTAL || 0;
+    },
+
+    async deleteCourse(id, options = {}) {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error('Supabase client not initialized');
+
+        const associatedCount = options.skipAssociationCheck
+            ? 0
+            : await this.getAssociatedStudentCountForCourse(id, options.courseSnapshot || null);
+
+        if (associatedCount > 0) {
+            const blockedErr = new Error(
+                `Cannot delete this course because ${associatedCount} student record(s) are enrolled in it. Deactivate the course instead to preserve historical student data.`
+            );
+            blockedErr.code = 'COURSE_HAS_STUDENTS';
+            blockedErr.associatedCount = associatedCount;
+            throw blockedErr;
+        }
+
         const { error } = await supabase
             .from('courses')
             .delete()
             .eq('id', id);
-        if (error) throw error;
+        if (error) throw toDetailedSupabaseError(error);
+        broadcastCourseSync({ type: 'COURSE_DELETED', courseId: id });
     },
 
     // --- Notices ---

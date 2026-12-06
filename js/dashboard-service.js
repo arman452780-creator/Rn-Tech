@@ -11,11 +11,22 @@ export const dashboardService = {
                 .from('students')
                 .select('*', { count: 'exact', head: true });
             
-            // Get active courses
-            const { count: courseCount, error: courseError } = await supabase
+            // Get active courses (support both `active` and `is_active` schemas)
+            let courseCount = 0;
+            const { count: activeCoursesCount, error: activeCoursesErr } = await supabase
                 .from('courses')
                 .select('*', { count: 'exact', head: true })
-                .eq('is_active', true);
+                .eq('active', true);
+
+            if (!activeCoursesErr) {
+                courseCount = activeCoursesCount || 0;
+            } else {
+                const { count: legacyCourseCount } = await supabase
+                    .from('courses')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('is_active', true);
+                courseCount = legacyCourseCount || 0;
+            }
             
             // Get pending registrations/applications
             // Checking both tables for robustness

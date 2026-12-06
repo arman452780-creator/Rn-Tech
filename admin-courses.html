@@ -63,13 +63,20 @@
                 <h1 class="page-title">Courses</h1>
                 <p style="color: var(--color-text-dim); margin-top: 0.5rem;">Create and manage educational programs.</p>
             </div>
-            <button class="btn-primary" id="importCoursesBtn" style="background-color: var(--color-accent); margin-right: 10px;">
-                <i class="fas fa-download"></i> Import Courses
-            </button>
-            <button class="btn-primary" id="addCourseBtn">
-                <i class="fas fa-plus"></i> Add Course
-            </button>
+            <div class="courses-header-actions">
+                <button class="btn-primary" id="importCoursesBtn" style="background-color: var(--color-accent);">
+                    <i class="fas fa-download"></i> Import Courses
+                </button>
+                <button type="button" class="btn-verification-code" id="verificationCodeBtn">
+                    <i class="fas fa-shield-alt"></i> Verification Code
+                </button>
+                <button class="btn-primary" id="addCourseBtn">
+                    <i class="fas fa-plus"></i> Add Course
+                </button>
+            </div>
         </header>
+
+        <div id="unmatchedStudentsBanner" class="glass-card" style="display: none; margin-bottom: 1.5rem; padding: 0.9rem 1.25rem; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08);"></div>
 
         <section id="courseGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2rem;">
             <!-- Skeleton Cards -->
@@ -92,17 +99,41 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                     <div class="input-group">
+                        <label class="input-label">Course Category</label>
+                        <input type="text" id="courseCategory" class="form-input" placeholder="e.g. Diploma Course">
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Fee (₹)</label>
+                        <input type="text" id="courseFee" class="form-input" placeholder="e.g. 12000">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="input-group">
                         <label class="input-label">Duration</label>
                         <input type="text" id="courseDuration" class="form-input" required placeholder="e.g. 12 Months">
                     </div>
                     <div class="input-group">
                         <label class="input-label">Instructor</label>
-                        <input type="text" id="courseInstructor" class="form-input" required placeholder="e.g. Prof. Smith">
+                        <input type="text" id="courseInstructor" class="form-input" placeholder="e.g. Reyaz Jalal">
                     </div>
                 </div>
-                <div class="input-group">
-                    <label class="input-label">Subjects (Comma separated)</label>
-                    <input type="text" id="courseSubjects" class="form-input" placeholder="e.g. HTML, CSS, JavaScript">
+                <div class="curriculum-manager-card" id="curriculumManager">
+                    <div class="curriculum-manager-header">
+                        <div>
+                            <h3 class="curriculum-manager-title">
+                                <i class="fas fa-book-open" style="color: var(--rn-color-primary);"></i>
+                                <span>Course Curriculum</span>
+                            </h3>
+                            <p class="curriculum-manager-subtitle">Add and manage curriculum subjects.</p>
+                        </div>
+                        <div class="curriculum-manager-controls">
+                            <span class="curriculum-count-badge" id="curriculumSubjectCount">0 Subjects</span>
+                            <button type="button" class="btn-add-subject" id="addSubjectBtn">
+                                <i class="fas fa-plus"></i> Add Subject
+                            </button>
+                        </div>
+                    </div>
+                    <div class="curriculum-editor-list" id="curriculumEditorList"></div>
                 </div>
                 <div class="input-group">
                     <label class="input-label">Batches (Comma separated)</label>
@@ -120,202 +151,1052 @@
         </div>
     </div>
 
+    <!-- Modal: Import Courses Confirmation -->
+    <div class="modal-overlay" id="importCoursesModal" style="z-index: 10000;">
+        <div class="modal-content" style="max-width: 460px; padding: 2.25rem;">
+            <button type="button" class="modal-close" id="closeImportModalBtn" aria-label="Close modal"><i class="fas fa-times"></i></button>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem;">
+                <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 242, 255, 0.12); border: 1px solid rgba(0, 242, 255, 0.28); display: flex; align-items: center; justify-content: center; color: var(--rn-color-primary); font-size: 1.2rem; flex-shrink: 0;">
+                    <i class="fas fa-download"></i>
+                </div>
+                <div>
+                    <h2 style="margin: 0; font-size: 1.35rem; color: #fff;">Import Courses</h2>
+                    <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--color-text-dim);">Website catalog synchronization</p>
+                </div>
+            </div>
+
+            <p style="color: var(--color-text-dim); font-size: 0.92rem; line-height: 1.55; margin-bottom: 1.35rem;">
+                Import available courses from the website into the course database. Existing courses will remain unchanged.
+            </p>
+
+            <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 1rem 1.15rem; margin-bottom: 1.75rem; display: flex; flex-direction: column; gap: 0.65rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;">
+                    <span style="color: var(--color-text-dim);">Total available courses</span>
+                    <strong id="importTotalCount" style="color: #fff; font-size: 1rem;">0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;">
+                    <span style="color: var(--color-text-dim);">Existing courses</span>
+                    <strong id="importExistingCount" style="color: #94a3b8; font-size: 1rem;">0</strong>
+                </div>
+                <div style="height: 1px; background: rgba(255, 255, 255, 0.07);"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem;">
+                    <span style="color: #fff; font-weight: 500;">New courses to import</span>
+                    <strong id="importNewCount" style="color: var(--rn-color-primary); font-size: 1.05rem;">0</strong>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="button" class="btn-outline" id="cancelImportModalBtn" style="flex: 1; justify-content: center;">Cancel</button>
+                <button type="button" class="btn-primary" id="confirmImportCoursesBtn" style="flex: 1; justify-content: center;">
+                    <i class="fas fa-download"></i> Import Courses
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Delete Course Confirmation -->
+    <div class="modal-overlay" id="deleteCourseModal" style="z-index: 10000;">
+        <div class="modal-content" style="max-width: 440px; padding: 2.25rem; text-align: center;">
+            <i class="fas fa-exclamation-circle" id="deleteCourseIcon" style="font-size: 3.25rem; color: #ff4d4d; margin-bottom: 1rem;"></i>
+            <h2 id="deleteCourseTitle" style="margin: 0 0 0.75rem; color: #fff;">Delete Course?</h2>
+            <p id="deleteCourseMessage" style="color: var(--color-text-dim); margin: 0 0 1.75rem; font-size: 0.92rem; line-height: 1.55;">
+                Are you sure you want to delete this course? Existing student records will remain preserved.
+            </p>
+            <div style="display: flex; gap: 1rem;">
+                <button type="button" class="btn-outline" id="cancelDeleteCourseBtn" style="flex: 1; justify-content: center;">Cancel</button>
+                <button type="button" class="btn-primary" id="deactivateInsteadBtn" style="display: none; flex: 1; background: #f59e0b; border-color: #f59e0b; color: #000; justify-content: center;">Deactivate Instead</button>
+                <button type="button" class="btn-primary" id="confirmDeleteCourseBtn" style="flex: 1; background: #ff4d4d; border-color: #ff4d4d; color: #fff; justify-content: center;">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Registration Verification Code Settings -->
+    <div class="modal-overlay" id="verificationSettingsModal" style="z-index: 10000;">
+        <div class="modal-content verif-settings-modal">
+            <button type="button" class="modal-close" id="closeVerificationSettingsModal" aria-label="Close modal">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <div class="verif-settings-header">
+                <div class="verif-settings-icon" aria-hidden="true">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div>
+                    <h2 class="verif-settings-title">Registration Verification</h2>
+                    <p class="verif-settings-subtitle">Manage course registration access.</p>
+                </div>
+            </div>
+
+            <div class="verif-settings-divider"></div>
+
+            <div class="verif-toggle-row">
+                <div>
+                    <label for="verificationEnabledToggle" class="verif-toggle-title">Enable Verification</label>
+                    <p class="verif-toggle-desc">Require a code for course registration.</p>
+                </div>
+                <label class="verif-switch" aria-label="Enable Registration Verification">
+                    <input type="checkbox" id="verificationEnabledToggle">
+                    <span class="verif-switch-slider"></span>
+                </label>
+            </div>
+
+            <!-- Current Verification Code Section -->
+            <div class="verif-code-field-group">
+                <div class="verif-code-label-row">
+                    <label for="currentVerificationCodeDisplay" class="verif-field-label">Current Verification Code</label>
+                    <span class="verif-current-badge is-muted" id="currentCodeBadge" hidden></span>
+                </div>
+
+                <div class="verif-code-input-wrap is-readonly" id="currentCodeDisplayWrap">
+                    <input
+                        type="password"
+                        id="currentVerificationCodeDisplay"
+                        class="verif-code-input"
+                        value="••••••••••••"
+                        readonly
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="Current Registration Verification Code"
+                    >
+                    <div class="verif-inline-actions">
+                        <button type="button" class="verif-code-eye-btn" id="toggleCurrentCodeBtn" aria-label="Show current verification code" title="Show current verification code">
+                            <i class="fas fa-eye" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="verif-code-eye-btn" id="copyCurrentCodeBtn" aria-label="Copy current verification code" title="Copy verification code">
+                            <i class="fas fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Re-authentication Drawer for Sensitive View / Copy -->
+                <div class="verif-collapse" id="verifReauthCollapse" aria-hidden="true">
+                    <div class="verif-collapse-inner">
+                        <div class="verif-reauth-panel">
+                            <p class="verif-reauth-title">
+                                <i class="fas fa-lock" style="color: var(--rn-color-primary);" aria-hidden="true"></i>
+                                <span>Admin Re-Authentication Required</span>
+                            </p>
+                            <p class="verif-reauth-desc">Enter your admin account password to reveal or copy the saved code.</p>
+                            <div class="verif-reauth-row">
+                                <div class="verif-code-input-wrap">
+                                    <input
+                                        type="password"
+                                        id="verifReauthPasswordInput"
+                                        class="verif-code-input"
+                                        placeholder="Enter admin password"
+                                        autocomplete="current-password"
+                                    >
+                                </div>
+                                <div class="verif-reauth-actions">
+                                    <button type="button" class="btn-outline verif-mini-btn" id="cancelVerifReauthBtn">Cancel</button>
+                                    <button type="button" class="btn-primary verif-mini-btn" id="confirmVerifReauthBtn">Unlock</button>
+                                </div>
+                            </div>
+                            <div id="verifReauthError" class="verif-modal-error" role="alert" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="verif-current-actions-row">
+                    <p class="verif-field-hint" id="currentCodeHint" style="margin: 0; flex: 1 1 200px;">
+                        Required when verification is enabled.
+                    </p>
+                    <button type="button" class="btn-update-code-trigger" id="openUpdateCodeBtn">
+                        <i class="fas fa-pen" aria-hidden="true"></i>
+                        <span>Update Code</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Expandable Update Code Section (Collapsed by Default) -->
+            <div class="verif-collapse" id="updateCodeCollapse" aria-hidden="true">
+                <div class="verif-collapse-inner">
+                    <form id="updateVerificationCodeForm" class="verif-update-panel" novalidate>
+                        <div class="verif-code-label-row">
+                            <label for="newVerificationCodeInput" class="verif-field-label">New Verification Code</label>
+                            <button type="button" class="btn-generate-code" id="generateRandomCodeBtn">
+                                <i class="fas fa-magic" aria-hidden="true"></i> Generate Random Code
+                            </button>
+                        </div>
+
+                        <div class="verif-code-input-wrap" id="newVerifCodeWrap">
+                            <input
+                                type="password"
+                                id="newVerificationCodeInput"
+                                class="verif-code-input"
+                                placeholder="Enter alphanumeric or numeric code"
+                                autocomplete="new-password"
+                                maxlength="64"
+                                spellcheck="false"
+                            >
+                            <button type="button" class="verif-code-eye-btn" id="toggleNewVerifCodeBtn" aria-label="Show new verification code">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+
+                        <p class="verif-field-hint" id="newVerificationCodeHint">
+                            Enter a new code for course registration. Once updated, only the new code will be accepted.
+                        </p>
+
+                        <div id="verificationCodeWarning" class="verif-security-warning" role="status" hidden>
+                            <i class="fas fa-exclamation-triangle" style="margin-top: 2px;" aria-hidden="true"></i>
+                            <span id="verificationCodeWarningText"></span>
+                        </div>
+
+                        <div class="verif-edit-actions">
+                            <button type="button" class="btn-outline" id="cancelUpdateCodeBtn">Cancel</button>
+                            <button type="submit" class="btn-primary" id="saveNewCodeBtn">
+                                <i class="fas fa-save" aria-hidden="true"></i> <span>Save New Code</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="verif-status-row">
+                <div>
+                    <span class="verif-status-label">Verification Status</span>
+                    <span class="verif-last-updated" id="verificationLastUpdated"></span>
+                </div>
+                <div class="verif-status-badges">
+                    <span class="verif-status-indicator is-disabled" id="verificationStatusPill">
+                        <span class="verif-status-dot"></span>
+                        <span id="verificationStatusText">Loading...</span>
+                    </span>
+                </div>
+            </div>
+
+            <div id="verificationModalError" class="verif-modal-error" role="alert" style="display: none;"></div>
+
+            <div class="verif-modal-footer">
+                <button type="button" class="btn-outline verif-btn-close-footer" id="closeVerificationFooterBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="module">
         import { authService } from './js/auth-service.js';
         import { adminService } from './js/admin-service.js';
+        import { studentService } from './js/studentService.js';
+        import { courseStatusService, COURSE_STATUS } from './js/courseStatusService.js';
         import { getSupabase } from './js/supabase-client.js';
+        import {
+            DEFAULT_INSTRUCTOR_NAME,
+            isLegacyDefaultInstructor,
+            resolveCourseInstructor,
+            getValidatedCatalogCourses,
+            normalizeCourseNameKey,
+            validateCourseInput,
+            parseCourseSubjects,
+            getSubjectIconClass
+        } from './js/courseCatalogData.js';
+        import { createCurriculumEditor } from './js/curriculumEditor.js';
+        import {
+            registrationVerificationService,
+            generateRandomVerificationCode,
+            getVerificationCodeStrengthWarning,
+            validateVerificationCodeInput
+        } from './js/registrationVerificationService.js';
 
         const courseGrid = document.getElementById('courseGrid');
         const modal = document.getElementById('courseModal');
         const courseForm = document.getElementById('courseForm');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const importCoursesBtn = document.getElementById('importCoursesBtn');
+        const importCoursesModal = document.getElementById('importCoursesModal');
+        const confirmImportCoursesBtn = document.getElementById('confirmImportCoursesBtn');
+        const cancelImportModalBtn = document.getElementById('cancelImportModalBtn');
+        const closeImportModalBtn = document.getElementById('closeImportModalBtn');
+        const deleteCourseModal = document.getElementById('deleteCourseModal');
+        const deleteCourseIcon = document.getElementById('deleteCourseIcon');
+        const deleteCourseTitle = document.getElementById('deleteCourseTitle');
+        const deleteCourseMessage = document.getElementById('deleteCourseMessage');
+        const cancelDeleteCourseBtn = document.getElementById('cancelDeleteCourseBtn');
+        const deactivateInsteadBtn = document.getElementById('deactivateInsteadBtn');
+        const confirmDeleteCourseBtn = document.getElementById('confirmDeleteCourseBtn');
+        const verificationCodeBtn = document.getElementById('verificationCodeBtn');
+        const verificationSettingsModal = document.getElementById('verificationSettingsModal');
+        const closeVerificationSettingsModal = document.getElementById('closeVerificationSettingsModal');
+        const closeVerificationFooterBtn = document.getElementById('closeVerificationFooterBtn');
+        const verificationEnabledToggle = document.getElementById('verificationEnabledToggle');
+        const currentVerificationCodeDisplay = document.getElementById('currentVerificationCodeDisplay');
+        const currentCodeBadge = document.getElementById('currentCodeBadge');
+        const currentCodeHint = document.getElementById('currentCodeHint');
+        const toggleCurrentCodeBtn = document.getElementById('toggleCurrentCodeBtn');
+        const copyCurrentCodeBtn = document.getElementById('copyCurrentCodeBtn');
+        const verifReauthCollapse = document.getElementById('verifReauthCollapse');
+        const verifReauthPasswordInput = document.getElementById('verifReauthPasswordInput');
+        const cancelVerifReauthBtn = document.getElementById('cancelVerifReauthBtn');
+        const confirmVerifReauthBtn = document.getElementById('confirmVerifReauthBtn');
+        const verifReauthError = document.getElementById('verifReauthError');
+        const openUpdateCodeBtn = document.getElementById('openUpdateCodeBtn');
+        const updateCodeCollapse = document.getElementById('updateCodeCollapse');
+        const updateVerificationCodeForm = document.getElementById('updateVerificationCodeForm');
+        const newVerificationCodeInput = document.getElementById('newVerificationCodeInput');
+        const toggleNewVerifCodeBtn = document.getElementById('toggleNewVerifCodeBtn');
+        const generateRandomCodeBtn = document.getElementById('generateRandomCodeBtn');
+        const verificationCodeWarning = document.getElementById('verificationCodeWarning');
+        const verificationCodeWarningText = document.getElementById('verificationCodeWarningText');
+        const cancelUpdateCodeBtn = document.getElementById('cancelUpdateCodeBtn');
+        const saveNewCodeBtn = document.getElementById('saveNewCodeBtn');
+        const verificationStatusPill = document.getElementById('verificationStatusPill');
+        const verificationStatusText = document.getElementById('verificationStatusText');
+        const verificationLastUpdated = document.getElementById('verificationLastUpdated');
+        const verificationModalError = document.getElementById('verificationModalError');
+
+        let verificationCodeConfigured = false;
+        let verificationCodeRetrievable = false;
+        let savedEnabledState = false;
+        let unlockedCurrentCode = null;
+        let isCurrentCodeRevealed = false;
+        let pendingReauthAction = null;
+        let isSavingVerificationSettings = false;
+        let isUnlockingCurrentCode = false;
+        let copyResetTimerId = null;
 
         let courses = [];
+        let students = [];
+        let studentLoadFailed = false;
+        let syncedLegacyInstructorIds = new Set();
         let realtimeChannel = null;
+        let realtimeRefreshTimer = null;
+        let unsubscribeCrossTabSync = null;
+        let pendingImportCourses = [];
+        let courseToDeleteId = null;
+        let activeFlippedCourseId = null;
+        let flipListenersBound = false;
+
+        const curriculumEditor = createCurriculumEditor({
+            listEl: document.getElementById('curriculumEditorList'),
+            countEl: document.getElementById('curriculumSubjectCount'),
+            addBtnEl: document.getElementById('addSubjectBtn')
+        });
+
+        function showToast(message, type = 'success') {
+            const existing = document.getElementById('rn-toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'rn-toast';
+            toast.className = `rn-toast ${type}`;
+
+            const icon = type === 'success'
+                ? '<i class="fas fa-check-circle rn-toast-icon"></i>'
+                : '<i class="fas fa-exclamation-circle rn-toast-icon"></i>';
+
+            toast.innerHTML = `${icon} <div class="rn-toast-msg" style="font-weight: 500; letter-spacing: 0.4px;">${escapeHtml(message)}</div>`;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 4000);
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderLoadingSkeletons() {
+            courseGrid.innerHTML = `
+                <div class="glass-card skeleton" style="height: 250px;"></div>
+                <div class="glass-card skeleton" style="height: 250px;"></div>
+                <div class="glass-card skeleton" style="height: 250px;"></div>
+            `;
+        }
+
+        function logSupabaseError(context, err) {
+            console.error(`[RN-TECH Courses] ${context}`, {
+                status: err?.status ?? null,
+                code: err?.code ?? null,
+                message: err?.message ?? String(err),
+                details: err?.details ?? null,
+                hint: err?.hint ?? null
+            });
+        }
+
+        function describeCourseError(err) {
+            const code = err?.code || '';
+            const status = err?.status;
+            const msg = String(err?.message || '').toLowerCase();
+
+            if (code === 'PGRST205' || msg.includes("could not find the table 'public.courses'")) {
+                return {
+                    detail: 'Database table "public.courses" was not found (PGRST205). Run supabase_courses_table_migration.sql in Supabase SQL Editor.',
+                    toast: 'Courses table missing in Supabase (PGRST205). Run SQL migration first.'
+                };
+            }
+            if (code === '42501' || status === 401 || status === 403 || msg.includes('row-level security') || msg.includes('permission denied')) {
+                return {
+                    detail: `Permission denied by Supabase RLS (${code || status || 'Auth'}). Ensure your admin account is signed in and courses RLS policies allow access.`,
+                    toast: 'Permission denied by Supabase RLS policy. Please re-authenticate.'
+                };
+            }
+            if (code === '23505' || msg.includes('duplicate key')) {
+                return {
+                    detail: 'A course with this name already exists (23505).',
+                    toast: 'A course with this name already exists.'
+                };
+            }
+            return {
+                detail: `${code ? `${code}: ` : ''}${err?.message || 'Unexpected database error'}`,
+                toast: 'Unable to load courses. Please try again.'
+            };
+        }
+
+        function renderErrorState(err = null) {
+            const info = err ? describeCourseError(err) : null;
+            courseGrid.innerHTML = `
+                <div class="glass-card" style="grid-column: 1/-1; text-align: center; padding: 3.5rem 2rem; border-color: rgba(255, 77, 77, 0.25);">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 2.25rem; color: #ff4d4d; margin-bottom: 1rem;"></i>
+                    <p style="color: #fff; font-size: 1rem; margin: 0 0 0.5rem 0;">Unable to load courses. Please try again.</p>
+                    ${info ? `<p style="color: var(--color-text-dim); font-size: 0.82rem; max-width: 560px; margin: 0 auto 1.25rem; line-height: 1.5;">${escapeHtml(info.detail)}</p>` : '<div style="margin-bottom: 1.25rem;"></div>'}
+                    <button type="button" class="btn-outline" id="retryLoadCoursesBtn" style="display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-redo"></i> Retry
+                    </button>
+                </div>
+            `;
+            const retryBtn = document.getElementById('retryLoadCoursesBtn');
+            if (retryBtn) {
+                retryBtn.addEventListener('click', () => loadCourses());
+            }
+        }
 
         async function init() {
-            const user = await authService.getCurrentUser();
-            if (!user) { window.location.href = 'admin-login.html'; return; }
-            
-            loadCourses();
-            setupRealtime();
-            console.log("Courses Synced");
+            try {
+                const user = await authService.getCurrentUser();
+                if (!user) { window.location.href = 'admin-login.html'; return; }
+
+                unsubscribeCrossTabSync = studentService.subscribeToCrossTabSync(() => {
+                    refreshStudentCountsOnly();
+                });
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        refreshStudentCountsOnly();
+                    }
+                });
+
+                setupCourseFlipInteractions();
+                await loadCourses();
+                setupRealtime();
+                console.log("Courses Synced");
+            } catch (err) {
+                logSupabaseError('Initialization failed', err);
+                renderErrorState(err);
+            }
         }
 
         // Logout
-        logoutBtn.addEventListener('click', async () => {
-            try {
-                if (realtimeChannel) {
-                    const supabase = getSupabase();
-                    await supabase.removeChannel(realtimeChannel);
-                    console.log("Realtime Subscriptions Removed");
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+                try {
+                    if (realtimeRefreshTimer) clearTimeout(realtimeRefreshTimer);
+                    if (typeof unsubscribeCrossTabSync === 'function') unsubscribeCrossTabSync();
+                    if (realtimeChannel) {
+                        const supabase = getSupabase();
+                        await supabase.removeChannel(realtimeChannel);
+                        realtimeChannel = null;
+                        console.log("Realtime Subscriptions Removed");
+                    }
+                    await authService.signOut();
+                    console.log("Redirecting To Admin Login");
+                    window.location.replace('admin-login.html');
+                } catch (err) {
+                    console.error('Logout error:', err);
+                    window.location.replace('admin-login.html');
                 }
-                await authService.signOut();
-                console.log("Redirecting To Admin Login");
-                window.location.replace('admin-login.html');
-            } catch (err) {
-                console.error('Logout error:', err);
-                window.location.replace('admin-login.html');
-            }
-        });
+            });
+        }
 
-        async function loadCourses() {
+        async function refreshStudentCountsOnly() {
             try {
-                courses = await adminService.getAllCourses();
-                renderCourses();
+                const fetchedStudents = await studentService.getAllStudents();
+                students = Array.isArray(fetchedStudents) ? fetchedStudents : [];
+                studentLoadFailed = false;
+                if (courses.length > 0) renderCourses();
             } catch (err) {
-                console.error("Load failed:", err);
+                logSupabaseError('Unable to refresh course-wise student counts', err);
+                studentLoadFailed = true;
+                if (courses.length > 0) renderCourses();
             }
         }
 
-        function renderCourses() {
-            if (courses.length === 0) {
-                courseGrid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 5rem; color: var(--color-text-dim);">No courses created yet. Click "Add Course" to begin.</div>';
+        async function syncLegacyCourseInstructors(courseList) {
+            if (!Array.isArray(courseList) || courseList.length === 0) return;
+            const candidates = courseList.filter(
+                c => c?.id && !syncedLegacyInstructorIds.has(c.id) && isLegacyDefaultInstructor(c.instructor)
+            );
+            if (candidates.length === 0) return;
+
+            for (const c of candidates) {
+                syncedLegacyInstructorIds.add(c.id);
+                try {
+                    const updated = await adminService.updateCourse(c.id, {
+                        instructor: DEFAULT_INSTRUCTOR_NAME,
+                        updated_at: new Date().toISOString()
+                    });
+                    if (updated) {
+                        c.instructor = updated.instructor || DEFAULT_INSTRUCTOR_NAME;
+                    } else {
+                        c.instructor = DEFAULT_INSTRUCTOR_NAME;
+                    }
+                } catch (err) {
+                    console.warn(`Could not backfill default instructor for course ${c.id}:`, err);
+                }
+            }
+        }
+
+        async function loadCourses() {
+            renderLoadingSkeletons();
+            const banner = document.getElementById('unmatchedStudentsBanner');
+            if (banner) banner.style.display = 'none';
+
+            try {
+                const [coursesRes, studentsRes] = await Promise.allSettled([
+                    adminService.getAllCourses(),
+                    studentService.getAllStudents()
+                ]);
+
+                if (coursesRes.status !== 'fulfilled') {
+                    throw coursesRes.reason;
+                }
+
+                courses = Array.isArray(coursesRes.value) ? coursesRes.value : [];
+
+                if (studentsRes.status === 'fulfilled') {
+                    students = Array.isArray(studentsRes.value) ? studentsRes.value : [];
+                    studentLoadFailed = false;
+                } else {
+                    logSupabaseError('Student count query failed', studentsRes.reason);
+                    students = [];
+                    studentLoadFailed = true;
+                }
+
+                await syncLegacyCourseInstructors(courses);
+                renderCourses();
+            } catch (err) {
+                logSupabaseError('Courses load failed', err);
+                renderErrorState(err);
+            }
+        }
+
+        function renderCourseStatsBlock(stats) {
+            if (studentLoadFailed) {
+                return `
+                    <div class="course-stats-box">
+                        <div class="course-stats-header">
+                            <div style="font-size: 0.82rem; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Unable to load student count</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const total = stats?.TOTAL || 0;
+            const breakdownSpecs = [
+                { key: COURSE_STATUS.ACTIVE, label: 'Active', cls: 'dist-active', color: '#34d399' },
+                { key: COURSE_STATUS.ENDING_SOON, label: 'Ending Soon', cls: 'dist-ending-soon', color: '#fbbf24' },
+                { key: COURSE_STATUS.COMPLETED, label: 'Completed', cls: 'dist-completed', color: '#60a5fa' },
+                { key: COURSE_STATUS.UPCOMING, label: 'Upcoming', cls: 'dist-upcoming', color: '#c084fc' },
+                { key: COURSE_STATUS.ON_HOLD, label: 'On Hold', cls: 'dist-on-hold', color: '#94a3b8' },
+                { key: COURSE_STATUS.CANCELLED, label: 'Cancelled', cls: 'dist-cancelled', color: '#f87171' },
+                { key: COURSE_STATUS.DATA_INCOMPLETE, label: 'Incomplete', cls: 'dist-incomplete', color: '#64748b' }
+            ];
+
+            const segmentsHtml = total > 0
+                ? breakdownSpecs
+                    .filter(sp => (stats[sp.key] || 0) > 0)
+                    .map(sp => {
+                        const count = stats[sp.key] || 0;
+                        const pct = ((count / total) * 100).toFixed(2);
+                        return `<div class="dist-segment ${sp.cls}" style="width: ${pct}%;" title="${sp.label}: ${count}"></div>`;
+                    })
+                    .join('')
+                : '';
+
+            const chipsHtml = total > 0
+                ? breakdownSpecs
+                    .filter(sp => (stats[sp.key] || 0) > 0)
+                    .map(sp => `<span class="course-stat-mini"><span class="chip-dot" style="background: ${sp.color};"></span>${sp.label}: <strong>${stats[sp.key]}</strong></span>`)
+                    .join('')
+                : '<span class="course-stat-mini">No enrolled students</span>';
+
+            return `
+                <div class="course-stats-box">
+                    <div class="course-stats-header">
+                        <div style="font-size: 0.82rem; color: var(--color-text-dim);">
+                            <i class="fas fa-users"></i> <strong style="color: #fff;">${total}</strong> ${total === 1 ? 'Student' : 'Students'}
+                        </div>
+                    </div>
+                    <div class="status-distribution-bar" style="height: 5px;" title="Course student status distribution">${segmentsHtml}</div>
+                    <div class="course-stats-chips">${chipsHtml}</div>
+                </div>
+            `;
+        }
+
+        function renderUnmatchedStudentsNotice(unmatchedStudents) {
+            const banner = document.getElementById('unmatchedStudentsBanner');
+            if (!banner) return;
+
+            if (studentLoadFailed || !unmatchedStudents || unmatchedStudents.length === 0) {
+                banner.style.display = 'none';
+                banner.innerHTML = '';
                 return;
             }
 
-            courseGrid.innerHTML = courses.map(c => `
-                <div class="glass-card" style="position: relative;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
-                        <div>
-                            <span style="font-size: 0.7rem; color: var(--color-accent); text-transform: uppercase; letter-spacing: 1px;">${c.duration || 'N/A'}</span>
-                            <h3 style="margin: 5px 0 0; font-size: 1.4rem;">${c.course_name}</h3>
-                        </div>
-                        <span style="padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; background: ${c.active ? 'rgba(40,167,69,0.1)' : 'rgba(255,77,77,0.1)'}; color: ${c.active ? '#28a745' : '#ff4d4d'};">
-                            ${c.active ? 'Active' : 'Inactive'}
-                        </span>
-                    </div>
-                    
-                    <div style="margin-bottom: 1.5rem;">
-                        <p style="color: var(--color-text-dim); font-size: 0.9rem; margin-bottom: 0.5rem;"><i class="fas fa-user-tie" style="width: 20px;"></i> ${c.instructor || 'Unassigned'}</p>
-                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                            ${(c.subjects || []).slice(0, 3).map(s => `<span style="font-size: 0.75rem; color: var(--color-text-dim); background: rgba(255,255,255,0.05); padding: 2px 10px; border-radius: 6px;">${s}</span>`).join('')}
-                            ${c.subjects && c.subjects.length > 3 ? `<span style="font-size: 0.75rem; color: var(--color-text-dim);">+${c.subjects.length - 3} more</span>` : ''}
-                        </div>
-                    </div>
+            const distinctNames = [...new Set(
+                unmatchedStudents.map(u => (u.rawCourse || '(Blank)').trim())
+            )];
 
-                    <div style="display: flex; border-top: 1px solid var(--color-border); padding-top: 1.5rem; justify-content: space-between; align-items: center;">
-                        <div style="font-size: 0.8rem; color: var(--color-text-dim);">
-                            <i class="fas fa-users"></i> ${c.enrolled_count || 0} Students
-                        </div>
-                        <div style="display: flex; gap: 1rem;">
-                            <button onclick="editCourse('${c.id}')" class="btn-icon" style="background: none; border: none; color: var(--color-accent); cursor: pointer;"><i class="fas fa-edit"></i> Edit</button>
-                            <button onclick="deleteCourse('${c.id}')" class="btn-icon" style="background: none; border: none; color: #ff4d4d; cursor: pointer;"><i class="fas fa-trash"></i></button>
-                        </div>
+            banner.style.display = 'block';
+            banner.innerHTML = `
+                <div style="display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; color: #fbbf24;">
+                    <i class="fas fa-info-circle" style="margin-top: 2px;"></i>
+                    <div>
+                        <strong>${unmatchedStudents.length} student record(s)</strong> could not be matched to a course card:
+                        <span style="color: var(--rn-text-muted);">${escapeHtml(distinctNames.join(', '))}</span>
                     </div>
                 </div>
-            `).join('');
+            `;
+        }
+
+        function setCardFlippedState(cardEl, flipped) {
+            if (!cardEl) return;
+            cardEl.classList.toggle('is-flipped', flipped);
+
+            const frontFace = cardEl.querySelector('.course-card-front');
+            const backFace = cardEl.querySelector('.course-card-back');
+            const viewBtn = cardEl.querySelector('.btn-view-subjects');
+            const backBtn = cardEl.querySelector('.btn-back-to-details');
+
+            if (frontFace) {
+                frontFace.setAttribute('aria-hidden', flipped ? 'true' : 'false');
+                frontFace.querySelectorAll('button, a, input, select, textarea').forEach(el => {
+                    if (flipped) el.setAttribute('tabindex', '-1');
+                    else el.removeAttribute('tabindex');
+                });
+            }
+
+            if (backFace) {
+                backFace.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+            }
+            if (viewBtn) {
+                viewBtn.setAttribute('aria-expanded', flipped ? 'true' : 'false');
+            }
+            if (backBtn) {
+                backBtn.setAttribute('tabindex', flipped ? '0' : '-1');
+            }
+        }
+
+        function closeAllFlippedCards(exceptCard = null, restoreFocus = false) {
+            const flippedCards = courseGrid.querySelectorAll('.course-flip-card.is-flipped');
+            flippedCards.forEach(card => {
+                if (card === exceptCard) return;
+                setCardFlippedState(card, false);
+                if (restoreFocus) {
+                    card.querySelector('.btn-view-subjects')?.focus({ preventScroll: true });
+                }
+            });
+            if (!exceptCard) {
+                activeFlippedCourseId = null;
+            }
+        }
+
+        function setupCourseFlipInteractions() {
+            if (flipListenersBound) return;
+            flipListenersBound = true;
+
+            courseGrid.addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-flip-action]');
+                if (!actionBtn) return;
+
+                const card = actionBtn.closest('.course-flip-card');
+                if (!card) return;
+                e.stopPropagation();
+
+                const action = actionBtn.dataset.flipAction;
+                if (action === 'open') {
+                    closeAllFlippedCards(card, false);
+                    setCardFlippedState(card, true);
+                    activeFlippedCourseId = card.dataset.courseId || null;
+                    card.querySelector('.btn-back-to-details')?.focus({ preventScroll: true });
+                } else if (action === 'close') {
+                    setCardFlippedState(card, false);
+                    activeFlippedCourseId = null;
+                    card.querySelector('.btn-view-subjects')?.focus({ preventScroll: true });
+                }
+            });
+        }
+
+        function renderCurriculumRows(subjects) {
+            if (!subjects || subjects.length === 0) {
+                return `
+                    <div class="curriculum-empty">
+                        <i class="fas fa-book-open" style="font-size: 1.5rem; opacity: 0.5;"></i>
+                        <span>No curriculum subjects added for this course yet.</span>
+                    </div>
+                `;
+            }
+
+            return subjects.map((subj, idx) => {
+                const num = String(idx + 1).padStart(2, '0');
+                const iconClass = getSubjectIconClass(subj);
+                return `
+                    <div class="curriculum-row">
+                        <span class="curriculum-num">${num}</span>
+                        <span class="curriculum-icon" aria-hidden="true"><i class="${escapeHtml(iconClass)}"></i></span>
+                        <span class="curriculum-name">${escapeHtml(subj)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCourses() {
+            const banner = document.getElementById('unmatchedStudentsBanner');
+            if (!courses || courses.length === 0) {
+                if (banner) banner.style.display = 'none';
+                activeFlippedCourseId = null;
+                courseGrid.innerHTML = '<div class="glass-card" style="grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--color-text-dim);">No courses available.</div>';
+                return;
+            }
+
+            const courseStats = courseStatusService.computeCourseWiseStatistics(courses, students);
+            renderUnmatchedStudentsNotice(courseStats.unmatchedStudents);
+
+            const sortedCourses = courseStatusService.sortCoursesByStudentStrength(
+                courses,
+                courseStats,
+                studentLoadFailed
+            );
+
+            courseGrid.innerHTML = sortedCourses.map(c => {
+                const name = c.course_name || c.title || c.name || 'Untitled Course';
+                const stats = (c.id !== undefined && c.id !== null ? courseStats.statsByCourseId.get(String(c.id)) : null)
+                    || courseStats.statsByCourseKey.get(normalizeCourseNameKey(name))
+                    || courseStatusService.createEmptyStatusCounts();
+                const category = c.course_category || c.category || '';
+                const duration = c.duration || c.course_duration || 'N/A';
+                const instructorDisplay = resolveCourseInstructor(c.instructor);
+                const rawFee = c.fees !== undefined && c.fees !== null && String(c.fees).trim() !== ''
+                    ? c.fees
+                    : (c.fee !== undefined && c.fee !== null && String(c.fee).trim() !== '' ? c.fee : null);
+                const feeDisplay = rawFee !== null ? `₹ ${rawFee}` : 'N/A';
+                const isActive = c.active !== undefined ? Boolean(c.active) : (c.is_active !== undefined ? Boolean(c.is_active) : true);
+                const subjects = parseCourseSubjects(c.subjects);
+                const subjectCount = subjects.length;
+
+                return `
+                <article class="course-flip-card" data-course-id="${escapeHtml(c.id)}">
+                    <div class="course-flip-inner">
+                        <!-- Front Face: Clean Course Overview -->
+                        <div class="course-card-face course-card-front" aria-hidden="false">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.15rem; gap: 0.75rem;">
+                                <div>
+                                    <span style="font-size: 0.7rem; color: var(--color-accent); text-transform: uppercase; letter-spacing: 1px;">${escapeHtml(duration)}</span>
+                                    <h3 style="margin: 5px 0 0; font-size: 1.3rem;">${escapeHtml(name)}</h3>
+                                    ${category ? `<span style="display: inline-block; margin-top: 6px; font-size: 0.72rem; color: var(--color-text-dim); background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 6px;">${escapeHtml(category)}</span>` : ''}
+                                </div>
+                                <span style="padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; white-space: nowrap; background: ${isActive ? 'rgba(40,167,69,0.1)' : 'rgba(255,77,77,0.1)'}; color: ${isActive ? '#28a745' : '#ff4d4d'};">
+                                    ${isActive ? 'Active' : 'Inactive'}
+                                </span>
+                            </div>
+
+                            <div style="margin-bottom: 1.15rem;">
+                                <p style="color: var(--color-text-dim); font-size: 0.9rem; margin-bottom: 0.4rem;"><i class="fas fa-rupee-sign" style="width: 20px;"></i> Fee: ${escapeHtml(feeDisplay)}</p>
+                                <p style="color: var(--color-text-dim); font-size: 0.9rem; margin-bottom: 0;"><i class="fas fa-user-tie" style="width: 20px;"></i> ${escapeHtml(instructorDisplay)}</p>
+                            </div>
+
+                            <button type="button" class="btn-view-subjects" data-flip-action="open" aria-expanded="false">
+                                <i class="fas fa-book-open" aria-hidden="true"></i>
+                                <span>View Subjects</span>
+                                <span class="subject-count-pill">${subjectCount}</span>
+                                <i class="fas fa-sync-alt flip-hint-icon" aria-hidden="true"></i>
+                            </button>
+
+                            <div style="margin-top: auto; border-top: 1px solid var(--color-border); padding-top: 1rem; display: flex; flex-direction: column; gap: 0.85rem;">
+                                ${renderCourseStatsBlock(stats)}
+                                <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+                                    <button type="button" onclick="editCourse('${escapeHtml(c.id)}')" class="btn-icon" style="background: none; border: none; color: var(--color-accent); cursor: pointer;"><i class="fas fa-edit"></i> Edit</button>
+                                    <button type="button" onclick="deleteCourse('${escapeHtml(c.id)}')" class="btn-icon" style="background: none; border: none; color: #ff4d4d; cursor: pointer;"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Back Face: Course Curriculum -->
+                        <div class="course-card-face course-card-back" aria-hidden="true">
+                            <div class="curriculum-header">
+                                <div style="min-width: 0;">
+                                    <span class="curriculum-eyebrow">Course Curriculum</span>
+                                    <h3 class="curriculum-course-title">${escapeHtml(name)}</h3>
+                                </div>
+                                <span class="curriculum-count-badge">${subjectCount} ${subjectCount === 1 ? 'Subject' : 'Subjects'}</span>
+                            </div>
+
+                            <div class="curriculum-list">
+                                ${renderCurriculumRows(subjects)}
+                            </div>
+
+                            <div class="curriculum-footer">
+                                <button type="button" class="btn-back-to-details" data-flip-action="close" tabindex="-1">
+                                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                    <span>Back to Course Details</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            if (activeFlippedCourseId) {
+                const matchingCard = [...courseGrid.querySelectorAll('.course-flip-card')].find(
+                    el => el.dataset.courseId === String(activeFlippedCourseId)
+                );
+                if (matchingCard) {
+                    setCardFlippedState(matchingCard, true);
+                } else {
+                    activeFlippedCourseId = null;
+                }
+            }
         }
 
         function setupRealtime() {
+            if (realtimeChannel) return;
             const supabase = getSupabase();
-            realtimeChannel = supabase.channel('course-db-changes').on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, () => {
-                loadCourses();
-            }).subscribe();
-            
+            const scheduleRefresh = (reloadCoursesToo) => {
+                if (realtimeRefreshTimer) clearTimeout(realtimeRefreshTimer);
+                realtimeRefreshTimer = setTimeout(() => {
+                    if (reloadCoursesToo) loadCourses();
+                    else refreshStudentCountsOnly();
+                }, 150);
+            };
+
+            realtimeChannel = supabase
+                .channel('course-db-changes')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, () => {
+                    scheduleRefresh(true);
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, () => {
+                    scheduleRefresh(false);
+                })
+                .subscribe();
+
             console.log("Realtime Subscription Active");
         }
 
+        function openImportModal(totalAvailable, existingCount, newCourses) {
+            pendingImportCourses = newCourses;
+            document.getElementById('importTotalCount').textContent = totalAvailable;
+            document.getElementById('importExistingCount').textContent = existingCount;
+            document.getElementById('importNewCount').textContent = newCourses.length;
+            confirmImportCoursesBtn.disabled = false;
+            confirmImportCoursesBtn.innerHTML = '<i class="fas fa-download"></i> Import Courses';
+            cancelImportModalBtn.disabled = false;
+            importCoursesModal.classList.add('active');
+        }
+
+        function closeImportModal() {
+            importCoursesModal.classList.remove('active');
+            pendingImportCourses = [];
+        }
+
         // Event Listeners
-        document.getElementById('importCoursesBtn').addEventListener('click', async () => {
-            if (!confirm("This will import hardcoded courses from courses.html into the database. Proceed?")) return;
+        importCoursesBtn.addEventListener('click', async () => {
+            const originalHtml = importCoursesBtn.innerHTML;
             try {
-                const btn = document.getElementById('importCoursesBtn');
-                const originalHtml = btn.innerHTML;
-                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
-                btn.disabled = true;
-                
-                const response = await fetch('courses.html');
-                const htmlText = await response.text();
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(htmlText, 'text/html');
-                
-                const courseCards = doc.querySelectorAll('.course-card-item');
-                let imported = 0;
-                
-                for (const card of courseCards) {
-                    const info = card.querySelector('.course-info');
-                    if (!info) continue;
-                    
-                    const pTags = info.querySelectorAll('p');
-                    let name = '', duration = '', fee = '', content = '';
-                    
-                    pTags.forEach(p => {
-                        const text = p.textContent;
-                        if (text.includes('Course Name :')) name = text.replace('Course Name :', '').trim();
-                        if (text.includes('Duration :')) duration = text.replace('Duration :', '').trim();
-                        if (text.includes('Fee :')) fee = text.replace(/Fee\s*:\s*(?:₹)?/, '').trim();
-                        if (text.includes('Content :')) content = text.replace('Content :', '').trim();
-                    });
-                    
-                    if (name) {
-                        // Check if it already exists to avoid duplicates
-                        if (!courses.some(c => c.course_name === name)) {
-                            await adminService.addCourse({
-                                course_name: name,
-                                duration: duration,
-                                fees: fee,
-                                instructor: 'Admin',
-                                subjects: content ? content.split(' ') : [],
-                                batches: [],
-                                active: true,
-                                created_at: new Date(),
-                                updated_at: new Date()
-                            });
-                            imported++;
-                        }
+                importCoursesBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+                importCoursesBtn.disabled = true;
+
+                const websiteCourses = getValidatedCatalogCourses();
+                const existingCourses = await adminService.getAllCourses();
+
+                const existingNames = new Set(
+                    (existingCourses || [])
+                        .map(c => normalizeCourseNameKey(c.course_name || c.title || c.name))
+                        .filter(Boolean)
+                );
+
+                const newCourses = [];
+                let alreadyExistingCount = 0;
+
+                for (const wc of websiteCourses) {
+                    const key = normalizeCourseNameKey(wc.course_name);
+                    if (existingNames.has(key)) {
+                        alreadyExistingCount += 1;
+                    } else if (!newCourses.some(n => normalizeCourseNameKey(n.course_name) === key)) {
+                        newCourses.push(wc);
                     }
                 }
-                
-                alert(`Successfully imported ${imported} new courses.`);
-                btn.innerHTML = originalHtml;
-                btn.disabled = false;
+
+                courses = Array.isArray(existingCourses) ? existingCourses : courses;
+                openImportModal(websiteCourses.length, alreadyExistingCount, newCourses);
             } catch (err) {
-                alert("Error importing courses: " + err.message);
-                const btn = document.getElementById('importCoursesBtn');
-                btn.innerHTML = '<i class="fas fa-download"></i> Import Courses';
-                btn.disabled = false;
+                logSupabaseError('Import courses check failed', err);
+                const info = describeCourseError(err);
+                showToast(
+                    err?.code === 'PGRST205' || err?.code === '42501'
+                        ? info.toast
+                        : 'Unable to import courses. Please try again.',
+                    'error'
+                );
+            } finally {
+                importCoursesBtn.innerHTML = originalHtml;
+                importCoursesBtn.disabled = false;
+            }
+        });
+
+        cancelImportModalBtn.addEventListener('click', closeImportModal);
+        closeImportModalBtn.addEventListener('click', closeImportModal);
+
+        confirmImportCoursesBtn.addEventListener('click', async () => {
+            if (!pendingImportCourses || pendingImportCourses.length === 0) {
+                closeImportModal();
+                showToast('All courses are already available.', 'success');
+                return;
+            }
+
+            try {
+                confirmImportCoursesBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
+                confirmImportCoursesBtn.disabled = true;
+                cancelImportModalBtn.disabled = true;
+
+                // Re-verify against live Supabase records before inserting to prevent duplicates
+                const latestExisting = await adminService.getAllCourses();
+                const existingNames = new Set(
+                    (latestExisting || [])
+                        .map(c => normalizeCourseNameKey(c.course_name || c.title || c.name))
+                        .filter(Boolean)
+                );
+
+                let imported = 0;
+                const nowIso = new Date().toISOString();
+
+                for (const courseToAdd of pendingImportCourses) {
+                    const normalizedName = normalizeCourseNameKey(courseToAdd.course_name);
+                    if (!normalizedName || existingNames.has(normalizedName)) {
+                        continue;
+                    }
+
+                    await adminService.addCourse({
+                        ...courseToAdd,
+                        subjects: [...(courseToAdd.subjects || [])],
+                        batches: [...(courseToAdd.batches || [])],
+                        created_at: nowIso,
+                        updated_at: nowIso
+                    });
+                    existingNames.add(normalizedName);
+                    imported += 1;
+                }
+
+                closeImportModal();
+                await loadCourses();
+
+                if (imported > 0) {
+                    showToast('Courses imported successfully.', 'success');
+                } else {
+                    showToast('All courses are already available.', 'success');
+                }
+            } catch (err) {
+                logSupabaseError('Import courses failed', err);
+                const info = describeCourseError(err);
+                closeImportModal();
+                showToast(
+                    err?.code === 'PGRST205' || err?.code === '42501'
+                        ? info.toast
+                        : 'Unable to import courses. Please try again.',
+                    'error'
+                );
             }
         });
 
         document.getElementById('addCourseBtn').addEventListener('click', () => {
             courseForm.reset();
             document.getElementById('courseId').value = '';
+            document.getElementById('courseCategory').value = '';
+            document.getElementById('courseFee').value = '';
+            document.getElementById('courseInstructor').value = DEFAULT_INSTRUCTOR_NAME;
+            curriculumEditor.setSubjects([]);
             document.getElementById('modalTitle').textContent = 'Add New Course';
             modal.style.display = 'flex';
         });
 
-        document.querySelectorAll('.modal-close, .modal-close-btn').forEach(btn => {
+        document.querySelectorAll('#courseModal .modal-close, #courseModal .modal-close-btn').forEach(btn => {
             btn.addEventListener('click', () => modal.style.display = 'none');
         });
 
         courseForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('courseId').value;
-            const subjects = document.getElementById('courseSubjects').value.split(',').map(s => s.trim()).filter(s => s);
+            const subjectValidation = curriculumEditor.getValidatedSubjects();
+            if (!subjectValidation.valid) {
+                showToast(subjectValidation.error, 'error');
+                return;
+            }
+            const subjects = subjectValidation.subjects;
             const batches = document.getElementById('courseBatches').value.split(',').map(b => b.trim()).filter(b => b);
-            
+            const category = document.getElementById('courseCategory').value.trim();
+            const fees = document.getElementById('courseFee').value.trim();
+
             const courseData = {
-                course_name: document.getElementById('courseName').value,
-                duration: document.getElementById('courseDuration').value,
-                instructor: document.getElementById('courseInstructor').value,
+                course_name: document.getElementById('courseName').value.trim(),
+                course_category: category || null,
+                fees: fees || null,
+                duration: document.getElementById('courseDuration').value.trim(),
+                instructor: resolveCourseInstructor(document.getElementById('courseInstructor').value),
                 subjects: subjects,
                 batches: batches,
                 active: document.getElementById('courseActive').checked,
-                updated_at: new Date()
+                updated_at: new Date().toISOString()
             };
 
+            const validation = validateCourseInput(courseData);
+            if (!validation.valid) {
+                showToast(validation.error, 'error');
+                return;
+            }
+
             try {
+                // Prevent duplicate course names on creation or rename
+                const latestExisting = await adminService.getAllCourses();
+                const targetKey = normalizeCourseNameKey(courseData.course_name);
+                const duplicate = (latestExisting || []).find(
+                    c => c.id !== id && normalizeCourseNameKey(c.course_name || c.title || c.name) === targetKey
+                );
+                if (duplicate) {
+                    showToast('A course with this name already exists.', 'error');
+                    return;
+                }
+
                 if (id) {
                     await adminService.updateCourse(id, courseData);
+                    showToast('Course updated successfully.', 'success');
                 } else {
-                    courseData.created_at = new Date();
+                    courseData.created_at = new Date().toISOString();
                     await adminService.addCourse(courseData);
+                    showToast('Course added successfully.', 'success');
                 }
                 modal.style.display = 'none';
+                await loadCourses();
             } catch (err) {
-                alert("Error saving course: " + err.message);
+                logSupabaseError('Error saving course', err);
+                const info = describeCourseError(err);
+                showToast(
+                    err?.code === 'PGRST205' || err?.code === '42501' || err?.code === '23505'
+                        ? info.toast
+                        : 'Unable to save course. Please try again.',
+                    'error'
+                );
             }
         });
 
@@ -324,26 +1205,684 @@
             if (!c) return;
 
             document.getElementById('courseId').value = c.id;
-            document.getElementById('courseName').value = c.course_name;
-            document.getElementById('courseDuration').value = c.duration;
-            document.getElementById('courseInstructor').value = c.instructor;
-            document.getElementById('courseSubjects').value = (c.subjects || []).join(', ');
-            document.getElementById('courseBatches').value = (c.batches || []).join(', ');
-            document.getElementById('courseActive').checked = c.active;
+            document.getElementById('courseName').value = c.course_name || c.title || c.name || '';
+            document.getElementById('courseCategory').value = c.course_category || c.category || '';
+            document.getElementById('courseFee').value = c.fees ?? c.fee ?? '';
+            document.getElementById('courseDuration').value = c.duration || c.course_duration || '';
+            document.getElementById('courseInstructor').value = resolveCourseInstructor(c.instructor);
+            const subjList = parseCourseSubjects(c.subjects);
+            curriculumEditor.setSubjects(subjList);
+            document.getElementById('courseBatches').value = (Array.isArray(c.batches) ? c.batches : []).join(', ');
+            document.getElementById('courseActive').checked = c.active ?? c.is_active ?? true;
 
             document.getElementById('modalTitle').textContent = 'Edit Course';
             modal.style.display = 'flex';
         };
 
+        function configureDeleteModal(targetCourse, associatedCount) {
+            const name = targetCourse?.course_name || targetCourse?.title || targetCourse?.name || 'this course';
+            const isActive = targetCourse?.active !== undefined
+                ? Boolean(targetCourse.active)
+                : (targetCourse?.is_active !== undefined ? Boolean(targetCourse.is_active) : true);
+
+            if (associatedCount > 0) {
+                deleteCourseIcon.className = 'fas fa-shield-alt';
+                deleteCourseIcon.style.color = '#f59e0b';
+                deleteCourseTitle.textContent = 'Course Has Enrolled Students';
+                deleteCourseMessage.textContent = isActive
+                    ? `Cannot delete "${name}" because ${associatedCount} student record(s) are associated with it. Deactivate this course instead to hide it from the public website while preserving all student records.`
+                    : `Cannot delete "${name}" because ${associatedCount} student record(s) are associated with it. This course is already inactive and preserved for historical records.`;
+                confirmDeleteCourseBtn.style.display = 'none';
+                deactivateInsteadBtn.style.display = isActive ? 'inline-flex' : 'none';
+                deactivateInsteadBtn.disabled = false;
+                deactivateInsteadBtn.textContent = 'Deactivate Instead';
+                cancelDeleteCourseBtn.textContent = isActive ? 'Cancel' : 'Close';
+            } else {
+                deleteCourseIcon.className = 'fas fa-exclamation-circle';
+                deleteCourseIcon.style.color = '#ff4d4d';
+                deleteCourseTitle.textContent = 'Delete Course?';
+                deleteCourseMessage.textContent = `Are you sure you want to delete "${name}"? No student records are associated with this course.`;
+                confirmDeleteCourseBtn.style.display = 'inline-flex';
+                confirmDeleteCourseBtn.disabled = false;
+                confirmDeleteCourseBtn.innerHTML = 'Delete';
+                deactivateInsteadBtn.style.display = 'none';
+                cancelDeleteCourseBtn.textContent = 'Cancel';
+            }
+        }
+
         window.deleteCourse = async (id) => {
-            if (confirm("Are you sure you want to delete this course? This might affect enrolled students.")) {
+            courseToDeleteId = id;
+            const targetCourse = courses.find(x => String(x.id) === String(id)) || null;
+            let associatedCount = 0;
+
+            if (targetCourse && !studentLoadFailed) {
+                const stats = courseStatusService.computeCourseWiseStatistics([targetCourse], students);
+                const byId = targetCourse.id !== undefined && targetCourse.id !== null
+                    ? stats.statsByCourseId.get(String(targetCourse.id))
+                    : null;
+                const byName = stats.statsByCourseKey.get(normalizeCourseNameKey(targetCourse.course_name));
+                associatedCount = (byId || byName)?.TOTAL || 0;
+            } else if (targetCourse) {
                 try {
-                    await adminService.deleteCourse(id);
-                } catch (err) {
-                    alert("Error deleting course: " + err.message);
+                    associatedCount = await adminService.getAssociatedStudentCountForCourse(id, targetCourse);
+                } catch {
+                    associatedCount = 1; // Fail safely if student lookup failed
                 }
             }
+
+            configureDeleteModal(targetCourse, associatedCount);
+            deleteCourseModal.classList.add('active');
         };
+
+        cancelDeleteCourseBtn.addEventListener('click', () => {
+            courseToDeleteId = null;
+            deleteCourseModal.classList.remove('active');
+        });
+
+        deactivateInsteadBtn.addEventListener('click', async () => {
+            if (!courseToDeleteId) return;
+            const targetId = courseToDeleteId;
+            try {
+                deactivateInsteadBtn.disabled = true;
+                deactivateInsteadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                await adminService.updateCourse(targetId, {
+                    active: false,
+                    updated_at: new Date().toISOString()
+                });
+                deleteCourseModal.classList.remove('active');
+                courseToDeleteId = null;
+                await loadCourses();
+                showToast('Course deactivated successfully. Student records remain preserved.', 'success');
+            } catch (err) {
+                logSupabaseError('Error deactivating course', err);
+                showToast('Unable to deactivate course. Please try again.', 'error');
+            } finally {
+                deactivateInsteadBtn.disabled = false;
+                deactivateInsteadBtn.textContent = 'Deactivate Instead';
+            }
+        });
+
+        confirmDeleteCourseBtn.addEventListener('click', async () => {
+            if (!courseToDeleteId) return;
+            const targetId = courseToDeleteId;
+            const targetCourse = courses.find(x => String(x.id) === String(targetId)) || null;
+            try {
+                confirmDeleteCourseBtn.disabled = true;
+                confirmDeleteCourseBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                await adminService.deleteCourse(targetId, { courseSnapshot: targetCourse });
+                deleteCourseModal.classList.remove('active');
+                courseToDeleteId = null;
+                await loadCourses();
+                showToast('Course deleted successfully.', 'success');
+            } catch (err) {
+                logSupabaseError('Error deleting course', err);
+                if (err?.code === 'COURSE_HAS_STUDENTS' || `${err?.message || ''}`.toLowerCase().includes('student')) {
+                    configureDeleteModal(targetCourse, err?.associatedCount || 1);
+                    showToast('Course has enrolled students and cannot be deleted. Deactivate it instead.', 'error');
+                } else {
+                    showToast('Unable to delete course. Please try again.', 'error');
+                }
+            } finally {
+                confirmDeleteCourseBtn.disabled = false;
+                confirmDeleteCourseBtn.innerHTML = 'Delete';
+            }
+        });
+
+        function showVerificationModalError(message) {
+            if (!verificationModalError) return;
+            if (!message) {
+                verificationModalError.style.display = 'none';
+                verificationModalError.textContent = '';
+                return;
+            }
+            verificationModalError.textContent = message;
+            verificationModalError.style.display = 'block';
+        }
+
+        function showReauthError(message) {
+            if (!verifReauthError) return;
+            if (!message) {
+                verifReauthError.style.display = 'none';
+                verifReauthError.textContent = '';
+                return;
+            }
+            verifReauthError.textContent = message;
+            verifReauthError.style.display = 'block';
+        }
+
+        function updateSecurityWarningUI(rawValue) {
+            if (!verificationCodeWarning || !verificationCodeWarningText) return;
+            const warning = getVerificationCodeStrengthWarning(rawValue);
+            if (!warning) {
+                verificationCodeWarning.hidden = true;
+                verificationCodeWarningText.textContent = '';
+                return;
+            }
+            verificationCodeWarningText.textContent = warning;
+            verificationCodeWarning.hidden = false;
+        }
+
+        function setReauthPanelOpen(open, action = null) {
+            pendingReauthAction = open ? action : null;
+            if (verifReauthCollapse) {
+                verifReauthCollapse.classList.toggle('is-expanded', open);
+                verifReauthCollapse.setAttribute('aria-hidden', open ? 'false' : 'true');
+            }
+            if (!open && verifReauthPasswordInput) {
+                verifReauthPasswordInput.value = '';
+            }
+            showReauthError('');
+            if (open) {
+                setTimeout(() => verifReauthPasswordInput?.focus(), 60);
+            }
+        }
+
+        function setUpdateCodeSectionOpen(open) {
+            if (updateCodeCollapse) {
+                updateCodeCollapse.classList.toggle('is-expanded', open);
+                updateCodeCollapse.setAttribute('aria-hidden', open ? 'false' : 'true');
+            }
+            if (openUpdateCodeBtn) {
+                openUpdateCodeBtn.hidden = open;
+            }
+            if (!open) {
+                if (newVerificationCodeInput) {
+                    newVerificationCodeInput.value = '';
+                    newVerificationCodeInput.type = 'password';
+                }
+                if (toggleNewVerifCodeBtn) {
+                    toggleNewVerifCodeBtn.setAttribute('aria-label', 'Show new verification code');
+                    const icon = toggleNewVerifCodeBtn.querySelector('i');
+                    if (icon) icon.className = 'fas fa-eye';
+                }
+                updateSecurityWarningUI('');
+            } else {
+                setReauthPanelOpen(false);
+                showVerificationModalError('');
+                setTimeout(() => newVerificationCodeInput?.focus(), 80);
+            }
+        }
+
+        function syncCurrentCodeFieldUI({ loading = false } = {}) {
+            if (!currentVerificationCodeDisplay) return;
+            const eyeIcon = toggleCurrentCodeBtn?.querySelector('i');
+
+            if (loading) {
+                currentVerificationCodeDisplay.type = 'text';
+                currentVerificationCodeDisplay.value = 'Loading...';
+                currentVerificationCodeDisplay.classList.add('is-status-placeholder');
+                if (currentCodeBadge) {
+                    currentCodeBadge.hidden = true;
+                    currentCodeBadge.textContent = '';
+                }
+                if (toggleCurrentCodeBtn) toggleCurrentCodeBtn.disabled = true;
+                if (copyCurrentCodeBtn) copyCurrentCodeBtn.disabled = true;
+                return;
+            }
+
+            if (!verificationCodeConfigured) {
+                isCurrentCodeRevealed = false;
+                currentVerificationCodeDisplay.type = 'text';
+                currentVerificationCodeDisplay.value = 'No verification code configured';
+                currentVerificationCodeDisplay.classList.add('is-status-placeholder');
+                if (currentCodeBadge) {
+                    currentCodeBadge.hidden = true;
+                    currentCodeBadge.textContent = '';
+                }
+                if (currentCodeHint) {
+                    currentCodeHint.textContent = 'Click Update Code to set your course registration verification code.';
+                }
+                if (toggleCurrentCodeBtn) toggleCurrentCodeBtn.disabled = true;
+                if (copyCurrentCodeBtn) copyCurrentCodeBtn.disabled = true;
+                if (eyeIcon) eyeIcon.className = 'fas fa-eye';
+                return;
+            }
+
+            if (!verificationCodeRetrievable) {
+                isCurrentCodeRevealed = false;
+                currentVerificationCodeDisplay.type = 'text';
+                currentVerificationCodeDisplay.value = 'Update code once to enable viewing & copying';
+                currentVerificationCodeDisplay.classList.add('is-status-placeholder');
+                if (currentCodeBadge) {
+                    currentCodeBadge.hidden = true;
+                    currentCodeBadge.textContent = '';
+                }
+                if (currentCodeHint) {
+                    currentCodeHint.textContent = 'Previous code remains active, but cannot be recovered from its hash. Set a new code once to enable viewing and copying.';
+                }
+                if (toggleCurrentCodeBtn) toggleCurrentCodeBtn.disabled = true;
+                if (copyCurrentCodeBtn) copyCurrentCodeBtn.disabled = true;
+                if (eyeIcon) eyeIcon.className = 'fas fa-eye';
+                return;
+            }
+
+            currentVerificationCodeDisplay.classList.remove('is-status-placeholder');
+            if (toggleCurrentCodeBtn) toggleCurrentCodeBtn.disabled = false;
+            if (copyCurrentCodeBtn) copyCurrentCodeBtn.disabled = false;
+            if (currentCodeHint) {
+                currentCodeHint.textContent = 'Click the eye icon to reveal or the copy icon to copy the saved code.';
+            }
+
+            if (isCurrentCodeRevealed && unlockedCurrentCode) {
+                currentVerificationCodeDisplay.type = 'text';
+                currentVerificationCodeDisplay.value = unlockedCurrentCode;
+                if (toggleCurrentCodeBtn) toggleCurrentCodeBtn.setAttribute('aria-label', 'Hide current verification code');
+                if (eyeIcon) eyeIcon.className = 'fas fa-eye-slash';
+                if (currentCodeBadge) {
+                    currentCodeBadge.hidden = false;
+                    currentCodeBadge.textContent = 'Unlocked';
+                    currentCodeBadge.className = 'verif-current-badge';
+                }
+            } else {
+                currentVerificationCodeDisplay.type = 'password';
+                currentVerificationCodeDisplay.value = '••••••••••••';
+                if (toggleCurrentCodeBtn) toggleCurrentCodeBtn.setAttribute('aria-label', 'Show current verification code');
+                if (eyeIcon) eyeIcon.className = 'fas fa-eye';
+                if (currentCodeBadge) {
+                    currentCodeBadge.hidden = true;
+                    currentCodeBadge.textContent = '';
+                }
+            }
+        }
+
+        function setVerificationStatusDisplay({
+            enabled = false,
+            codeConfigured = false,
+            codeRetrievable = false,
+            updatedAt = null,
+            loading = false
+        } = {}) {
+            if (loading) {
+                verificationStatusPill.className = 'verif-status-indicator is-disabled';
+                verificationStatusText.textContent = 'Loading...';
+                verificationLastUpdated.textContent = '';
+                syncCurrentCodeFieldUI({ loading: true });
+                return;
+            }
+
+            savedEnabledState = Boolean(enabled);
+            verificationCodeConfigured = Boolean(codeConfigured);
+            verificationCodeRetrievable = Boolean(codeRetrievable);
+            verificationStatusPill.className = `verif-status-indicator ${savedEnabledState ? 'is-enabled' : 'is-disabled'}`;
+            verificationStatusText.textContent = savedEnabledState ? 'Enabled' : 'Disabled';
+
+            if (updatedAt) {
+                try {
+                    verificationLastUpdated.textContent = `Updated ${new Date(updatedAt).toLocaleString('en-IN')}`;
+                } catch {
+                    verificationLastUpdated.textContent = '';
+                }
+            } else {
+                verificationLastUpdated.textContent = verificationCodeConfigured ? 'Code configured' : 'No code set yet';
+            }
+
+            syncCurrentCodeFieldUI({ loading: false });
+        }
+
+        async function copyCodeToClipboard(codeText) {
+            if (!codeText) return;
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(codeText);
+                } else {
+                    const temp = document.createElement('textarea');
+                    temp.value = codeText;
+                    temp.setAttribute('readonly', '');
+                    temp.style.position = 'fixed';
+                    temp.style.opacity = '0';
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    temp.remove();
+                }
+
+                if (copyCurrentCodeBtn) {
+                    copyCurrentCodeBtn.classList.add('is-copied');
+                    const icon = copyCurrentCodeBtn.querySelector('i');
+                    if (icon) icon.className = 'fas fa-check';
+                    if (copyResetTimerId) clearTimeout(copyResetTimerId);
+                    copyResetTimerId = setTimeout(() => {
+                        copyCurrentCodeBtn?.classList.remove('is-copied');
+                        const iEl = copyCurrentCodeBtn?.querySelector('i');
+                        if (iEl) iEl.className = 'fas fa-copy';
+                    }, 1800);
+                }
+                showToast('Verification code copied to clipboard.', 'success');
+            } catch {
+                showToast('Unable to copy automatically. Reveal the code to copy manually.', 'error');
+            }
+        }
+
+        function closeVerificationModal() {
+            if (isSavingVerificationSettings || isUnlockingCurrentCode) return;
+            if (copyResetTimerId) {
+                clearTimeout(copyResetTimerId);
+                copyResetTimerId = null;
+            }
+            unlockedCurrentCode = null;
+            isCurrentCodeRevealed = false;
+            setReauthPanelOpen(false);
+            setUpdateCodeSectionOpen(false);
+            syncCurrentCodeFieldUI({ loading: false });
+            showVerificationModalError('');
+            verificationSettingsModal.classList.remove('active');
+        }
+
+        async function openVerificationModal() {
+            unlockedCurrentCode = null;
+            isCurrentCodeRevealed = false;
+            setReauthPanelOpen(false);
+            setUpdateCodeSectionOpen(false);
+            showVerificationModalError('');
+            setVerificationStatusDisplay({ loading: true });
+            verificationSettingsModal.classList.add('active');
+
+            const statusRes = await registrationVerificationService.getVerificationStatus();
+            if (!statusRes.ok) {
+                setVerificationStatusDisplay({ enabled: false, codeConfigured: false, codeRetrievable: false });
+                showVerificationModalError(statusRes.error || 'Unable to load current verification settings.');
+                return;
+            }
+            verificationEnabledToggle.checked = statusRes.enabled;
+            setVerificationStatusDisplay(statusRes);
+        }
+
+        async function handleReauthUnlockSubmit() {
+            if (isUnlockingCurrentCode) return;
+            const password = verifReauthPasswordInput?.value || '';
+            if (!password) {
+                showReauthError('Please enter your admin password.');
+                verifReauthPasswordInput?.focus();
+                return;
+            }
+
+            isUnlockingCurrentCode = true;
+            showReauthError('');
+            confirmVerifReauthBtn.disabled = true;
+            cancelVerifReauthBtn.disabled = true;
+            confirmVerifReauthBtn.textContent = 'Checking...';
+
+            try {
+                const currentUser = await authService.getCurrentUser();
+                if (!currentUser?.email) {
+                    throw new Error('Admin session expired. Please sign in again.');
+                }
+
+                try {
+                    await authService.signIn(currentUser.email, password);
+                } catch {
+                    showReauthError('Incorrect admin password. Please try again.');
+                    verifReauthPasswordInput?.focus();
+                    return;
+                }
+
+                if (verifReauthPasswordInput) verifReauthPasswordInput.value = '';
+                const res = await registrationVerificationService.getCurrentCodeForAdmin();
+                if (!res.ok) {
+                    if (res.hashOnlyLegacy) {
+                        verificationCodeRetrievable = false;
+                        setReauthPanelOpen(false);
+                        syncCurrentCodeFieldUI({ loading: false });
+                        showToast(res.message || 'Code configured — update code to enable secure viewing', 'info');
+                        return;
+                    }
+                    showReauthError(res.error || 'Unable to retrieve the current verification code.');
+                    return;
+                }
+
+                const action = pendingReauthAction || 'show';
+                unlockedCurrentCode = res.verificationCode;
+                setReauthPanelOpen(false);
+
+                if (action === 'show') {
+                    isCurrentCodeRevealed = true;
+                    syncCurrentCodeFieldUI({ loading: false });
+                } else if (action === 'copy') {
+                    syncCurrentCodeFieldUI({ loading: false });
+                    await copyCodeToClipboard(unlockedCurrentCode);
+                }
+            } catch (err) {
+                logSupabaseError('Re-authentication code retrieval failed', err);
+                showReauthError(err?.message || 'Unable to verify admin password.');
+            } finally {
+                isUnlockingCurrentCode = false;
+                if (confirmVerifReauthBtn) {
+                    confirmVerifReauthBtn.disabled = false;
+                    confirmVerifReauthBtn.textContent = 'Unlock';
+                }
+                if (cancelVerifReauthBtn) cancelVerifReauthBtn.disabled = false;
+            }
+        }
+
+        if (verificationCodeBtn) {
+            verificationCodeBtn.addEventListener('click', openVerificationModal);
+        }
+        if (closeVerificationSettingsModal) {
+            closeVerificationSettingsModal.addEventListener('click', closeVerificationModal);
+        }
+        if (closeVerificationFooterBtn) {
+            closeVerificationFooterBtn.addEventListener('click', closeVerificationModal);
+        }
+        if (verificationEnabledToggle) {
+            verificationEnabledToggle.addEventListener('change', async () => {
+                if (isSavingVerificationSettings) {
+                    verificationEnabledToggle.checked = savedEnabledState;
+                    return;
+                }
+
+                const nextEnabled = Boolean(verificationEnabledToggle.checked);
+                isSavingVerificationSettings = true;
+                verificationEnabledToggle.disabled = true;
+                showVerificationModalError('');
+                verificationStatusText.textContent = 'Saving...';
+
+                try {
+                    const saved = await registrationVerificationService.saveVerificationSettings({
+                        enabled: nextEnabled,
+                        newCode: null
+                    });
+                    verificationEnabledToggle.checked = saved.enabled;
+                    setVerificationStatusDisplay(saved);
+                    showToast(
+                        saved.enabled
+                            ? 'Course registration verification enabled.'
+                            : 'Course registration verification disabled.',
+                        'success'
+                    );
+                } catch (err) {
+                    verificationEnabledToggle.checked = savedEnabledState;
+                    setVerificationStatusDisplay({
+                        enabled: savedEnabledState,
+                        codeConfigured: verificationCodeConfigured,
+                        codeRetrievable: verificationCodeRetrievable,
+                        updatedAt: null
+                    });
+                    showVerificationModalError(err?.message || 'Unable to update verification status.');
+                    if (nextEnabled && !verificationCodeConfigured) {
+                        setUpdateCodeSectionOpen(true);
+                    }
+                } finally {
+                    isSavingVerificationSettings = false;
+                    verificationEnabledToggle.disabled = false;
+                }
+            });
+        }
+        if (toggleCurrentCodeBtn) {
+            toggleCurrentCodeBtn.addEventListener('click', () => {
+                if (!verificationCodeConfigured || !verificationCodeRetrievable) return;
+                if (isCurrentCodeRevealed) {
+                    isCurrentCodeRevealed = false;
+                    syncCurrentCodeFieldUI({ loading: false });
+                    return;
+                }
+                if (unlockedCurrentCode) {
+                    isCurrentCodeRevealed = true;
+                    syncCurrentCodeFieldUI({ loading: false });
+                    return;
+                }
+                setUpdateCodeSectionOpen(false);
+                setReauthPanelOpen(true, 'show');
+            });
+        }
+        if (copyCurrentCodeBtn) {
+            copyCurrentCodeBtn.addEventListener('click', async () => {
+                if (!verificationCodeConfigured || !verificationCodeRetrievable) return;
+                if (unlockedCurrentCode) {
+                    await copyCodeToClipboard(unlockedCurrentCode);
+                    return;
+                }
+                setUpdateCodeSectionOpen(false);
+                setReauthPanelOpen(true, 'copy');
+            });
+        }
+        if (confirmVerifReauthBtn) {
+            confirmVerifReauthBtn.addEventListener('click', handleReauthUnlockSubmit);
+        }
+        if (cancelVerifReauthBtn) {
+            cancelVerifReauthBtn.addEventListener('click', () => setReauthPanelOpen(false));
+        }
+        if (verifReauthPasswordInput) {
+            verifReauthPasswordInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleReauthUnlockSubmit();
+                }
+            });
+        }
+        if (openUpdateCodeBtn) {
+            openUpdateCodeBtn.addEventListener('click', () => setUpdateCodeSectionOpen(true));
+        }
+        if (cancelUpdateCodeBtn) {
+            cancelUpdateCodeBtn.addEventListener('click', () => {
+                showVerificationModalError('');
+                setUpdateCodeSectionOpen(false);
+            });
+        }
+        if (toggleNewVerifCodeBtn && newVerificationCodeInput) {
+            toggleNewVerifCodeBtn.addEventListener('click', () => {
+                const show = newVerificationCodeInput.type === 'password';
+                newVerificationCodeInput.type = show ? 'text' : 'password';
+                toggleNewVerifCodeBtn.setAttribute('aria-label', show ? 'Hide new verification code' : 'Show new verification code');
+                const icon = toggleNewVerifCodeBtn.querySelector('i');
+                if (icon) {
+                    icon.classList.toggle('fa-eye', !show);
+                    icon.classList.toggle('fa-eye-slash', show);
+                }
+            });
+        }
+        if (newVerificationCodeInput) {
+            newVerificationCodeInput.addEventListener('input', () => {
+                showVerificationModalError('');
+                updateSecurityWarningUI(newVerificationCodeInput.value);
+            });
+        }
+        if (generateRandomCodeBtn && newVerificationCodeInput) {
+            generateRandomCodeBtn.addEventListener('click', () => {
+                newVerificationCodeInput.value = generateRandomVerificationCode(10);
+                newVerificationCodeInput.type = 'text';
+                toggleNewVerifCodeBtn?.setAttribute('aria-label', 'Hide new verification code');
+                const icon = toggleNewVerifCodeBtn?.querySelector('i');
+                if (icon) {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+                showVerificationModalError('');
+                updateSecurityWarningUI(newVerificationCodeInput.value);
+            });
+        }
+        if (updateVerificationCodeForm) {
+            updateVerificationCodeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (isSavingVerificationSettings) return;
+
+                const validation = validateVerificationCodeInput(newVerificationCodeInput.value, { allowEmpty: false });
+                if (!validation.valid) {
+                    showVerificationModalError(validation.error);
+                    newVerificationCodeInput.focus();
+                    return;
+                }
+
+                isSavingVerificationSettings = true;
+                showVerificationModalError('');
+                const saveTextEl = saveNewCodeBtn.querySelector('span');
+                saveNewCodeBtn.disabled = true;
+                cancelUpdateCodeBtn.disabled = true;
+                verificationEnabledToggle.disabled = true;
+                if (saveTextEl) saveTextEl.textContent = 'Saving...';
+
+                try {
+                    const saved = await registrationVerificationService.saveVerificationSettings({
+                        enabled: savedEnabledState,
+                        newCode: validation.code
+                    });
+                    unlockedCurrentCode = null;
+                    isCurrentCodeRevealed = false;
+                    verificationEnabledToggle.checked = saved.enabled;
+                    setUpdateCodeSectionOpen(false);
+                    setVerificationStatusDisplay(saved);
+
+                    if (saved.codeRetrievable && saved.vaultStored) {
+                        showToast('Verification code updated. Previous code invalidated.', 'success');
+                    } else {
+                        const vaultMsg = saved.vaultError
+                            || 'Verification code saved for registration, but Vault encryption failed so the code cannot be viewed or copied.';
+                        showVerificationModalError(vaultMsg);
+                        showToast(vaultMsg, 'error');
+                    }
+                } catch (err) {
+                    logSupabaseError('Save new verification code failed', err);
+                    showVerificationModalError(err?.message || 'Unable to update verification code.');
+                    showToast(err?.message || 'Unable to update verification code.', 'error');
+                } finally {
+                    isSavingVerificationSettings = false;
+                    saveNewCodeBtn.disabled = false;
+                    cancelUpdateCodeBtn.disabled = false;
+                    verificationEnabledToggle.disabled = false;
+                    if (saveTextEl) saveTextEl.textContent = 'Save New Code';
+                }
+            });
+        }
+
+        window.addEventListener('click', (e) => {
+            if (e.target === importCoursesModal) closeImportModal();
+            if (e.target === verificationSettingsModal) closeVerificationModal();
+            if (e.target === deleteCourseModal) {
+                courseToDeleteId = null;
+                deleteCourseModal.classList.remove('active');
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (verificationSettingsModal.classList.contains('active')) {
+                    if (verifReauthCollapse?.classList.contains('is-expanded')) {
+                        setReauthPanelOpen(false);
+                        return;
+                    }
+                    if (updateCodeCollapse?.classList.contains('is-expanded')) {
+                        showVerificationModalError('');
+                        setUpdateCodeSectionOpen(false);
+                        return;
+                    }
+                    closeVerificationModal();
+                    return;
+                }
+                if (importCoursesModal.classList.contains('active')) {
+                    closeImportModal();
+                    return;
+                }
+                if (deleteCourseModal.classList.contains('active')) {
+                    courseToDeleteId = null;
+                    deleteCourseModal.classList.remove('active');
+                    return;
+                }
+                if (modal.style.display === 'flex') {
+                    modal.style.display = 'none';
+                    return;
+                }
+                closeAllFlippedCards(null, true);
+            }
+        });
 
         init();
     </script>

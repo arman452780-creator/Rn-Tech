@@ -1,6 +1,7 @@
 // js/recentApplicationsWidget.js
 import { getSupabase } from './supabase-client.js';
 import { pdfService } from './pdfService.js';
+import { studentService, CACHE_KEYS } from './studentService.js';
 
 const supabase = getSupabase();
 
@@ -11,21 +12,58 @@ export const recentApplicationsWidget = {
         filter: 'All', // 'Today', 'Yesterday', 'This Week', 'This Month', 'All'
         searchQuery: '',
         isRealtimeConnected: false,
+        realtimeChannel: null,
+        unsubscribeCrossTab: null,
         pollingInterval: null,
         limit: 5,
         searchTimeout: null,
-        cacheKey: 'rntech_recent_students_cache'
+        cacheKey: CACHE_KEYS.RECENT_STUDENTS
     },
-    
+
     init() {
         this.loadCache();
-        this.renderSkeleton();
+        if (this.state.students.length === 0) {
+            this.renderSkeleton();
+        }
         this.setupUI();
-        this.fetchData();
+        this.fetchData(this.state.students.length > 0);
         this.setupRealtime();
-        
+        this.setupCrossTabAndVisibilitySync();
+
         // Add styles if not present
         this.injectStyles();
+    },
+
+    setupCrossTabAndVisibilitySync() {
+        if (!this.state.unsubscribeCrossTab) {
+            this.state.unsubscribeCrossTab = studentService.subscribeToCrossTabSync((event) => {
+                if (event?.type === 'STUDENT_DELETED' && event?.studentId) {
+                    this.removeStudentFromState(event.studentId);
+                }
+                this.fetchData(true);
+            });
+        }
+
+        if (!this.state.visibilityBound && typeof document !== 'undefined') {
+            this.state.visibilityBound = true;
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    this.fetchData(true);
+                }
+            });
+        }
+    },
+
+    removeStudentFromState(deletedId) {
+        if (!deletedId) return;
+        const prevLen = this.state.students.length;
+        this.state.students = this.state.students.filter(
+            s => s?.id !== deletedId && s?.student_id !== deletedId
+        );
+        if (this.state.students.length !== prevLen) {
+            this.saveCache();
+            this.renderCards();
+        }
     },
 
     loadCache() {
@@ -70,8 +108,10 @@ export const recentApplicationsWidget = {
         }
     },
 
-    async fetchData() {
-        this.renderSkeleton();
+    async fetchData(silent = false) {
+        if (!silent) {
+            this.renderSkeleton();
+        }
         
         try {
             let query = supabase
@@ -123,22 +163,32 @@ export const recentApplicationsWidget = {
     },
 
     setupRealtime() {
+        if (this.state.realtimeChannel) return;
         const channel = supabase.channel('public:students_recent');
-        
-        channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'students' }, payload => {
-            // Only add if it matches current filter/search
-            if (this.state.filter === 'All' && !this.state.searchQuery) {
-                this.state.students.unshift(payload.new);
-                if (this.state.students.length > this.state.limit) {
-                    this.state.students.pop();
+        this.state.realtimeChannel = channel;
+
+        channel.on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, payload => {
+            if (payload.eventType === 'INSERT') {
+                if (this.state.filter === 'All' && !this.state.searchQuery) {
+                    this.state.students.unshift(payload.new);
+                    if (this.state.students.length > this.state.limit) {
+                        this.state.students.pop();
+                    }
+                    this.saveCache();
+                    this.renderCards();
+                    this.showToast(payload.new);
+                } else {
+                    this.fetchData(true);
+                    this.showToast(payload.new);
                 }
-                this.saveCache();
-                this.renderCards();
-                this.showToast(payload.new);
-            } else {
-                // If filtered, just refetch to be safe and accurate
-                this.fetchData();
-                this.showToast(payload.new);
+            } else if (payload.eventType === 'DELETE') {
+                const deletedId = payload.old?.id;
+                if (deletedId) {
+                    this.removeStudentFromState(deletedId);
+                }
+                this.fetchData(true);
+            } else if (payload.eventType === 'UPDATE') {
+                this.fetchData(true);
             }
         }).subscribe((status) => {
             if (status === 'SUBSCRIBED') {
@@ -146,8 +196,8 @@ export const recentApplicationsWidget = {
                 this.stopPolling();
             } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
                 this.state.isRealtimeConnected = false;
+                this.state.realtimeChannel = null;
                 this.startPolling();
-                // Attempt reconnect after a delay
                 setTimeout(() => this.setupRealtime(), 5000);
             }
         });

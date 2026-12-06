@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase-client.js';
+import { courseService } from './courseService.js';
 
 const supabase = getSupabase();
 
@@ -20,13 +21,7 @@ export const dbService = {
 
     // --- Courses ---
     async getCourses() {
-        const { data, error } = await supabase
-            .from('courses')
-            .select('*')
-            .eq('active', true);
-        
-        if (error) throw error;
-        return data;
+        return courseService.fetchActivePublicCourses({ client: supabase });
     },
 
     // --- Registrations ---

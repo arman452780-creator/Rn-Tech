@@ -336,3 +336,162 @@ input[type=number] {
 .btn-sm:hover {
     background: rgba(255, 255, 255, 0.1);
 }
+
+/* --- Dynamic Course Selection Notice --- */
+.course-selection-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+}
+
+.course-selection-notice.is-error {
+    background: rgba(255, 77, 77, 0.1);
+    border-color: rgba(255, 77, 77, 0.35);
+    color: #fca5a5;
+}
+
+.course-selection-retry-btn {
+    padding: 0.35rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* --- Registration Verification Access Gate --- */
+#regVerificationGate[hidden],
+#courseRegisterForm[hidden],
+#regGateActions[hidden] {
+    display: none !important;
+}
+
+.reg-verification-gate {
+    max-width: 560px;
+    margin: 1.5rem auto 2.5rem;
+    padding: 2.25rem 2rem;
+    border-radius: 18px;
+    background: rgba(12, 18, 30, 0.9);
+    border: 1px solid rgba(0, 242, 255, 0.25);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 28px rgba(0, 242, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    text-align: center;
+}
+
+.reg-verification-gate.is-blocked {
+    border-color: rgba(239, 68, 68, 0.38);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 28px rgba(239, 68, 68, 0.09);
+}
+
+.reg-gate-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 1.1rem;
+    border-radius: 16px;
+    background: rgba(0, 242, 255, 0.08);
+    border: 1px solid rgba(0, 242, 255, 0.28);
+    color: #00f2ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+}
+
+.reg-verification-gate.is-blocked .reg-gate-icon {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.38);
+    color: #f87171;
+}
+
+.reg-gate-title {
+    margin: 0 0 0.55rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    font-family: var(--rn-font-primary, 'Outfit', sans-serif);
+}
+
+.reg-gate-message {
+    margin: 0 auto;
+    max-width: 44ch;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    color: #94a3b8;
+}
+
+.reg-gate-actions {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.85rem;
+}
+
+.reg-gate-btn {
+    height: 44px;
+    padding: 0 1.35rem;
+    border-radius: 11px;
+    font-family: var(--rn-font-primary, 'Outfit', sans-serif);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.reg-gate-btn-primary {
+    background: linear-gradient(135deg, #00f2ff 0%, #06b6d4 100%);
+    border: 1px solid transparent;
+    color: #03141a;
+    box-shadow: 0 4px 16px rgba(0, 242, 255, 0.22);
+}
+
+.reg-gate-btn-primary:hover,
+.reg-gate-btn-primary:focus-visible {
+    background: linear-gradient(135deg, #33f6ff 0%, #22d3ee 100%);
+    box-shadow: 0 8px 22px rgba(0, 242, 255, 0.34);
+    transform: translateY(-1px);
+    color: #03141a;
+    outline: none;
+}
+
+.reg-gate-btn-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #e2e8f0;
+}
+
+.reg-gate-btn-secondary:hover,
+.reg-gate-btn-secondary:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(0, 242, 255, 0.45);
+    outline: none;
+}
+
+@media (max-width: 520px) {
+    .reg-verification-gate {
+        padding: 1.75rem 1.25rem;
+    }
+    .reg-gate-actions {
+        flex-direction: column;
+    }
+    .reg-gate-btn {
+        width: 100%;
+    }
+}

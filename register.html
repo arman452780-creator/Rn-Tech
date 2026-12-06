@@ -62,7 +62,25 @@
                         <h2 class="section-title">Register for Course</h2>
                     </div>
 
-                    <form id="courseRegisterForm" action="" method="post" enctype="multipart/form-data" class="contact-form">
+                    <div id="regVerificationGate" class="reg-verification-gate is-checking" role="status" aria-live="polite">
+                        <div class="reg-gate-icon" id="regGateIcon" aria-hidden="true">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h3 class="reg-gate-title" id="regGateTitle">Checking Registration Access</h3>
+                        <p class="reg-gate-message" id="regGateMessage">Please wait while we verify your registration authorization...</p>
+                        <div class="reg-gate-actions" id="regGateActions" hidden>
+                            <a href="courses.html" class="reg-gate-btn reg-gate-btn-primary" id="regGateCoursesLink">
+                                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                                <span>Go to Courses</span>
+                            </a>
+                            <button type="button" class="reg-gate-btn reg-gate-btn-secondary" id="retryRegVerificationBtn">
+                                <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                                <span>Retry Check</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="courseRegisterForm" action="" method="post" enctype="multipart/form-data" class="contact-form" hidden>
                         <div class="registration-grid">
                             <div class="col-full">
                                 <input type="hidden" name="edit" value="" readonly="">
@@ -178,25 +196,22 @@
                             <div class="col-full">
                                 <strong style="color:var(--color-accent); font-size: 1.2rem;">2. COURSE DETAILS</strong>
                                 <hr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin: 10px 0 20px 0;">
+                                <div id="courseSelectionNotice" class="course-selection-notice" role="status" aria-live="polite" style="display: none;"></div>
                             </div>
 
                             <div class="form-group">
                                 <label>Course Category <span class="err" style="color:red">*</span></label>
                                 <select required name="program" id="program" class="form-control">
                                     <option value="">-- COURSE CATEGORY --</option>
-                                    <option value="3" data-fee="1500">Basic Course</option>
-                                    <option value="4" data-fee="2500">Certificate Course</option>
-                                    <option value="5" data-fee="4500">Diploma Course</option>
-                                    <option value="6" data-fee="3500">Language Course</option>
-                                    <option value="7" data-fee="5500">Professional Course</option>
-                                    <option value="8" data-fee="2000">Typing Course</option>
-                                    <option value="9" data-fee="3000">Training Course</option>
                                 </select>
                             </div>
 
                             <div class="form-group">
                                 <label>Course <span class="err" style="color:red">*</span></label>
-                                <input type="text" id="registerCourse" name="courses" class="form-control" readonly>
+                                <input type="hidden" id="registerCourseId" name="course_id" value="">
+                                <select required id="registerCourse" name="courses" class="form-control">
+                                    <option value="">Loading courses...</option>
+                                </select>
                             </div>
 
                             <div class="form-group">

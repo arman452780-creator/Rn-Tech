@@ -1,11 +1,399 @@
 import { studentService } from './studentService.js';
 import { imageService } from './imageService.js';
 import { pdfService } from './pdfService.js';
+import { courseService } from './courseService.js';
+import {
+    registrationVerificationService,
+    extractAndScrubVerificationToken,
+} from './registrationVerificationService.js';
 
 let selectedPhotoFile = null;
 
+/**
+ * Pure helper to reconcile registration dropdown state on initial load,
+ * category change, course selection, or Realtime catalog refresh without
+ * clearing unrelated personal details.
+ */
+export function reconcileRegistrationCourseState({
+    activeCourses = [],
+    selectedCategory = '',
+    selectedCourseId = '',
+    selectedCourseName = '',
+    requestedCourseId = '',
+    requestedCourseName = '',
+    isInitialLoad = false
+} = {}) {
+    const normalizedCourses = courseService.normalizeAndFilterActiveCourses(activeCourses);
+    const categories = courseService.getActiveCategoryList(normalizedCourses);
+
+    if (normalizedCourses.length === 0) {
+        const hadSelection = Boolean(selectedCourseId || selectedCourseName || (isInitialLoad && (requestedCourseId || requestedCourseName)));
+        return {
+            categories: [],
+            filteredCourses: [],
+            selectedCategory: '',
+            selectedCourse: null,
+            courseWasRemoved: hadSelection,
+            requestedUnavailable: Boolean(isInitialLoad && (requestedCourseId || requestedCourseName))
+        };
+    }
+
+    let resolvedCourse = null;
+    let requestedUnavailable = false;
+    let courseWasRemoved = false;
+
+    if (isInitialLoad && (requestedCourseId || requestedCourseName)) {
+        const match = courseService.resolveRequestedCourse(
+            { courseId: requestedCourseId, courseName: requestedCourseName },
+            normalizedCourses
+        );
+        if (match.course) {
+            resolvedCourse = match.course;
+        } else {
+            requestedUnavailable = true;
+        }
+    } else if (selectedCourseId || selectedCourseName) {
+        const match = courseService.resolveRequestedCourse(
+            { courseId: selectedCourseId, courseName: selectedCourseName },
+            normalizedCourses
+        );
+        if (match.course) {
+            resolvedCourse = match.course;
+        } else {
+            courseWasRemoved = true;
+        }
+    }
+
+    let effectiveCategory = '';
+    if (resolvedCourse) {
+        effectiveCategory = resolvedCourse.public_category;
+    } else if (selectedCategory) {
+        const matchedCat = categories.find(
+            c => courseService.getCategoryDedupeKey(c) === courseService.getCategoryDedupeKey(selectedCategory)
+        );
+        effectiveCategory = matchedCat || '';
+    }
+
+    const filteredCourses = effectiveCategory
+        ? courseService.buildRegistrationCourseOptions({ courses: normalizedCourses, category: effectiveCategory })
+        : courseService.buildRegistrationCourseOptions({ courses: normalizedCourses });
+
+    return {
+        categories,
+        filteredCourses,
+        selectedCategory: effectiveCategory,
+        selectedCourse: resolvedCourse,
+        courseWasRemoved,
+        requestedUnavailable
+    };
+}
+
+if (typeof document !== 'undefined') {
 document.addEventListener('DOMContentLoaded', () => {
     const registerForm = document.getElementById('courseRegisterForm');
+    if (!registerForm) return;
+
+    const programSelect = document.getElementById('program');
+    const courseSelect = document.getElementById('registerCourse');
+    const courseIdInput = document.getElementById('registerCourseId');
+    const durationInput = document.getElementById('courseDuration');
+    const courseNoticeEl = document.getElementById('courseSelectionNotice');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedCourseName = urlParams.get('course') || '';
+    const requestedCourseId = urlParams.get('course_id') || urlParams.get('courseId') || urlParams.get('id') || '';
+
+    const regVerificationGate = document.getElementById('regVerificationGate');
+    const regGateIcon = document.getElementById('regGateIcon');
+    const regGateTitle = document.getElementById('regGateTitle');
+    const regGateMessage = document.getElementById('regGateMessage');
+    const regGateActions = document.getElementById('regGateActions');
+    const retryRegVerificationBtn = document.getElementById('retryRegVerificationBtn');
+
+    let currentVerificationToken = extractAndScrubVerificationToken();
+
+    function updateVerificationGateUI({ mode, title = '', message = '', canRetry = false }) {
+        if (!regVerificationGate) {
+            if (mode === 'allowed') {
+                registerForm.hidden = false;
+            }
+            return;
+        }
+
+        if (mode === 'allowed') {
+            regVerificationGate.hidden = true;
+            regVerificationGate.classList.remove('is-blocked', 'is-checking');
+            registerForm.hidden = false;
+            return;
+        }
+
+        registerForm.hidden = true;
+        regVerificationGate.hidden = false;
+
+        if (mode === 'checking') {
+            regVerificationGate.classList.remove('is-blocked');
+            regVerificationGate.classList.add('is-checking');
+            if (regGateIcon) regGateIcon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            if (regGateTitle) regGateTitle.textContent = title || 'Checking Registration Access';
+            if (regGateMessage) {
+                regGateMessage.textContent = message || 'Please wait while we verify your registration authorization...';
+            }
+            if (regGateActions) regGateActions.hidden = true;
+            return;
+        }
+
+        regVerificationGate.classList.remove('is-checking');
+        regVerificationGate.classList.add('is-blocked');
+        if (regGateIcon) regGateIcon.innerHTML = '<i class="fas fa-shield-alt"></i>';
+        if (regGateTitle) regGateTitle.textContent = title || 'Registration Verification Required';
+        if (regGateMessage) {
+            regGateMessage.textContent = message || 'Course registration requires a valid Registration Verification Code. Please select your course on the Courses page to verify.';
+        }
+        if (regGateActions) regGateActions.hidden = false;
+        if (retryRegVerificationBtn) retryRegVerificationBtn.hidden = !canRetry;
+    }
+
+    async function verifyPageRegistrationAccess() {
+        updateVerificationGateUI({ mode: 'checking' });
+
+        const checkResult = await registrationVerificationService.checkRegistrationToken({
+            token: currentVerificationToken,
+            courseId: requestedCourseId || currentSelectedCourseId || '',
+            courseName: requestedCourseName || currentSelectedCourseName || '',
+        });
+
+        if (checkResult?.valid) {
+            updateVerificationGateUI({ mode: 'allowed' });
+            return true;
+        }
+
+        if (!checkResult?.networkError) {
+            currentVerificationToken = '';
+        }
+
+        updateVerificationGateUI({
+            mode: 'blocked',
+            title: checkResult?.networkError ? 'Verification Unavailable' : 'Registration Verification Required',
+            message: checkResult?.reason || 'Please click Register on the Courses page and enter the Registration Verification Code.',
+            canRetry: Boolean(checkResult?.networkError),
+        });
+        return false;
+    }
+
+    if (retryRegVerificationBtn) {
+        retryRegVerificationBtn.addEventListener('click', () => {
+            void verifyPageRegistrationAccess();
+        });
+    }
+
+    let activeCoursesCache = [];
+    let currentSelectedCourseId = '';
+    let currentSelectedCourseName = '';
+    let currentSelectedCategory = '';
+    let initialCourseLoadDone = false;
+    let courseSyncSubscription = null;
+
+    function showCourseNotice(message, isError = false, allowRetry = false) {
+        if (!courseNoticeEl) return;
+        courseNoticeEl.className = `course-selection-notice${isError ? ' is-error' : ''}`;
+        courseNoticeEl.style.display = 'flex';
+        courseNoticeEl.innerHTML = '';
+
+        const msgSpan = document.createElement('span');
+        msgSpan.textContent = message;
+        courseNoticeEl.appendChild(msgSpan);
+
+        if (allowRetry) {
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'course-selection-retry-btn';
+            retryBtn.textContent = 'Retry';
+            retryBtn.addEventListener('click', () => loadRegistrationCourses({ isInitial: !initialCourseLoadDone }));
+            courseNoticeEl.appendChild(retryBtn);
+        }
+    }
+
+    function clearCourseNotice() {
+        if (!courseNoticeEl) return;
+        courseNoticeEl.style.display = 'none';
+        courseNoticeEl.innerHTML = '';
+    }
+
+    function renderCategoryDropdown(categories, selectedCategory) {
+        if (!programSelect) return;
+        programSelect.innerHTML = '';
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = categories.length > 0 ? '-- COURSE CATEGORY --' : '-- NO CATEGORIES AVAILABLE --';
+        programSelect.appendChild(defaultOpt);
+
+        categories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            programSelect.appendChild(opt);
+        });
+
+        programSelect.value = selectedCategory || '';
+    }
+
+    function renderCourseDropdown(courses, selectedCourse) {
+        if (!courseSelect) return;
+        courseSelect.innerHTML = '';
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = courses.length > 0 ? '-- SELECT COURSE --' : '-- NO ACTIVE COURSES --';
+        courseSelect.appendChild(defaultOpt);
+
+        courses.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.course_name;
+            opt.textContent = c.course_name;
+            if (c.id !== null && c.id !== undefined) {
+                opt.dataset.courseId = String(c.id);
+            }
+            opt.dataset.category = c.public_category || '';
+            opt.dataset.duration = c.duration || '';
+            courseSelect.appendChild(opt);
+        });
+
+        if (selectedCourse) {
+            courseSelect.value = selectedCourse.course_name;
+            if (courseIdInput) courseIdInput.value = selectedCourse.id ? String(selectedCourse.id) : '';
+            if (durationInput) durationInput.value = selectedCourse.duration || '';
+            currentSelectedCourseId = selectedCourse.id ? String(selectedCourse.id) : '';
+            currentSelectedCourseName = selectedCourse.course_name;
+        } else {
+            courseSelect.value = '';
+            if (courseIdInput) courseIdInput.value = '';
+            if (durationInput) durationInput.value = '';
+            currentSelectedCourseId = '';
+            currentSelectedCourseName = '';
+        }
+    }
+
+    function applyReconciledState(state) {
+        currentSelectedCategory = state.selectedCategory;
+        renderCategoryDropdown(state.categories, state.selectedCategory);
+        renderCourseDropdown(state.filteredCourses, state.selectedCourse);
+
+        if (state.categories.length === 0) {
+            showCourseNotice('No active courses are currently available for registration.', false, true);
+        } else if (state.requestedUnavailable) {
+            showCourseNotice('The requested course is currently unavailable or inactive. Please choose an active course below.', false, false);
+        } else if (state.courseWasRemoved) {
+            showCourseNotice('Your previously selected course is no longer available. Please select another active course.', false, false);
+        } else if (state.selectedCourse) {
+            clearCourseNotice();
+        }
+    }
+
+    async function loadRegistrationCourses({ isInitial = false } = {}) {
+        try {
+            const fetched = await courseService.fetchActivePublicCourses();
+            activeCoursesCache = fetched;
+
+            const state = reconcileRegistrationCourseState({
+                activeCourses: activeCoursesCache,
+                selectedCategory: currentSelectedCategory,
+                selectedCourseId: currentSelectedCourseId,
+                selectedCourseName: currentSelectedCourseName,
+                requestedCourseId,
+                requestedCourseName,
+                isInitialLoad: isInitial
+            });
+
+            initialCourseLoadDone = true;
+            applyReconciledState(state);
+        } catch (err) {
+            console.error('[RN-TECH Registration] Failed to load active courses:', err);
+            if (!initialCourseLoadDone) {
+                if (programSelect) {
+                    programSelect.innerHTML = '<option value="">-- COURSE CATEGORY --</option>';
+                }
+                if (courseSelect) {
+                    courseSelect.innerHTML = '<option value="">Unable to load courses</option>';
+                }
+                showCourseNotice('Unable to load available courses right now. Please try again.', true, true);
+            }
+        }
+    }
+
+    if (programSelect) {
+        programSelect.addEventListener('change', () => {
+            currentSelectedCategory = programSelect.value || '';
+            const currentMatch = currentSelectedCourseId || currentSelectedCourseName
+                ? courseService.resolveRequestedCourse(
+                    { courseId: currentSelectedCourseId, courseName: currentSelectedCourseName },
+                    activeCoursesCache
+                ).course
+                : null;
+
+            // Clear selected course if it belongs to a different category
+            const keepCourse = currentMatch && (!currentSelectedCategory ||
+                courseService.getCategoryDedupeKey(currentMatch.public_category) === courseService.getCategoryDedupeKey(currentSelectedCategory));
+
+            const state = reconcileRegistrationCourseState({
+                activeCourses: activeCoursesCache,
+                selectedCategory: currentSelectedCategory,
+                selectedCourseId: keepCourse ? currentSelectedCourseId : '',
+                selectedCourseName: keepCourse ? currentSelectedCourseName : '',
+                isInitialLoad: false
+            });
+
+            renderCourseDropdown(state.filteredCourses, state.selectedCourse);
+            clearCourseNotice();
+        });
+    }
+
+    if (courseSelect) {
+        courseSelect.addEventListener('change', () => {
+            const selectedOption = courseSelect.selectedOptions?.[0] || null;
+            const chosenId = selectedOption?.dataset?.courseId || '';
+            const chosenName = courseSelect.value || '';
+
+            if (!chosenName) {
+                currentSelectedCourseId = '';
+                currentSelectedCourseName = '';
+                if (courseIdInput) courseIdInput.value = '';
+                if (durationInput) durationInput.value = '';
+                return;
+            }
+
+            const matched = courseService.resolveRequestedCourse(
+                { courseId: chosenId, courseName: chosenName },
+                activeCoursesCache
+            ).course;
+
+            if (matched) {
+                currentSelectedCourseId = matched.id ? String(matched.id) : '';
+                currentSelectedCourseName = matched.course_name;
+                currentSelectedCategory = matched.public_category;
+                if (programSelect) programSelect.value = matched.public_category;
+                if (courseIdInput) courseIdInput.value = currentSelectedCourseId;
+                if (durationInput) durationInput.value = matched.duration || '';
+                clearCourseNotice();
+            }
+        });
+    }
+
+    void verifyPageRegistrationAccess();
+    loadRegistrationCourses({ isInitial: true });
+
+    courseSyncSubscription = courseService.subscribeToCourseUpdates(() => {
+        loadRegistrationCourses({ isInitial: false });
+    }, {
+        channelName: 'registration-courses-sync'
+    });
+
+    window.addEventListener('pagehide', () => {
+        if (courseSyncSubscription) {
+            courseSyncSubscription.unsubscribe();
+            courseSyncSubscription = null;
+        }
+    }, { once: true });
     
     // Photo Upload Logic
     const photoInput = document.getElementById('studentPhotoInput');
@@ -110,9 +498,61 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                submitBtn.textContent = 'Uploading Photo...';
                 const formData = new FormData(registerForm);
                 const data = Object.fromEntries(formData.entries());
+
+                if (!data.courses) {
+                    showErrorPopup('Please select an active course to complete registration.');
+                    submitBtn.textContent = originalBtnText;
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                // Live availability check directly against Supabase before uploading photo or inserting student
+                submitBtn.textContent = 'Verifying Course...';
+                const availability = await courseService.validateCourseAvailability({
+                    courseId: data.course_id || currentSelectedCourseId || null,
+                    courseName: data.courses
+                });
+
+                if (!availability.available || !availability.course) {
+                    await loadRegistrationCourses({ isInitial: false });
+                    showCourseNotice(availability.reason, true, false);
+                    showErrorPopup(availability.reason || 'Selected course is no longer available. Please choose another active course.');
+                    submitBtn.textContent = originalBtnText;
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                const verifiedCourse = availability.course;
+
+                // Re-verify independent registration token immediately before photo upload / student creation
+                submitBtn.textContent = 'Checking Authorization...';
+                const authCheck = await registrationVerificationService.checkRegistrationToken({
+                    token: currentVerificationToken,
+                    courseId: verifiedCourse.id || data.course_id || null,
+                    courseName: verifiedCourse.course_name || data.courses,
+                });
+
+                if (!authCheck?.valid) {
+                    if (!authCheck?.networkError) {
+                        currentVerificationToken = '';
+                    }
+                    updateVerificationGateUI({
+                        mode: 'blocked',
+                        title: authCheck?.networkError ? 'Verification Unavailable' : 'Registration Verification Required',
+                        message: authCheck?.reason || 'Registration verification is required or has expired. Please verify from the Courses page.',
+                        canRetry: Boolean(authCheck?.networkError),
+                    });
+                    showErrorPopup(
+                        authCheck?.reason || 'Registration verification is required or has expired. Please return to the Courses page and verify again.'
+                    );
+                    submitBtn.textContent = originalBtnText;
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                submitBtn.textContent = 'Uploading Photo...';
                 
                 // Generate IDs first to use in photo upload path
                 const admissionYear = data.asession || '';
@@ -126,7 +566,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 submitBtn.textContent = 'Submitting...';
                 
-                // Map the form data to match our students table schema
+                // Map the form data to match our students table schema while preserving course snapshot + ID
                 const studentData = {
                     registration_no: registrationNo,
                     student_id: studentId,
@@ -140,27 +580,55 @@ document.addEventListener('DOMContentLoaded', () => {
                     state: data.state || '',
                     district: data.district || '',
                     address: data.address || '',
-                    course_category: data.program ? document.querySelector('#program option:checked').text : '',
-                    course: data.courses || '',
-                    course_duration: data.duration || '',
+                    course_category: verifiedCourse.public_category || (data.program ? document.querySelector('#program option:checked')?.text : ''),
+                    course: verifiedCourse.course_name,
+                    course_id: verifiedCourse.id || null,
+                    course_duration: verifiedCourse.duration || data.duration || '',
                     net_fee: data.fee ? parseFloat(data.fee) : null,
                     date_of_admission: data.doj || null,
-                    profile_photo_url: profilePhotoUrl
+                    profile_photo_url: profilePhotoUrl,
+                    ...(currentVerificationToken ? { registration_verification_token: currentVerificationToken } : {}),
                 };
 
                 // Register student
                 const newStudent = await studentService.registerStudent(studentData);
+                currentVerificationToken = '';
                 
                 // Show success popup
                 showSuccessPopup(newStudent, studentData);
                 
-                // Clear the form
+                // Clear personal inputs while keeping active course dropdown options ready
                 registerForm.reset();
+                currentSelectedCourseId = '';
+                currentSelectedCourseName = '';
+                currentSelectedCategory = '';
+                if (courseIdInput) courseIdInput.value = '';
+                if (durationInput) durationInput.value = '';
+                const dojEl = document.getElementById('doj');
+                if (dojEl) dojEl.value = new Date().toISOString().split('T')[0];
+                const sessionEl = document.getElementById('asession');
+                if (sessionEl) sessionEl.value = new Date().getFullYear().toString();
+                await loadRegistrationCourses({ isInitial: false });
                 const removeBtn = document.getElementById('removePhotoBtn');
                 if (removeBtn) removeBtn.click();
+                void verifyPageRegistrationAccess();
                 
             } catch (error) {
                 console.error('Error submitting registration:', error);
+                const msg = String(error?.message || '').toLowerCase();
+                if (error?.code === '42501' || msg.includes('verification')) {
+                    currentVerificationToken = '';
+                    updateVerificationGateUI({
+                        mode: 'blocked',
+                        title: 'Registration Verification Required',
+                        message: error.message || 'Your verification token is invalid or expired. Please verify again on the Courses page.',
+                        canRetry: false,
+                    });
+                }
+                if (msg.includes('inactive') || msg.includes('unavailable') || msg.includes('not available')) {
+                    await loadRegistrationCourses({ isInitial: false });
+                    showCourseNotice(error.message, true, false);
+                }
                 showErrorPopup(error.message || 'An error occurred during registration. Please try again.');
             } finally {
                 // Restore button state
@@ -170,6 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+}
 
 function showErrorPopup(message) {
     let popup = document.getElementById('registrationErrorPopup');
@@ -286,7 +755,7 @@ function showSuccessPopup(newStudent, studentData) {
             if (generatedPdfBlobUrl) {
                 window.open(generatedPdfBlobUrl, '_blank');
             } else {
-                alert("PDF is still generating. Please wait a second.");
+                btnViewPdf.textContent = 'Generating PDF... please try again';
             }
         });
     }
@@ -297,7 +766,7 @@ function showSuccessPopup(newStudent, studentData) {
             if (generatedPdfDoc) {
                 generatedPdfDoc.save(`RNTECH_Registration_${registrationNo}.pdf`);
             } else {
-                alert("PDF is still generating. Please wait a second.");
+                btnDownloadPdf.textContent = 'Generating PDF... please try again';
             }
         });
     }
