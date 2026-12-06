@@ -8,7 +8,6 @@ import { courseStatusService, COURSE_STATUS } from './courseStatusService.js';
 
 const tableBody = document.getElementById('studentTableBody');
 const searchInput = document.getElementById('searchInput');
-const statusFilterSelect = document.getElementById('statusFilterSelect');
 const statusSummaryBar = document.getElementById('statusSummaryBar');
 
 // Modal References
@@ -64,6 +63,14 @@ async function init() {
     await loadInitialData();
     setupRealtime();
     checkHighlight();
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('pdfDesign') === '1') {
+        urlParams.delete('pdfDesign');
+        const cleanQuery = urlParams.toString();
+        const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', cleanUrl);
+        await pdfService.openGlobalDesignEditor();
+    }
     console.log('Admin Students Module Loaded');
 }
 
@@ -206,9 +213,6 @@ function renderStatusDistributionBar(counts) {
 
 function setStatusFilter(newFilter) {
     activeStatusFilter = newFilter || 'ALL';
-    if (statusFilterSelect && statusFilterSelect.value !== activeStatusFilter) {
-        statusFilterSelect.value = activeStatusFilter;
-    }
     if (statusSummaryBar) {
         statusSummaryBar.querySelectorAll('.status-summary-chip').forEach(chip => {
             chip.classList.toggle('active', chip.dataset.statusFilter === activeStatusFilter);
@@ -218,12 +222,6 @@ function setStatusFilter(newFilter) {
 }
 
 function setupSummaryAndFilterListeners() {
-    if (statusFilterSelect) {
-        statusFilterSelect.addEventListener('change', (e) => {
-            setStatusFilter(e.target.value);
-        });
-    }
-
     if (statusSummaryBar) {
         statusSummaryBar.addEventListener('click', (e) => {
             const chip = e.target.closest('.status-summary-chip');
@@ -233,6 +231,28 @@ function setupSummaryAndFilterListeners() {
                 setStatusFilter('ALL');
             } else {
                 setStatusFilter(filter);
+            }
+        });
+    }
+
+    const openPdfDesignBtn = document.getElementById('openPdfDesignBtn');
+    if (openPdfDesignBtn) {
+        openPdfDesignBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            if (openPdfDesignBtn.dataset.loading === '1') return;
+            const originalHtml = openPdfDesignBtn.innerHTML;
+            try {
+                openPdfDesignBtn.dataset.loading = '1';
+                openPdfDesignBtn.style.pointerEvents = 'none';
+                openPdfDesignBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Loading...</span>';
+                await pdfService.openGlobalDesignEditor();
+            } catch (err) {
+                console.error('Failed to open PDF design editor:', err);
+                showToast('Error opening PDF design editor', 'error');
+            } finally {
+                delete openPdfDesignBtn.dataset.loading;
+                openPdfDesignBtn.style.pointerEvents = '';
+                openPdfDesignBtn.innerHTML = originalHtml;
             }
         });
     }
@@ -881,6 +901,9 @@ window.viewStudent = (event, id) => {
             <button class="action-menu-item" id="btn-view-profile">
                 <i class="fas fa-user" style="width: 16px; text-align: center;"></i> View Student Profile
             </button>
+            <button class="action-menu-item" id="btn-preview-live-pdf">
+                <i class="fas fa-eye" style="width: 16px; text-align: center;"></i> Preview / Edit Student PDF
+            </button>
             <button class="action-menu-item" id="btn-download-pdf">
                 <i class="fas fa-file-pdf" style="width: 16px; text-align: center;"></i> Download Registration Form
             </button>
@@ -902,6 +925,20 @@ window.viewStudent = (event, id) => {
         popup.querySelector('#btn-view-profile').addEventListener('click', () => {
             openProfileModal(s, false);
             window.closeActionPopup();
+        });
+
+        popup.querySelector('#btn-preview-live-pdf').addEventListener('click', async () => {
+            try {
+                const btn = popup.querySelector('#btn-preview-live-pdf');
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="width: 16px; text-align: center;"></i> Loading Editor...';
+                btn.disabled = true;
+                await pdfService.previewRegistrationPDF(s, s.registration_no, s.student_id);
+            } catch (err) {
+                console.error('PDF Preview error:', err);
+                showToast('Error opening PDF editor', 'error');
+            } finally {
+                window.closeActionPopup();
+            }
         });
 
         popup.querySelector('#btn-download-pdf').addEventListener('click', async () => {

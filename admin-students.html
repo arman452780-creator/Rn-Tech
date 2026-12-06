@@ -51,6 +51,11 @@
                     <i class="fas fa-mobile-alt"></i> <span>App Updates</span>
                 </a>
             </div>
+            <div class="nav-item">
+                <a href="javascript:void(0)" id="openPdfDesignBtn" class="nav-link" title="Customize PDF layout &amp; design for all students and public portal">
+                    <i class="fas fa-palette"></i> <span>PDF Design</span>
+                </a>
+            </div>
         </nav>
         <div class="logout-btn" id="logoutBtn">
             <i class="fas fa-sign-out-alt"></i>
@@ -65,21 +70,10 @@
             </div>
             
             <div class="students-toolbar-controls">
-                <div class="form-input students-search-box">
-                    <i class="fas fa-search" style="color: var(--rn-text-muted);"></i>
-                    <input type="text" id="searchInput" placeholder="Search students..." style="background: none; border: none; color: #fff; width: 100%; outline: none; font-size: 0.9rem;">
+                <div class="students-search-box">
+                    <i class="fas fa-search" style="color: var(--rn-text-muted); font-size: 0.85rem; flex-shrink: 0;"></i>
+                    <input type="text" id="searchInput" placeholder="Search students...">
                 </div>
-
-                <select id="statusFilterSelect" class="form-input status-filter-select" aria-label="Filter students by status">
-                    <option value="ALL">All Status</option>
-                    <option value="ACTIVE">Active</option>
-                    <option value="ENDING_SOON">Ending Soon</option>
-                    <option value="COMPLETED">Completed</option>
-                    <option value="UPCOMING">Upcoming</option>
-                    <option value="ON_HOLD">On Hold</option>
-                    <option value="CANCELLED">Cancelled</option>
-                    <option value="DATA_INCOMPLETE">Data Incomplete</option>
-                </select>
                 
                 <div class="total-students-pill">
                     <span style="color: var(--rn-text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Total:</span>
