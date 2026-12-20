@@ -15,18 +15,18 @@ export async function initAppDownloadSection() {
         try {
             console.log("Fetching latest app release...");
             currentRelease = await appService.getLatestRelease();
-            
+
             if (currentRelease) {
                 // Apply dynamic variables
                 document.getElementById('app-version').textContent = currentRelease.version || 'v1.0.0';
                 document.getElementById('app-size').textContent = currentRelease.apk_size || 'N/A';
-                
+
                 const updatedDate = new Date(currentRelease.updated_at || currentRelease.created_at);
                 document.getElementById('app-last-updated').textContent = updatedDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-                
+
                 document.getElementById('app-android-req').textContent = currentRelease.android_version || '8.0+';
                 document.getElementById('app-downloads-count').textContent = (currentRelease.download_count || 0) + '+';
-                
+
                 // Update App Logo
                 const logoEl = document.getElementById('dynamic-app-logo');
                 if (logoEl) {
@@ -53,8 +53,37 @@ export async function initAppDownloadSection() {
                     const rnSection = document.getElementById('indexReleaseNotesSection');
                     const rnText = document.getElementById('indexReleaseNotesText');
                     if (rnSection && rnText) {
-                        rnText.innerHTML = markdownRenderer.render(currentRelease.release_notes);
+                        const createdRaw = currentRelease.created_at || currentRelease.published_at || currentRelease.updated_at;
+                        const createdMs = createdRaw ? new Date(createdRaw).getTime() : NaN;
+                        const isWithin30Days = Number.isFinite(createdMs) && ((Date.now() - createdMs) <= 30 * 24 * 60 * 60 * 1000);
+
+                        const lines = currentRelease.release_notes
+                            .split(/\r?\n/)
+                            .map((l) => l.trim())
+                            .filter(Boolean);
+
+                        const buildEntriesHtml = () => lines.map((line) => {
+                            const hasComingSoon = /\(?\s*coming\s+soon\s*\)?/i.test(line);
+                            let html = markdownRenderer.render(line).replace(/^<p>|<\/p>$/g, '');
+                            if (hasComingSoon) {
+                                html = html.replace(/\(?\s*coming\s+soon\s*\)?/ig, '<span class="rd-badge-coming">Coming Soon</span>');
+                            } else if (isWithin30Days) {
+                                html += ' <span class="rd-badge-new">New</span>';
+                            }
+                            return `<div class="rd-note-entry">${html}</div>`;
+                        }).join('');
+
+                        const entriesHtml = buildEntriesHtml();
+                        rnText.innerHTML = entriesHtml;
+                        rnText.classList.remove('is-scrolling');
                         rnSection.style.display = 'block';
+
+                        requestAnimationFrame(() => {
+                            if (rnText.scrollHeight > rnText.clientHeight + 2) {
+                                rnText.innerHTML = `<div class="rd-notes-marquee">${entriesHtml}</div>`;
+                                rnText.classList.add('is-scrolling');
+                            }
+                        });
                     }
                 }
             }
@@ -65,50 +94,46 @@ export async function initAppDownloadSection() {
 
     function buildCarousel(screenshots) {
         const track = document.getElementById('public-screenshots-track');
-        const dotsContainer = document.getElementById('public-carousel-dots');
-        if (!track || !dotsContainer) return;
+        if (!track) return;
 
         track.innerHTML = '';
-        dotsContainer.innerHTML = '';
 
         if (screenshots.length === 0) {
             track.innerHTML = `
-                <div style="display: flex; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-style: italic;">
-                    <p>No screenshots available</p>
+                <div style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.25); font-style: italic;">
+                    <p style="font-size: 0.78rem; margin: 0;">No screenshots available</p>
                 </div>
             `;
             return;
         }
 
-        // Cache remaining images to save bandwidth
         if (screenshots.length > 1) {
             appScreenshotService.cacheImages(screenshots.slice(1));
         }
 
         screenshots.forEach((url, index) => {
-            // Build Slide
             const slide = document.createElement('div');
-            slide.className = `screenshot-item ${index === 0 ? 'active' : ''}`;
-            
+            slide.className = 'admin-screenshot-item';
             const img = document.createElement('img');
+            img.src = url;
             img.alt = `Screenshot ${index + 1}`;
-            if (index === 0) {
-                img.src = url; // Preload cover
-            } else {
-                img.dataset.src = url; // Lazy load
-                img.className = 'lazy-screenshot';
-            }
             slide.appendChild(img);
             track.appendChild(slide);
-
-            // Build Dot
-            const dot = document.createElement('span');
-            dot.className = `s-dot ${index === 0 ? 'active' : ''}`;
-            dot.dataset.index = index;
-            dotsContainer.appendChild(dot);
         });
 
-        initCarouselLogic(screenshots.length);
+        if (screenshots.length <= 1) return;
+
+        let currentIndex = 0;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (reduced && reduced.matches) return;
+
+        setInterval(() => {
+            currentIndex = (currentIndex + 1) % screenshots.length;
+            track.scrollTo({
+                left: currentIndex * track.clientWidth,
+                behavior: 'smooth'
+            });
+        }, 3000);
     }
 
     function initCarouselLogic(totalSlides) {
@@ -125,7 +150,7 @@ export async function initAppDownloadSection() {
         function goToSlide(index) {
             items[currentIndex].classList.remove('active');
             dots[currentIndex].classList.remove('active');
-            
+
             currentIndex = index;
             if (currentIndex < 0) currentIndex = totalSlides - 1;
             if (currentIndex >= totalSlides) currentIndex = 0;
@@ -166,15 +191,15 @@ export async function initAppDownloadSection() {
         if (mockup) {
             mockup.addEventListener('mouseenter', stopAutoSlide);
             mockup.addEventListener('mouseleave', startAutoSlide);
-            
+
             // Swipe Support for mobile
             let touchStartX = 0;
-            mockup.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX, {passive: true});
+            mockup.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX, { passive: true });
             mockup.addEventListener('touchend', e => {
                 let touchEndX = e.changedTouches[0].screenX;
                 if (touchStartX - touchEndX > 50) { nextSlide(); startAutoSlide(); } // Swipe left
                 if (touchEndX - touchStartX > 50) { prevSlide(); startAutoSlide(); } // Swipe right
-            }, {passive: true});
+            }, { passive: true });
         }
 
         startAutoSlide();
@@ -185,7 +210,7 @@ export async function initAppDownloadSection() {
         if (!qrContainer || typeof QRCode === 'undefined') return;
 
         qrContainer.innerHTML = '';
-        
+
         qrCodeInstance = new QRCode(qrContainer, {
             text: link || window.location.href,
             width: 120,

@@ -3,7 +3,15 @@ import {
     signInWithGoogle,
     signOutAttendance,
     subscribeAttendanceAuth,
-    verifyCentralAdminAccess
+    verifyCentralAdminAccess,
+    listInstitutes,
+    createInstitute,
+    getInstituteJoinCode,
+    listTeachers,
+    assignTeacherToInstitute,
+    unassignTeacherFromInstitute,
+    linkTeacherByUid,
+    listStudentsByInstitute
 } from './attendanceFirebase.js';
 
 const configNoticeCard = document.getElementById('attendanceConfigCard');
@@ -18,6 +26,137 @@ const authStatusText = document.getElementById('attendanceAuthStatus');
 const deniedEmailEl = document.getElementById('deniedUserEmail');
 const deniedUidEl = document.getElementById('deniedUserUid');
 const adminEmailBadge = document.getElementById('authorizedAdminEmail');
+const addInstituteForm = document.getElementById('addInstituteForm');
+const instituteNameInput = document.getElementById('instituteNameInput');
+const instituteCodeInput = document.getElementById('instituteCodeInput');
+const instituteJoinCodeInput = document.getElementById('instituteJoinCodeInput');
+const addInstituteBtn = document.getElementById('addInstituteBtn');
+const instituteFormStatus = document.getElementById('instituteFormStatus');
+const institutesListEl = document.getElementById('institutesList');
+const teachersListEl = document.getElementById('teachersList');
+const addTeacherForm = document.getElementById('addTeacherForm');
+const teacherUidInput = document.getElementById('teacherUidInput');
+const teacherNameInput = document.getElementById('teacherNameInput');
+const teacherEmailInput = document.getElementById('teacherEmailInput');
+const addTeacherBtn = document.getElementById('addTeacherBtn');
+const teacherFormStatus = document.getElementById('teacherFormStatus');
+const studentInstituteTabsEl = document.getElementById('studentInstituteTabs');
+const studentSearchInput = document.getElementById('studentSearchInput');
+const studentsByInstituteListEl = document.getElementById('studentsByInstituteList');
+const studentsByInstituteCard = document.getElementById('studentsByInstituteCard');
+const teachersPaginationFooter = document.getElementById('teachersPaginationFooter');
+const studentsPaginationFooter = document.getElementById('studentsPaginationFooter');
+const removeTeacherModal = document.getElementById('removeTeacherModal');
+const removeTeacherModalText = document.getElementById('removeTeacherModalText');
+const closeRemoveTeacherModal = document.getElementById('closeRemoveTeacherModal');
+const cancelRemoveTeacherBtn = document.getElementById('cancelRemoveTeacherBtn');
+const confirmRemoveTeacherBtn = document.getElementById('confirmRemoveTeacherBtn');
+
+let activeStudentInstituteId = null;
+let studentRosterRequestSeq = 0;
+let studentSearchSeq = 0;
+const studentRosterCache = new Map();
+let cachedTeachers = [];
+let teachersPage = 1;
+let teachersPageSize = 10;
+let cachedStudents = [];
+let studentsPage = 1;
+let studentsPageSize = 10;
+let pendingRemoveTeacherId = null;
+
+let cachedInstitutes = [];
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+async function refreshInstitutesList() {
+    if (!institutesListEl) return;
+    institutesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading institutes...</div>';
+    try {
+        const items = await listInstitutes();
+        cachedInstitutes = items;
+        renderStudentInstituteTabs(items);
+        if (typeof renderInstitutesFooter === 'function') renderInstitutesFooter();
+        if (!items.length) {
+            institutesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No institutes added yet.</div>';
+            return;
+        }
+        institutesListEl.innerHTML = items.map((inst) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;">
+                <div>
+                    <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(inst.name)}</div>
+                    <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+                    <button type="button" class="btn btn-outline btn-sm" data-toggle-join-code="${escapeHtml(inst.id)}" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;">Show Join Code</button>
+                    <span data-join-code-value="${escapeHtml(inst.id)}" style="display: none; font-family: monospace; font-size: 0.82rem; color: #00f2ff; padding: 0.2rem 0.45rem; border-radius: 6px; background: rgba(0, 242, 255, 0.08);"></span>
+                    <button type="button" class="btn btn-outline btn-sm" data-copy-join-code="${escapeHtml(inst.id)}" style="display: none; padding: 0.3rem 0.6rem; font-size: 0.78rem;">Copy</button>
+                </div>
+            </div>
+        `).join('');
+        institutesListEl.querySelectorAll('[data-toggle-join-code]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const instId = btn.getAttribute('data-toggle-join-code');
+                const valEl = institutesListEl.querySelector(`[data-join-code-value="${instId}"]`);
+                const copyBtn = institutesListEl.querySelector(`[data-copy-join-code="${instId}"]`);
+                if (!valEl) return;
+                if (valEl.style.display !== 'none') {
+                    valEl.style.display = 'none';
+                    valEl.textContent = '';
+                    if (copyBtn) copyBtn.style.display = 'none';
+                    btn.textContent = 'Show Join Code';
+                    return;
+                }
+                btn.disabled = true;
+                btn.textContent = 'Loading...';
+                try {
+                    const res = await getInstituteJoinCode(instId);
+                    if (res && res.available && res.joinCode) {
+                        valEl.textContent = res.joinCode;
+                        valEl.style.display = 'inline-block';
+                        if (copyBtn) copyBtn.style.display = 'inline-block';
+                        btn.textContent = 'Hide Join Code';
+                    } else {
+                        valEl.textContent = 'Unavailable';
+                        valEl.style.display = 'inline-block';
+                        if (copyBtn) copyBtn.style.display = 'none';
+                        btn.textContent = 'Hide';
+                    }
+                } catch (e) {
+                    valEl.textContent = 'Unavailable';
+                    valEl.style.display = 'inline-block';
+                    if (copyBtn) copyBtn.style.display = 'none';
+                    btn.textContent = 'Hide';
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+        institutesListEl.querySelectorAll('[data-copy-join-code]').forEach((copyBtn) => {
+            copyBtn.addEventListener('click', async () => {
+                const instId = copyBtn.getAttribute('data-copy-join-code');
+                const valEl = institutesListEl.querySelector(`[data-join-code-value="${instId}"]`);
+                const code = valEl ? valEl.textContent.trim() : '';
+                if (!code || code === 'Unavailable') return;
+                try {
+                    await navigator.clipboard.writeText(code);
+                    copyBtn.textContent = 'Copied';
+                    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+                } catch (e) {}
+            });
+        });
+    } catch (err) {
+        console.error('Failed to load institutes:', err);
+        institutesListEl.innerHTML = `<div style="color: #f87171; font-size: 0.85rem;">Failed to load institutes: ${escapeHtml(err?.message || 'Permission denied')}</div>`;
+    }
+}
 
 function showOnly(section) {
     [configNoticeCard, signInCard, deniedCard, dashboardSection].forEach((el) => {
@@ -34,12 +173,281 @@ function setButtonBusy(btn, busy, busyLabel, idleHtml) {
         : idleHtml;
 }
 
+function renderPaginationFooter(container, total, page, pageSize, onPageChange, onSizeChange) {
+    if (!container) return;
+    if (!total) {
+        container.innerHTML = '';
+        return;
+    }
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize + 1;
+    const end = Math.min(total, safePage * pageSize);
+
+    const rangeText = total === 1 ? '1 of 1' : `${start}–${end} of ${total}`;
+
+    container.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;">
+            <span>Rows:</span>
+            <select data-page-size style="background: rgba(0,0,0,0.3); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 2px 6px; font-size: 0.78rem;">
+                <option value="10" ${pageSize === 10 ? 'selected' : ''}>10</option>
+                <option value="20" ${pageSize === 20 ? 'selected' : ''}>20</option>
+                <option value="50" ${pageSize === 50 ? 'selected' : ''}>50</option>
+            </select>
+            <span>${rangeText}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;">
+            <button type="button" data-prev-page class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 0.75rem;" ${safePage <= 1 ? 'disabled' : ''}>Previous</button>
+            <button type="button" data-next-page class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 0.75rem;" ${safePage >= totalPages ? 'disabled' : ''}>Next</button>
+        </div>
+    `;
+
+    enhanceSelectsIn(container);
+
+    container.querySelector('[data-page-size]')?.addEventListener('change', (e) => {
+        onSizeChange(Number(e.target.value) || 10);
+    });
+    container.querySelector('[data-prev-page]')?.addEventListener('click', () => {
+        if (safePage > 1) onPageChange(safePage - 1);
+    });
+    container.querySelector('[data-next-page]')?.addEventListener('click', () => {
+        if (safePage < totalPages) onPageChange(safePage + 1);
+    });
+}
+
+function closeStudentsRoster() {
+    activeStudentInstituteId = null;
+    studentRosterRequestSeq++;
+    cachedStudents = [];
+    studentsPage = 1;
+    renderStudentInstituteTabs(cachedInstitutes);
+    if (studentsByInstituteListEl) {
+        studentsByInstituteListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Select an institute above.</div>';
+    }
+    if (studentsPaginationFooter) studentsPaginationFooter.innerHTML = '';
+}
+
+function renderStudentsPage() {
+    if (!studentsByInstituteListEl) return;
+    if (!cachedStudents.length) {
+        studentsByInstituteListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No students found in this institute.</div>';
+        renderPaginationFooter(studentsPaginationFooter, 0, 1, studentsPageSize, () => {}, () => {});
+        return;
+    }
+    const totalPages = Math.max(1, Math.ceil(cachedStudents.length / studentsPageSize));
+    studentsPage = Math.min(Math.max(1, studentsPage), totalPages);
+    const startIdx = (studentsPage - 1) * studentsPageSize;
+    const slice = cachedStudents.slice(startIdx, startIdx + studentsPageSize);
+
+    studentsByInstituteListEl.innerHTML = slice.map((s) => {
+        const name = s.name || s.student_name || s.email || 'Unnamed Student';
+        const course = s.course || s.courseName || 'N/A';
+        const batch = s.batch || s.batchName || 'N/A';
+        return `
+            <div style="width: 100%; padding: 0.6rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                <div style="font-weight: 600; color: #f8fafc; margin-bottom: 2px;">${escapeHtml(name)}</div>
+                <div style="font-size: 0.78rem; color: var(--rn-text-muted);">
+                    Course: <strong style="color: #cbd5e1;">${escapeHtml(course)}</strong> &bull;
+                    Batch: <strong style="color: #cbd5e1;">${escapeHtml(batch)}</strong>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    renderPaginationFooter(
+        studentsPaginationFooter,
+        cachedStudents.length,
+        studentsPage,
+        studentsPageSize,
+        (p) => { studentsPage = p; renderStudentsPage(); },
+        (sz) => { studentsPageSize = sz; studentsPage = 1; renderStudentsPage(); }
+    );
+}
+
+async function loadStudentsForInstitute(instituteId) {
+    if (!studentsByInstituteListEl) return;
+    if (activeStudentInstituteId === instituteId) {
+        closeStudentsRoster();
+        return;
+    }
+    activeStudentInstituteId = instituteId;
+    const reqId = ++studentRosterRequestSeq;
+
+    renderStudentInstituteTabs(cachedInstitutes);
+    studentsByInstituteListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading students...</div>';
+    if (studentsPaginationFooter) studentsPaginationFooter.innerHTML = '';
+
+    try {
+        const students = await listStudentsByInstitute(instituteId);
+        studentRosterCache.set(instituteId, students);
+        if (reqId !== studentRosterRequestSeq || activeStudentInstituteId !== instituteId) return;
+
+        cachedStudents = students;
+        studentsPage = 1;
+        if (!studentSearchInput?.value.trim()) {
+            renderStudentsPage();
+        }
+    } catch (err) {
+        if (reqId !== studentRosterRequestSeq || activeStudentInstituteId !== instituteId) return;
+        console.error('Failed to load students:', err);
+        studentsByInstituteListEl.innerHTML = `<div style="color: #f87171; font-size: 0.85rem;">Failed to load students: ${escapeHtml(err?.message || 'Permission denied')}</div>`;
+    }
+}
+
+function renderStudentInstituteTabs(institutes) {
+    if (!studentInstituteTabsEl) return;
+    if (!institutes || !institutes.length) {
+        studentInstituteTabsEl.innerHTML = '<span style="color: var(--rn-text-muted); font-size: 0.82rem;">No institutes available.</span>';
+        return;
+    }
+    studentInstituteTabsEl.innerHTML = institutes.map((inst) => {
+        const isSelected = inst.id === activeStudentInstituteId;
+        return `
+            <button type="button" data-student-inst-id="${escapeHtml(inst.id)}" class="btn btn-sm" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 999px; cursor: pointer; ${isSelected ? 'background: #00f2ff; color: #061224; border: 1px solid #00f2ff; font-weight: 700;' : 'background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16);'}">
+                ${escapeHtml(inst.name)}
+            </button>
+        `;
+    }).join('');
+
+    studentInstituteTabsEl.querySelectorAll('[data-student-inst-id]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const instId = btn.getAttribute('data-student-inst-id');
+            if (instId) {
+                loadStudentsForInstitute(instId);
+            }
+        });
+    });
+}
+
+async function refreshTeachersList() {
+    if (!teachersListEl) return;
+    teachersListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading teachers...</div>';
+    try {
+        const items = await listTeachers();
+        if (!items.length) {
+            teachersListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No teachers found.</div>';
+            return;
+        }
+        const instMap = new Map(cachedInstitutes.map((inst) => [inst.id, inst]));
+        const activeInstitutes = cachedInstitutes.filter((inst) => inst.active !== false);
+
+        const totalPages = Math.max(1, Math.ceil(items.length / teachersPageSize));
+        teachersPage = Math.min(Math.max(1, teachersPage), totalPages);
+        const startIdx = (teachersPage - 1) * teachersPageSize;
+        const pageItems = items.slice(startIdx, startIdx + teachersPageSize);
+
+        teachersListEl.innerHTML = pageItems.map((t) => {
+            const assignedInst = t.instituteId ? instMap.get(t.instituteId) : null;
+            const instLabel = assignedInst
+                ? `${assignedInst.name} (${assignedInst.normalizedCode || assignedInst.code})`
+                : 'Unassigned';
+            const isAssigned = Boolean(assignedInst);
+            const optionsHtml = activeInstitutes.map((inst) => `
+                <option value="${escapeHtml(inst.id)}" ${t.instituteId === inst.id ? 'selected' : ''}>
+                    ${escapeHtml(inst.name)} (${escapeHtml(inst.normalizedCode || inst.code)})
+                </option>
+            `).join('');
+
+            return `
+                <div style="width: 100%; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem 0.9rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                        <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(t.name || 'Unnamed Teacher')}</div>
+                        ${isAssigned ? `
+                        <div class="att-remove-wrap">
+                            <button type="button" class="att-remove-reveal" data-remove-teacher="${escapeHtml(t.id)}" data-teacher-name="${escapeHtml(t.name || 'Unnamed Teacher')}" data-inst-label="${escapeHtml(instLabel)}">Remove</button>
+                            <button type="button" class="att-trash-btn" data-reveal-remove="${escapeHtml(t.id)}" aria-label="Remove ${escapeHtml(t.name || 'Teacher')} from ${escapeHtml(instLabel)}" title="Remove from institute">
+                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div>
+                        <span class="att-pill" style="margin-top: 0; ${isAssigned ? '' : 'background: rgba(148,163,184,0.12); color: #94a3b8; border-color: rgba(148,163,184,0.28);'}">${escapeHtml(instLabel)}</span>
+                    </div>
+                    ${isAssigned ? '' : `
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 2px;">
+                        <select class="form-control" data-teacher-select="${escapeHtml(t.id)}" style="padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: #0b1623; color: #f8fafc; font-size: 0.82rem;">
+                            <option value="">Select institute...</option>
+                            ${optionsHtml}
+                        </select>
+                        <button type="button" class="btn btn-primary btn-sm" data-assign-teacher="${escapeHtml(t.id)}" style="padding: 0.42rem 0.85rem; font-size: 0.82rem;">
+                            Assign
+                        </button>
+                    </div>
+                    `}
+                </div>
+            `;
+        }).join('');
+
+        renderPaginationFooter(
+            teachersPaginationFooter,
+            items.length,
+            teachersPage,
+            teachersPageSize,
+            (p) => { teachersPage = p; refreshTeachersList(); },
+            (sz) => { teachersPageSize = sz; teachersPage = 1; refreshTeachersList(); }
+        );
+
+        enhanceSelectsIn(teachersListEl);
+
+        teachersListEl.querySelectorAll('[data-assign-teacher]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const teacherId = btn.getAttribute('data-assign-teacher');
+                const selectEl = teachersListEl.querySelector(`[data-teacher-select="${teacherId}"]`);
+                const instituteId = selectEl ? selectEl.value : '';
+                if (!instituteId) return;
+                const idleText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                    await assignTeacherToInstitute({ teacherId, instituteId });
+                    await refreshTeachersList();
+                } catch (err) {
+                    console.error('Failed to assign teacher:', err);
+                    btn.disabled = false;
+                    btn.textContent = idleText;
+                }
+            });
+        });
+
+        teachersListEl.querySelectorAll('[data-reveal-remove]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const wrap = btn.closest('.att-remove-wrap');
+                const wasOpen = wrap?.classList.contains('is-revealed');
+                document.querySelectorAll('.att-remove-wrap.is-revealed').forEach((el) => el.classList.remove('is-revealed'));
+                if (wrap && !wasOpen) wrap.classList.add('is-revealed');
+            });
+        });
+
+        teachersListEl.querySelectorAll('[data-remove-teacher]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const teacherId = btn.getAttribute('data-remove-teacher');
+                const tName = btn.getAttribute('data-teacher-name') || 'this Teacher';
+                const instLbl = btn.getAttribute('data-inst-label') || 'their institute';
+                if (!removeTeacherModal || !removeTeacherModalText) return;
+                pendingRemoveTeacherId = teacherId;
+                removeTeacherModalText.textContent = `Remove ${tName} from ${instLbl}? This only removes the institute assignment; their Auth account, profile, and history remain intact.`;
+                removeTeacherModal.style.display = 'flex';
+                cancelRemoveTeacherBtn?.focus();
+            });
+        });
+    } catch (err) {
+        console.error('Failed to load teachers:', err);
+        teachersListEl.innerHTML = `<div style="color: #f87171; font-size: 0.85rem;">Failed to load teachers: ${escapeHtml(err?.message || 'Permission denied')}</div>`;
+    }
+}
+
 async function handleAuthUser(user) {
     if (!user) {
+        if (signOutBtn) signOutBtn.style.display = 'none';
         if (authStatusText) authStatusText.textContent = '';
         showOnly(signInCard);
         return;
     }
+
+    if (signOutBtn) signOutBtn.style.display = 'inline-flex';
 
     if (authStatusText) {
         authStatusText.textContent = 'Verifying Central Admin access...';
@@ -60,6 +468,8 @@ async function handleAuthUser(user) {
     }
     if (authStatusText) authStatusText.textContent = '';
     showOnly(dashboardSection);
+    await refreshInstitutesList();
+    await refreshTeachersList();
 }
 
 function init() {
@@ -99,6 +509,70 @@ function init() {
         });
     }
 
+    if (addTeacherForm) {
+        const idleTeacherHtml = addTeacherBtn ? addTeacherBtn.innerHTML : '';
+        addTeacherForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (teacherFormStatus) {
+                teacherFormStatus.textContent = '';
+                teacherFormStatus.style.color = '#94a3b8';
+            }
+            setButtonBusy(addTeacherBtn, true, 'Adding...', idleTeacherHtml);
+            try {
+                const linked = await linkTeacherByUid({
+                    uid: teacherUidInput?.value,
+                    name: teacherNameInput?.value,
+                    email: teacherEmailInput?.value
+                });
+                if (teacherFormStatus) {
+                    teacherFormStatus.style.color = '#34d399';
+                    teacherFormStatus.textContent = `Teacher "${linked.name}" (${linked.uid}) linked.`;
+                }
+                addTeacherForm.reset();
+                await refreshTeachersList();
+            } catch (err) {
+                if (teacherFormStatus) {
+                    teacherFormStatus.style.color = '#f87171';
+                    teacherFormStatus.textContent = err?.message || 'Failed to add teacher.';
+                }
+            } finally {
+                setButtonBusy(addTeacherBtn, false, 'Adding...', idleTeacherHtml);
+            }
+        });
+    }
+
+    if (addInstituteForm) {
+        const idleAddHtml = addInstituteBtn ? addInstituteBtn.innerHTML : '';
+        addInstituteForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (instituteFormStatus) {
+                instituteFormStatus.textContent = '';
+                instituteFormStatus.style.color = '#94a3b8';
+            }
+            setButtonBusy(addInstituteBtn, true, 'Adding...', idleAddHtml);
+            try {
+                const created = await createInstitute({
+                    name: instituteNameInput?.value,
+                    code: instituteCodeInput?.value,
+                    joinCode: instituteJoinCodeInput?.value
+                });
+                if (instituteFormStatus) {
+                    instituteFormStatus.style.color = '#34d399';
+                    instituteFormStatus.textContent = `Institute "${created.name}" (${created.normalizedCode}) added.`;
+                }
+                addInstituteForm.reset();
+                await refreshInstitutesList();
+            } catch (err) {
+                if (instituteFormStatus) {
+                    instituteFormStatus.style.color = '#f87171';
+                    instituteFormStatus.textContent = err?.message || 'Failed to add institute.';
+                }
+            } finally {
+                setButtonBusy(addInstituteBtn, false, 'Adding...', idleAddHtml);
+            }
+        });
+    }
+
     subscribeAttendanceAuth((user) => {
         handleAuthUser(user).catch((err) => {
             console.error('Auth state verification error:', err);
@@ -108,3 +582,347 @@ function init() {
 }
 
 init();
+
+// Outside-click closing for Students by Institute roster
+document.addEventListener('click', (e) => {
+    if (!activeStudentInstituteId || !studentsByInstituteCard) return;
+    if (!studentsByInstituteCard.contains(e.target) && document.contains(e.target)) {
+        closeStudentsRoster();
+    }
+});
+
+// Confirmation modal for Remove from institute
+if (removeTeacherModal) {
+    const closeModal = () => {
+        pendingRemoveTeacherId = null;
+        removeTeacherModal.style.display = 'none';
+    };
+    closeRemoveTeacherModal?.addEventListener('click', closeModal);
+    cancelRemoveTeacherBtn?.addEventListener('click', closeModal);
+    removeTeacherModal.addEventListener('click', (e) => {
+        if (e.target === removeTeacherModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && removeTeacherModal.style.display === 'flex') {
+            closeModal();
+        }
+    });
+    confirmRemoveTeacherBtn?.addEventListener('click', async () => {
+        if (!pendingRemoveTeacherId) return;
+        const teacherId = pendingRemoveTeacherId;
+        confirmRemoveTeacherBtn.disabled = true;
+        confirmRemoveTeacherBtn.textContent = 'Removing...';
+        try {
+            await unassignTeacherFromInstitute(teacherId);
+            closeModal();
+            await refreshTeachersList();
+        } catch (err) {
+            console.error('Failed to remove teacher:', err);
+            closeModal();
+        } finally {
+            confirmRemoveTeacherBtn.disabled = false;
+            confirmRemoveTeacherBtn.textContent = 'Confirm';
+        }
+    });
+}
+
+// Page-scoped accessible dark dropdown enhancer for <select> elements
+function enhanceSelectsIn(root) {
+    if (!root) return;
+    root.querySelectorAll('select').forEach((sel) => {
+        if (sel.dataset.enhanced === '1') return;
+        sel.dataset.enhanced = '1';
+        sel.style.display = 'none';
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'att-cselect';
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'att-cselect-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const menu = document.createElement('div');
+        menu.className = 'att-cselect-menu';
+        menu.setAttribute('role', 'listbox');
+
+        const syncLabel = () => {
+            const opt = sel.options[sel.selectedIndex] || sel.options[0];
+            trigger.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(opt ? opt.textContent.trim() : 'Select...')}</span><i class="fas fa-chevron-down" style="font-size:0.7rem;opacity:0.75;flex-shrink:0;"></i>`;
+            menu.querySelectorAll('.att-cselect-option').forEach((b, idx) => {
+                b.setAttribute('aria-selected', idx === sel.selectedIndex ? 'true' : 'false');
+            });
+        };
+
+        Array.from(sel.options).forEach((opt, idx) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'att-cselect-option';
+            item.setAttribute('role', 'option');
+            item.textContent = opt.textContent.trim();
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                sel.selectedIndex = idx;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+                syncLabel();
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            });
+            menu.appendChild(item);
+        });
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = wrapper.classList.contains('open');
+            document.querySelectorAll('.att-cselect.open').forEach((el) => {
+                el.classList.remove('open');
+                el.querySelector('.att-cselect-trigger')?.setAttribute('aria-expanded', 'false');
+            });
+            if (!isOpen) {
+                wrapper.classList.add('open');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+        });
+
+        wrapper.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                wrapper.classList.remove('open');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            }
+        });
+
+        syncLabel();
+        sel.parentNode.insertBefore(wrapper, sel.nextSibling);
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(menu);
+    });
+}
+
+document.addEventListener('click', () => {
+    document.querySelectorAll('.att-cselect.open').forEach((el) => {
+        el.classList.remove('open');
+        el.querySelector('.att-cselect-trigger')?.setAttribute('aria-expanded', 'false');
+    });
+});
+
+document.addEventListener('click', () => {
+    document.querySelectorAll('.att-remove-wrap.is-revealed').forEach((el) => el.classList.remove('is-revealed'));
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.att-remove-wrap.is-revealed').forEach((el) => el.classList.remove('is-revealed'));
+    }
+});
+
+// Compact "+ Add Institute" inline drawer toggle
+const toggleAddInstituteBtn = document.getElementById('toggleAddInstituteBtn');
+const addInstituteDrawer = document.getElementById('addInstituteDrawer');
+if (toggleAddInstituteBtn && addInstituteDrawer) {
+    toggleAddInstituteBtn.addEventListener('click', () => {
+        const isOpen = addInstituteDrawer.classList.toggle('is-open');
+        toggleAddInstituteBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    const instForm = document.getElementById('addInstituteForm');
+    instForm?.addEventListener('submit', () => {
+        // Collapse drawer on successful save (when status turns green)
+        setTimeout(() => {
+            const statusEl = document.getElementById('instituteFormStatus');
+            if (statusEl && statusEl.textContent.includes('added.')) {
+                addInstituteDrawer.classList.remove('is-open');
+                toggleAddInstituteBtn.setAttribute('aria-expanded', 'false');
+            }
+        }, 400);
+    });
+}
+
+// Cross-institute Student Search (uses session cache + institute-scoped read-only queries)
+if (studentSearchInput) {
+    studentSearchInput.addEventListener('input', async () => {
+        const queryText = studentSearchInput.value.trim().toLowerCase();
+        const mySeq = ++studentSearchSeq;
+
+        if (!queryText) {
+            if (activeStudentInstituteId) {
+                renderStudentsPage();
+            } else {
+                if (studentsByInstituteListEl) {
+                    studentsByInstituteListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Select an institute above.</div>';
+                }
+                if (studentsPaginationFooter) studentsPaginationFooter.innerHTML = '';
+            }
+            return;
+        }
+
+        if (studentsByInstituteListEl) {
+            studentsByInstituteListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Searching students...</div>';
+        }
+        if (studentsPaginationFooter) studentsPaginationFooter.innerHTML = '';
+
+        let hadError = false;
+        const groups = [];
+
+        await Promise.all(cachedInstitutes.map(async (inst) => {
+            let roster = studentRosterCache.get(inst.id);
+            if (!roster) {
+                try {
+                    roster = await listStudentsByInstitute(inst.id);
+                    studentRosterCache.set(inst.id, roster);
+                } catch (err) {
+                    hadError = true;
+                    return;
+                }
+            }
+            const matches = roster.filter((s) => {
+                const name = String(s.name || s.student_name || s.email || '').toLowerCase();
+                const course = String(s.course || s.courseName || '').toLowerCase();
+                const batch = String(s.batch || s.batchName || '').toLowerCase();
+                return name.includes(queryText) || course.includes(queryText) || batch.includes(queryText);
+            });
+            if (matches.length) {
+                groups.push({ inst, matches });
+            }
+        }));
+
+        if (mySeq !== studentSearchSeq) return;
+
+        if (!studentsByInstituteListEl) return;
+        let html = '';
+        if (hadError) {
+            html += '<div style="color: #fbbf24; font-size: 0.8rem; margin-bottom: 4px;">Some institute rosters could not be read (incomplete results).</div>';
+        }
+        if (!groups.length) {
+            html += hadError
+                ? ''
+                : '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No matching students found.</div>';
+            studentsByInstituteListEl.innerHTML = html;
+            return;
+        }
+
+        html += groups.map(({ inst, matches }) => `
+            <div style="margin-bottom: 0.45rem;">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #00f2ff; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 0.35rem;">${escapeHtml(inst.name)}</div>
+                <div style="display: grid; gap: 0.45rem;">
+                    ${matches.map((s) => {
+                        const name = s.name || s.student_name || s.email || 'Unnamed Student';
+                        const course = s.course || s.courseName || 'N/A';
+                        const batch = s.batch || s.batchName || 'N/A';
+                        return `
+                            <div style="width: 100%; padding: 0.6rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                                <div style="font-weight: 600; color: #f8fafc; margin-bottom: 2px;">${escapeHtml(name)}</div>
+                                <div style="font-size: 0.78rem; color: var(--rn-text-muted);">
+                                    Course: <strong style="color: #cbd5e1;">${escapeHtml(course)}</strong> &bull;
+                                    Batch: <strong style="color: #cbd5e1;">${escapeHtml(batch)}</strong>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `).join('');
+        studentsByInstituteListEl.innerHTML = html;
+    });
+}
+
+// Search Institutes (filters cachedInstitutes by name/code)
+const instituteSearchInput = document.getElementById('instituteSearchInput');
+if (instituteSearchInput) {
+    instituteSearchInput.addEventListener('input', () => {
+        const q = instituteSearchInput.value.trim().toLowerCase();
+        if (!institutesListEl) return;
+        const filtered = !q
+            ? cachedInstitutes
+            : cachedInstitutes.filter((inst) => {
+                const name = String(inst.name || '').toLowerCase();
+                const code = String(inst.normalizedCode || inst.code || '').toLowerCase();
+                return name.includes(q) || code.includes(q);
+            });
+        if (!filtered.length) {
+            institutesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No matching institutes found.</div>';
+            return;
+        }
+        institutesListEl.innerHTML = filtered.map((inst) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;">
+                <div>
+                    <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(inst.name)}</div>
+                    <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
+                </div>
+                <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+            </div>
+        `).join('');
+    });
+}
+
+// Search Teachers (filters full loaded list before pagination, resets to page 1)
+const teacherSearchInput = document.getElementById('teacherSearchInput');
+if (teacherSearchInput) {
+    teacherSearchInput.addEventListener('input', () => {
+        teachersPage = 1;
+        const q = teacherSearchInput.value.trim().toLowerCase();
+        if (!teachersListEl) return;
+        if (!q) {
+            refreshTeachersList();
+            return;
+        }
+        teachersListEl.querySelectorAll(':scope > div').forEach((card) => {
+            const text = (card.textContent || '').toLowerCase();
+            card.style.display = text.includes(q) ? 'flex' : 'none';
+        });
+    });
+}
+
+// Institutes Pagination Footer (10 / 20 / 50, default 10, visible even for 1 record)
+const institutesPaginationFooter = document.getElementById('institutesPaginationFooter');
+let institutesPage = 1;
+let institutesPageSize = 10;
+
+function renderInstitutesFooter() {
+    if (!institutesPaginationFooter || !institutesListEl) return;
+    const q = (document.getElementById('instituteSearchInput')?.value || '').trim().toLowerCase();
+    const filtered = !q
+        ? cachedInstitutes
+        : cachedInstitutes.filter((inst) => {
+            const name = String(inst.name || '').toLowerCase();
+            const code = String(inst.normalizedCode || inst.code || '').toLowerCase();
+            return name.includes(q) || code.includes(q);
+        });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / institutesPageSize));
+    institutesPage = Math.min(Math.max(1, institutesPage), totalPages);
+    const startIdx = (institutesPage - 1) * institutesPageSize;
+    const slice = filtered.slice(startIdx, startIdx + institutesPageSize);
+
+    if (!slice.length) {
+        institutesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No matching institutes found.</div>';
+    } else {
+        institutesListEl.innerHTML = slice.map((inst) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;">
+                <div>
+                    <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(inst.name)}</div>
+                    <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
+                </div>
+                <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+            </div>
+        `).join('');
+    }
+
+    renderPaginationFooter(
+        institutesPaginationFooter,
+        total,
+        institutesPage,
+        institutesPageSize,
+        (p) => { institutesPage = p; renderInstitutesFooter(); },
+        (sz) => { institutesPageSize = sz; institutesPage = 1; renderInstitutesFooter(); }
+    );
+}
+
+if (instituteSearchInput) {
+    instituteSearchInput.addEventListener('input', () => {
+        institutesPage = 1;
+        renderInstitutesFooter();
+    });
+}

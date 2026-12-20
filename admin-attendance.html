@@ -43,9 +43,15 @@
         }
         .att-placeholder-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
             gap: 1.25rem;
+            align-items: start;
             margin-top: 1.5rem;
+        }
+        @media (max-width: 900px) {
+            .att-placeholder-grid {
+                grid-template-columns: 1fr;
+            }
         }
         .att-placeholder-card {
             background: rgba(255, 255, 255, 0.03);
@@ -88,6 +94,178 @@
             font-size: 0.85rem;
             color: #00f2ff;
             word-break: break-all;
+        }
+        #teachersList select[data-teacher-select] {
+            width: 100%;
+            max-width: 100%;
+            background: rgba(0, 0, 0, 0.28) !important;
+            border: 1px solid rgba(0, 242, 255, 0.24) !important;
+            border-radius: 8px !important;
+            color: #f8fafc !important;
+            padding: 0.48rem 0.75rem !important;
+            font-size: 0.84rem !important;
+            color-scheme: dark;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        #teachersList select[data-teacher-select]:focus {
+            border-color: #00f2ff !important;
+            box-shadow: 0 0 0 2px rgba(0, 242, 255, 0.16);
+        }
+        #teachersList select[data-teacher-select] option {
+            background: #0d1324;
+            color: #f8fafc;
+        }
+        #teachersList select[data-teacher-select] option:checked,
+        #teachersList select[data-teacher-select] option:hover {
+            background: #0f2942 linear-gradient(0deg, #0f2942 0%, #0f2942 100%);
+            color: #00f2ff;
+        }
+        /* Page-scoped accessible dark dropdown */
+        .att-cselect {
+            position: relative;
+            display: inline-block;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .att-cselect-trigger {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.32);
+            border: 1px solid rgba(0, 242, 255, 0.24);
+            border-radius: 8px;
+            color: #f8fafc;
+            padding: 0.4rem 0.65rem;
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .att-cselect-trigger:focus-visible,
+        .att-cselect.open .att-cselect-trigger {
+            border-color: #00f2ff;
+            box-shadow: 0 0 0 2px rgba(0, 242, 255, 0.16);
+            outline: none;
+        }
+        .att-cselect-menu {
+            display: none;
+            position: absolute;
+            left: 0;
+            top: calc(100% + 4px);
+            min-width: 100%;
+            max-width: min(320px, 85vw);
+            max-height: 220px;
+            overflow-y: auto;
+            background: #0d1526;
+            border: 1px solid rgba(0, 242, 255, 0.28);
+            border-radius: 10px;
+            padding: 4px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+            z-index: 1500;
+        }
+        .att-cselect.open .att-cselect-menu {
+            display: block;
+        }
+        .att-cselect-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-radius: 7px;
+            color: #e2e8f0;
+            padding: 6px 10px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            white-space: normal;
+            word-break: break-word;
+        }
+        .att-cselect-option:hover,
+        .att-cselect-option:focus-visible {
+            background: rgba(0, 242, 255, 0.14);
+            color: #00f2ff;
+            outline: none;
+        }
+        .att-cselect-option[aria-selected="true"] {
+            background: rgba(0, 242, 255, 0.2);
+            color: #00f2ff;
+            font-weight: 600;
+        }
+        /* Two-step trash icon -> Remove reveal */
+        .att-remove-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .att-trash-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.08);
+            color: #fca5a5;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.78rem;
+            flex-shrink: 0;
+        }
+        .att-trash-btn:hover,
+        .att-trash-btn:focus-visible {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.6);
+            outline: none;
+        }
+        .att-remove-reveal {
+            opacity: 0;
+            max-width: 0;
+            padding: 0;
+            border: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            transform: translateX(6px);
+            pointer-events: none;
+            border-radius: 8px;
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.18s ease, transform 0.18s ease, max-width 0.18s ease, padding 0.18s ease;
+        }
+        .att-remove-wrap.is-revealed .att-remove-reveal {
+            opacity: 1;
+            max-width: 90px;
+            padding: 0.34rem 0.7rem;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .att-remove-reveal {
+                transition: none;
+                transform: none;
+            }
+            .att-institute-drawer {
+                transition: none;
+            }
+        }
+        .att-institute-drawer {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.25s ease, opacity 0.2s ease;
+        }
+        .att-institute-drawer.is-open {
+            max-height: 420px;
+            opacity: 1;
         }
     </style>
 </head>
@@ -149,11 +327,16 @@
     </aside>
 
     <main class="main-content">
-        <header class="page-header">
+        <header class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem;">
             <div>
-                <h1 class="page-title">Attendance <span style="color: #00f2ff;">Admin</span></h1>
-                <p class="page-subtitle">Separate Firebase Central Admin portal for the RN-TECH Attendance App.</p>
+                <h1 class="page-title" style="margin-bottom: 0.25rem;">Attendance <span style="color: #00f2ff;">Admin</span></h1>
+                <div style="font-size: 0.86rem; color: var(--rn-text-muted);">
+                    Authorized Admin: <strong id="authorizedAdminEmail" style="color: #00f2ff;"></strong>
+                </div>
             </div>
+            <button type="button" id="attendanceSignOutBtn" class="btn btn-outline btn-sm" aria-label="Sign Out (Firebase)" title="Sign Out (Firebase)" style="width: 36px; height: 36px; padding: 0; display: none; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+            </button>
         </header>
 
         <!-- 1. Firebase Config Missing Notice -->
@@ -168,15 +351,9 @@
         </section>
 
         <!-- 2. Google Sign-In Gate -->
-        <section id="attendanceSignInCard" class="att-card" style="display: none;">
-            <h2 style="margin-top: 0; font-size: 1.2rem; color: #f8fafc;">Central Admin Sign-In</h2>
-            <p style="color: var(--rn-text-muted); line-height: 1.6; margin-bottom: 1.35rem;">
-                Sign in with your authorized Google account linked to the attendance app's Firebase project.
-                Website Supabase login alone does not grant access here.
-            </p>
-            <button type="button" id="googleSignInBtn" class="att-google-btn">
-                <i class="fab fa-google" style="color: #ea4335;"></i>
-                <span>Sign in with Google</span>
+        <section id="attendanceSignInCard" class="att-card" style="display: none; margin: 3rem auto; width: 100%; max-width: 440px; text-align: center; padding: 3.25rem 1.75rem;">
+            <button type="button" id="googleSignInBtn" class="btn btn-primary" style="margin: 0 auto;">
+                <span>Login as Admin</span>
             </button>
             <p id="attendanceAuthStatus" style="margin-top: 0.9rem; font-size: 0.85rem; color: #f87171;"></p>
         </section>
@@ -195,36 +372,121 @@
             </button>
         </section>
 
-        <!-- 4. Authorized Central Admin View (Phase 1 Placeholders Only) -->
+        <!-- 4. Authorized Central Admin View -->
         <section id="attendanceDashboardSection" style="display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem;">
-                <div style="font-size: 0.9rem; color: var(--rn-text-muted);">
-                    Authorized Central Admin: <strong id="authorizedAdminEmail" style="color: #00f2ff;"></strong>
-                </div>
-                <button type="button" id="attendanceSignOutBtn" class="btn btn-outline">
-                    <i class="fas fa-sign-out-alt"></i> Sign Out (Firebase)
-                </button>
-            </div>
 
             <div class="att-placeholder-grid">
-                <div class="att-placeholder-card">
-                    <h3><i class="fas fa-university" style="color: #00f2ff;"></i> Institutes</h3>
-                    <p>Manage registered institutes, branches, and institute-level attendance settings.</p>
-                    <span class="att-pill">Placeholder — Phase 2</span>
+                <div class="att-placeholder-card" style="border-style: solid; border-color: rgba(0, 242, 255, 0.22); grid-column: 1 / -1; padding: 1.1rem 1.25rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.55rem;">
+                        <div>
+                            <h3 style="margin: 0;"><i class="fas fa-university" style="color: #00f2ff;"></i> Institutes</h3>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+                            <input type="search" id="instituteSearchInput" class="form-control" placeholder="Search institutes..." style="width: 190px; max-width: 100%; padding: 0.4rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc; font-size: 0.82rem; flex-shrink: 0;">
+                            <button type="button" id="toggleAddInstituteBtn" class="btn btn-primary btn-sm" aria-expanded="false" style="padding: 0.42rem 0.9rem; font-size: 0.84rem; flex-shrink: 0;">
+                                <i class="fas fa-plus"></i> Add Institute
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="addInstituteDrawer" class="att-institute-drawer">
+                        <form id="addInstituteForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; align-items: end; margin-bottom: 1rem;">
+                        <div>
+                            <label for="instituteNameInput" style="display: block; font-size: 0.78rem; color: var(--rn-text-muted); margin-bottom: 4px;">Institute Name</label>
+                            <input type="text" id="instituteNameInput" class="form-control" placeholder="e.g. RN-TECH Main Branch" minlength="2" maxlength="120" required style="width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc;">
+                        </div>
+                        <div>
+                            <label for="instituteCodeInput" style="display: block; font-size: 0.78rem; color: var(--rn-text-muted); margin-bottom: 4px;">Institute Code (2–20 chars)</label>
+                            <input type="text" id="instituteCodeInput" class="form-control" placeholder="e.g. RN01 or MAIN-01" minlength="2" maxlength="20" required style="width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc; text-transform: uppercase;">
+                        </div>
+                        <div>
+                            <label for="instituteJoinCodeInput" style="display: block; font-size: 0.78rem; color: var(--rn-text-muted); margin-bottom: 4px;">Private Join Code (2–20 chars)</label>
+                            <input type="text" id="instituteJoinCodeInput" class="form-control" placeholder="e.g. JOIN-C-99" minlength="2" maxlength="20" required style="width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc; text-transform: uppercase;">
+                        </div>
+                        <div>
+                            <button type="submit" id="addInstituteBtn" class="btn btn-primary" style="width: 100%; padding: 0.58rem 1rem;">
+                                <i class="fas fa-plus"></i> Add Institute
+                            </button>
+                        </div>
+                        </form>
+                    </div>
+
+                    <div id="instituteFormStatus" style="font-size: 0.85rem; margin-bottom: 0.85rem; min-height: 1.2em;"></div>
+
+                    <div id="institutesList" style="display: grid; gap: 0.6rem; max-height: 280px; overflow-y: auto; padding-right: 4px;">
+                        <div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading institutes...</div>
+                    </div>
+                    <div id="institutesPaginationFooter" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--rn-text-muted);"></div>
                 </div>
-                <div class="att-placeholder-card">
-                    <h3><i class="fas fa-chalkboard-teacher" style="color: #00f2ff;"></i> Teachers</h3>
-                    <p>Review teacher accounts, batch assignments, and attendance permissions.</p>
-                    <span class="att-pill">Placeholder — Phase 2</span>
+                <div class="att-placeholder-card" style="border-style: solid; border-color: rgba(0, 242, 255, 0.22); padding: 1.1rem 1.25rem;">
+                    <h3 style="margin: 0 0 0.55rem;"><i class="fas fa-chalkboard-teacher" style="color: #00f2ff;"></i> Teachers</h3>
+
+                    <details style="margin-bottom: 0.65rem;">
+                        <summary style="list-style: none; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                            <span class="btn btn-primary btn-sm" style="cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 0.42rem 0.9rem; font-size: 0.84rem; min-height: 36px; flex-shrink: 0;">
+                                <i class="fas fa-user-plus"></i> Add Teacher
+                            </span>
+                            <input type="search" id="teacherSearchInput" class="form-control" placeholder="Search teachers..." onclick="event.stopPropagation()" style="width: 190px; max-width: 100%; padding: 0.4rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc; font-size: 0.82rem; flex-shrink: 0;">
+                        </summary>
+                        <form id="addTeacherForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.65rem; align-items: end; margin-bottom: 0.5rem;">
+                            <div>
+                                <label for="teacherUidInput" style="display: block; font-size: 0.78rem; color: var(--rn-text-muted); margin-bottom: 4px;">Firebase UID</label>
+                                <input type="text" id="teacherUidInput" class="form-control" placeholder="Paste Auth UID" minlength="6" maxlength="128" required style="width: 100%; padding: 0.5rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc;">
+                            </div>
+                            <div>
+                                <label for="teacherNameInput" style="display: block; font-size: 0.78rem; color: var(--rn-text-muted); margin-bottom: 4px;">Teacher Name</label>
+                                <input type="text" id="teacherNameInput" class="form-control" placeholder="Full name" minlength="2" maxlength="120" required style="width: 100%; padding: 0.5rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc;">
+                            </div>
+                            <div>
+                                <label for="teacherEmailInput" style="display: block; font-size: 0.78rem; color: var(--rn-text-muted); margin-bottom: 4px;">Email</label>
+                                <input type="email" id="teacherEmailInput" class="form-control" placeholder="teacher@example.com" required style="width: 100%; padding: 0.5rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc;">
+                            </div>
+                            <div>
+                                <button type="submit" id="addTeacherBtn" class="btn btn-primary" style="width: 100%; padding: 0.52rem 0.9rem;">
+                                    <i class="fas fa-check"></i> Save Teacher
+                                </button>
+                            </div>
+                        </form>
+                    </details>
+
+                    <div id="teacherFormStatus" style="font-size: 0.85rem; margin-bottom: 0.35rem;"></div>
+
+                    <div id="teachersList" style="display: grid; gap: 0.5rem; max-height: 560px; overflow-y: auto; padding-right: 4px;">
+                        <div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading teachers...</div>
+                    </div>
+                    <div id="teachersPaginationFooter" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--rn-text-muted);"></div>
                 </div>
-                <div class="att-placeholder-card">
-                    <h3><i class="fas fa-user-check" style="color: #00f2ff;"></i> Student Approvals</h3>
-                    <p>Approve or reject pending student attendance app registrations.</p>
-                    <span class="att-pill">Placeholder — Phase 2</span>
+                <div id="studentsByInstituteCard" class="att-placeholder-card" style="border-style: solid; border-color: rgba(0, 242, 255, 0.22); padding: 1.1rem 1.25rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.55rem;">
+                        <div>
+                            <h3 style="margin: 0;"><i class="fas fa-user-graduate" style="color: #00f2ff;"></i> Students by Institute</h3>
+                        </div>
+                        <input type="search" id="studentSearchInput" class="form-control" placeholder="Search students..." style="width: 190px; max-width: 100%; padding: 0.4rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc; font-size: 0.82rem; flex-shrink: 0;">
+                    </div>
+                    <div id="studentInstituteTabs" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.65rem; min-height: 36px; max-height: 88px; overflow-y: auto; padding-right: 4px;">
+                        <span style="color: var(--rn-text-muted); font-size: 0.82rem;">Loading institutes...</span>
+                    </div>
+                    <div id="studentsByInstituteList" style="display: grid; gap: 0.5rem; max-height: 560px; overflow-y: auto; padding-right: 4px;">
+                        <div style="color: var(--rn-text-muted); font-size: 0.85rem;">Select an institute above.</div>
+                    </div>
+                    <div id="studentsPaginationFooter" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--rn-text-muted);"></div>
                 </div>
             </div>
         </section>
     </main>
+
+    <!-- Confirm Remove Teacher from Institute Modal -->
+    <div id="removeTeacherModal" style="display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(6, 10, 22, 0.78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px;">
+        <div style="width: 100%; max-width: 400px; background: #0d1324; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 1.35rem; color: #f8fafc; position: relative;">
+            <button type="button" id="closeRemoveTeacherModal" aria-label="Close" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: #94a3b8; font-size: 1.25rem; cursor: pointer;">&times;</button>
+            <h3 style="margin: 0 0 0.5rem; font-size: 1.05rem; color: #f87171;">Remove Teacher from Institute</h3>
+            <p id="removeTeacherModalText" style="margin: 0 0 1.15rem; font-size: 0.88rem; color: #cbd5e1; line-height: 1.5;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+                <button type="button" id="cancelRemoveTeacherBtn" class="btn btn-outline btn-sm">Cancel</button>
+                <button type="button" id="confirmRemoveTeacherBtn" class="btn btn-sm" style="background: #ef4444; color: #fff; border: 1px solid #ef4444;">Confirm</button>
+            </div>
+        </div>
+    </div>
 
     <script type="module" src="./js/auth-service.js"></script>
     <script type="module" src="./js/adminAttendance.js"></script>

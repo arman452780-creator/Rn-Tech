@@ -4,97 +4,144 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>About | RN-TECH</title>
+    <title>About Us | RN-TECH</title>
     <link rel="icon" href="Favicon.jpg" type="image/jpeg">
     <link rel="apple-touch-icon" href="Favicon.jpg">
-    <meta name="description" content="">
-
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
-        rel="stylesheet">
-
-    <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- Global Theme System -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="global.css">
-    
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="about.css">
+    <link rel="stylesheet" href="redesign.css">
+    <script>try{if(localStorage.getItem('rntech_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
-<body class="dark-theme">
-
-    <!-- Navigation -->
-    <header class="navbar" id="navbar">
-        <div class="top-notice-bar">
-            <span>An ISO 9001 : 2015 Certified India’s No.1 Computer Educational Organization</span>
+<body class="rd-body">
+    <div class="rd-iso-bar">
+        <div class="rd-iso-track">
+            <span>AN ISO 9001 : 2015 CERTIFIED INDIA'S NO.1 COMPUTER EDUCATIONAL ORGANIZATION</span>
         </div>
-        <div class="nav-container">
-            <a href="index.html" class="logo">
-                <div class="logo-inner">
-                    <div class="logo-front">RN-TECH<span class="accent">.</span></div>
-                    <div class="logo-back">Raiyam, Madhubani</div>
-                </div>
+    </div>
+    <div class="rd-utility-bar">
+        <div class="rd-utility-inner">
+            <span class="rd-utility-item"><i class="fas fa-map-marker-alt"></i> Raiyam, Madhubani, Bihar</span>
+            <a href="tel:+918102166667" class="rd-utility-item"><i class="fas fa-mobile-alt"></i> +91 81021 66667</a>
+        </div>
+    </div>
+
+    <header class="rd-header" id="navbar">
+        <div class="rd-header-inner">
+            <a href="index.html" class="rd-brand">
+                <span class="rd-brand-badge">RN</span>
+                <span class="rd-brand-text">
+                    <span class="rd-brand-name">RN-TECH</span>
+                    <span class="rd-brand-sub">COMPUTER ACADEMY</span>
+                </span>
             </a>
 
-            <button class="mobile-toggle" aria-label="Toggle navigation" aria-expanded="false">
-                <span class="hamburger"></span>
-            </button>
+            <ul class="rd-nav nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="about.html" class="active">About</a></li>
+                <li><a href="courses.html">Courses</a></li>
+                <li><a href="faculties.html">Faculties</a></li>
+                <li><a href="https://attendance-app-22f96.web.app/index.html" target="_blank" rel="noopener noreferrer">Attendance</a></li>
+            </ul>
 
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Home</a>
-                <a href="about.html" class="nav-link">About</a>
-                <a href="courses.html" class="nav-link">Courses</a>
-                <a href="faculties.html" class="nav-link">Faculties</a>
-                <a href="https://attendance-app-22f96.web.app/index.html" class="nav-link" target="_blank" rel="noopener noreferrer">Attendance</a>
-            </nav>
+            <div class="rd-header-actions">
+                <button type="button" id="rdThemeToggle" class="rd-theme-toggle" aria-label="Toggle dark mode" title="Toggle Light / Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <a href="admin-login.html" id="nav-login-link" class="rd-login-link">Login</a>
+                <button type="button" class="rd-menu-toggle menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
         </div>
     </header>
 
     <main>
-        <!-- About Section -->
-        <section class="about section" id="about">
-            <div class="container about-container">
-                <div class="about-image-wrapper reveal-slide-right">
-                    <img src="Director.jpeg" alt="Coach Image" class="about-image">
+        <!-- Founder Spotlight -->
+        <section class="rd-hero-dark" id="about" style="padding: 40px 0 64px;">
+            <div class="rd-container">
+                <div class="rd-breadcrumb">
+                    <a href="index.html">Home</a> <span class="rd-breadcrumb-sep" aria-hidden="true">/</span> <span class="rd-breadcrumb-current">About</span>
                 </div>
-                <div class="about-content reveal-slide-left">
-                    <div class="section-header">
-                        <span class="subtitle">Meet Our Founder</span>
-                        <h2 class="section-title">Guiding you to your next breakthrough.</h2>
-                    </div>
-                    <p>My teaching approach focuses on simple explanations and practical learning. I help students not
-                        only understand computer concepts but also practice them in real situations.</p>
-                    <p>The goal is to build strong skills, confidence, and a clear understanding of how technology works
-                        in everyday life.</p>
-                    <div class="stats">
-                        <div class="stat-item">
-                            <span class="stat-num">2000+</span>
-                            <span class="stat-label">Students Trained</span>
+
+                <div class="rd-hero-grid" style="grid-template-columns: 0.85fr 1.15fr; align-items: center;">
+                    <div class="rd-hero-media" style="aspect-ratio: 4 / 4.4;">
+                        <img src="Director.jpeg" alt="Reyaz Jalal — Founder, RN-TECH Computer Academy" style="object-fit: cover; object-position: top;">
+                        <div class="rd-floating-badge">
+                            <div>
+                                <div style="font-weight: 700; font-size: 0.95rem;">Reyaz Jalal</div>
+                                <div style="font-size: 0.78rem; color: #475569;">Founder, RN-TECH Computer Academy</div>
+                            </div>
                         </div>
-                        <div class="stat-item">
-                            <span class="stat-num">10+</span>
-                            <span class="stat-label">Years Experience</span>
+                    </div>
+
+                    <div>
+                        <span class="rd-eyebrow-pill">MEET OUR FOUNDER</span>
+                        <h1 class="rd-hero-title">Build skills.<span class="accent">Build confidence.</span></h1>
+                        <p class="rd-hero-desc" style="margin-bottom: 14px;">
+                            At RN-TECH, Reyaz Jalal keeps computer training simple and practical. Students learn a concept, then put it to use with hands-on work in the lab.
+                        </p>
+                        <p class="rd-hero-desc" style="margin-bottom: 0;">
+                            The goal is to help students feel confident using technology for study, work and everyday life.
+                        </p>
+
+                        <div class="rd-stats-row">
+                            <div>
+                                <div class="rd-stat-num">2,000+</div>
+                                <div class="rd-stat-label">Students trained</div>
+                            </div>
+                            <div>
+                                <div class="rd-stat-num">10+</div>
+                                <div class="rd-stat-label">Years of experience</div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
+
+        <!-- Our Approach CTA -->
+        <section class="rd-section">
+            <div class="rd-container" style="display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap;">
+                <div>
+                    <div class="rd-eyebrow-text">OUR APPROACH</div>
+                    <h2 class="rd-section-title">Learn it. Then use it.</h2>
+                    <p class="rd-section-sub">Whether you're starting with the basics or learning a new tool, there's a course for your next step.</p>
+                </div>
+                <a href="courses.html" class="rd-btn rd-btn-navy">Explore courses</a>
+            </div>
+        </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-bottom container">
-            <p>&copy; 2026 Devlop by Armaan. All rights reserved.</p>
+    <footer class="rd-footer">
+        <div class="rd-container">
+            <div class="rd-footer-top">
+                <a href="index.html" class="rd-brand" style="color: #ffffff;">
+                    <span class="rd-brand-badge" style="background: #102a43;">RN</span>
+                    <span class="rd-brand-text">
+                        <span class="rd-brand-name" style="color: #ffffff;">RN-TECH</span>
+                        <span class="rd-brand-sub" style="color: #94a3b8;">COMPUTER ACADEMY</span>
+                    </span>
+                </a>
+                <div class="rd-footer-links">
+                    <a href="courses.html">Courses</a>
+                    <a href="index.html#app-download">Android app</a>
+                    <a href="index.html#contact">Contact</a>
+                    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                </div>
+            </div>
+            <div class="rd-footer-bottom">
+                <span>&copy; 2026 Devlop by Armaan. All rights reserved.</span>
+                <span>Raiyam, Madhubani, Bihar</span>
+            </div>
         </div>
     </footer>
 
-    <!-- Custom JS -->
     <script src="script.js"></script>
     <script type="module" src="js/main.js"></script>
 </body>

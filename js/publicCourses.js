@@ -717,7 +717,7 @@ export function initPublicCoursesPage(containerEl = null) {
 
         if (regCodeModalCard) regCodeModalCard.classList.add('is-success');
         if (regCodeShieldIcon) regCodeShieldIcon.classList.add('is-success');
-        setRegCodeFeedback('success', 'Verification successful. Opening registration form...');
+        setRegCodeFeedback('success', 'Verification successful');
 
         const verifiedUrl = buildVerifiedRegisterUrl({
             courseName: result.courseName || activeCourse.courseName,

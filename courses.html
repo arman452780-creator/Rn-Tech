@@ -7,124 +7,119 @@
     <title>Courses | RN-TECH</title>
     <link rel="icon" href="Favicon.jpg" type="image/jpeg">
     <link rel="apple-touch-icon" href="Favicon.jpg">
-    <meta name="description" content="">
-
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
-        rel="stylesheet">
-
-    <!-- Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- Global Theme System -->
     <link rel="stylesheet" href="global.css">
-    
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="courses.css">
+    <link rel="stylesheet" href="redesign.css">
+    <script>try{if(localStorage.getItem('rntech_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
-<body class="dark-theme">
-
-    <!-- Navigation -->
-    <header class="navbar" id="navbar">
-        <div class="top-notice-bar">
-            <span>An ISO 9001 : 2015 Certified India’s No.1 Computer Educational Organization</span>
+<body class="rd-body">
+    <div class="rd-iso-bar">
+        <div class="rd-iso-track">
+            <span>AN ISO 9001 : 2015 CERTIFIED INDIA'S NO.1 COMPUTER EDUCATIONAL ORGANIZATION</span>
         </div>
-        <div class="nav-container">
-            <a href="index.html" class="logo">
-                <div class="logo-inner">
-                    <div class="logo-front">RN-TECH<span class="accent">.</span></div>
-                    <div class="logo-back">Raiyam, Madhubani</div>
-                </div>
+    </div>
+    <div class="rd-utility-bar">
+        <div class="rd-utility-inner">
+            <span class="rd-utility-item"><i class="fas fa-map-marker-alt"></i> Raiyam, Madhubani, Bihar</span>
+            <a href="tel:+918102166667" class="rd-utility-item"><i class="fas fa-mobile-alt"></i> +91 81021 66667</a>
+        </div>
+    </div>
+
+    <header class="rd-header" id="navbar">
+        <div class="rd-header-inner">
+            <a href="index.html" class="rd-brand">
+                <span class="rd-brand-badge">RN</span>
+                <span class="rd-brand-text">
+                    <span class="rd-brand-name">RN-TECH</span>
+                    <span class="rd-brand-sub">COMPUTER ACADEMY</span>
+                </span>
             </a>
 
-            <button class="mobile-toggle" aria-label="Toggle navigation" aria-expanded="false">
-                <span class="hamburger"></span>
-            </button>
+            <ul class="rd-nav nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="courses.html" class="active">Courses</a></li>
+                <li><a href="faculties.html">Faculties</a></li>
+                <li><a href="https://attendance-app-22f96.web.app/index.html" target="_blank" rel="noopener noreferrer">Attendance</a></li>
+            </ul>
 
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Home</a>
-                <a href="about.html" class="nav-link">About</a>
-                <a href="courses.html" class="nav-link">Courses</a>
-                <a href="faculties.html" class="nav-link">Faculties</a>
-                <a href="https://attendance-app-22f96.web.app/index.html" class="nav-link" target="_blank" rel="noopener noreferrer">Attendance</a>
-            </nav>
+            <div class="rd-header-actions">
+                <button type="button" id="rdThemeToggle" class="rd-theme-toggle" aria-label="Toggle dark mode" title="Toggle Light / Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <a href="admin-login.html" id="nav-login-link" class="rd-login-link">Login</a>
+                <button type="button" class="rd-menu-toggle menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
         </div>
     </header>
 
     <main>
+        <!-- Dark Header Banner -->
+        <section class="rd-hero-dark" style="padding: 40px 0 48px;">
+            <div class="rd-container">
+                <div class="rd-breadcrumb">
+                    <a href="index.html">Home</a> <span class="rd-breadcrumb-sep" aria-hidden="true">/</span> <span class="rd-breadcrumb-current">Courses</span>
+                </div>
+                <span class="rd-eyebrow-pill">FIND YOUR COURSE</span>
+                <h1 class="rd-hero-title" style="margin-bottom: 10px;">Course categories.</h1>
+                <p class="rd-hero-desc" style="margin-bottom: 0;">Browse by category or find a course by name.</p>
+            </div>
+        </section>
 
-        <!-- Course Categories Section -->
-        <section class="course-categories section" id="categories">
-            <div class="container public-courses-container">
-                <div class="section-header courses-header-bar text-center reveal-fade-up">
-                    <div class="courses-header-spacer" aria-hidden="true"></div>
-                    <h2 class="section-title">Course <span class="accent-italic">Categories</span></h2>
-                    <div class="course-search-wrapper">
-                        <div class="course-search-box" id="courseSearchBox">
-                            <i class="fas fa-search course-search-icon" aria-hidden="true"></i>
-                            <input
-                                type="text"
-                                id="courseSearchInput"
-                                class="course-search-input"
-                                placeholder="Search courses by name..."
-                                aria-label="Search courses by name"
-                                autocomplete="off"
-                                spellcheck="false"
-                            >
-                            <button
-                                type="button"
-                                id="courseSearchClearBtn"
-                                class="course-search-clear"
-                                aria-label="Clear course search"
-                                hidden
-                            >
-                                <i class="fas fa-times" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div id="courseSearchCount" class="course-search-count" aria-live="polite" hidden></div>
+        <!-- Search & Live Course Categories Accordion (All Existing IDs Preserved) -->
+        <section class="rd-section" id="categories" style="padding: 44px 0 72px;">
+            <div class="rd-container">
+                <div class="rd-search-bar-row">
+                    <label for="courseSearchInput" style="font-weight: 700; font-size: 0.92rem; color: var(--rd-text-dark);">Search courses</label>
+                    <div class="course-search-box" id="courseSearchBox" style="flex: 1; max-width: 420px; position: relative;">
+                        <input
+                            type="text"
+                            id="courseSearchInput"
+                            placeholder="Try Excel, DCA or English"
+                            autocomplete="off"
+                            style="width: 100%; padding: 10px 36px 10px 14px; border: 1px solid var(--rd-border); border-radius: 10px; font-size: 0.92rem; color: var(--rd-text-dark); background: #ffffff;"
+                        >
+                        <button
+                            type="button"
+                            id="courseSearchClearBtn"
+                            aria-label="Clear search"
+                            style="display: none; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--rd-text-muted); cursor: pointer;"
+                        >
+                            <i class="fas fa-times"></i>
+                        </button>
                     </div>
+                    <div id="courseSearchCount" class="course-search-count" aria-live="polite" hidden></div>
                 </div>
 
-                <div class="accordion-container reveal-fade-up" id="public-courses-accordion">
-                    <div class="accordion-status-card" role="status" aria-live="polite">
-                        <div class="accordion-spinner" aria-hidden="true"></div>
-                        <p>Loading available courses...</p>
-                    </div>
+                <div class="accordion-container" id="public-courses-accordion">
+                    <p style="color: var(--rd-text-muted);">Loading courses...</p>
                 </div>
             </div>
         </section>
 
-        <!-- Registration Verification Code Modal -->
+        <!-- Registration Verification Code Modal (Preserved for publicCourses.js) -->
         <div class="reg-code-overlay" id="regCodeVerifyModal" role="dialog" aria-modal="true" aria-labelledby="regCodeVerifyTitle" aria-hidden="true">
             <div class="reg-code-modal">
                 <button type="button" class="reg-code-close" id="closeRegCodeModal" aria-label="Close verification modal">
-                    <i class="fas fa-times" aria-hidden="true"></i>
+                    <i class="fas fa-times"></i>
                 </button>
-
                 <div class="reg-code-shield" id="regCodeShieldIcon" aria-hidden="true">
-                    <i class="fas fa-shield-alt reg-shield-base"></i>
-                    <i class="fas fa-key reg-shield-key"></i>
-                    <i class="fas fa-check reg-shield-check"></i>
+                    <i class="fas fa-shield-alt"></i>
                 </div>
-
                 <h2 class="reg-code-title" id="regCodeVerifyTitle">Registration Verification</h2>
-                <p class="reg-code-subtitle">Enter the Registration Verification Code to proceed with enrollment.</p>
-
-                <div class="reg-code-course-pill">
-                    <span class="reg-code-course-label">Selected Course</span>
+                <p class="reg-code-subtitle">
+                    Enter the Registration Verification Code to proceed with
                     <strong class="reg-code-course-name" id="regCodeCourseName">—</strong>
-                </div>
-
+                </p>
                 <form id="regCodeForm" class="reg-code-form" novalidate>
-                    <label for="regCodeInput" class="reg-code-input-label">Registration Verification Code</label>
                     <div class="reg-code-input-wrap" id="regCodeInputWrap">
                         <input
                             type="password"
@@ -132,35 +127,46 @@
                             class="reg-code-input"
                             placeholder="Enter verification code"
                             autocomplete="off"
-                            spellcheck="false"
                             required
                         >
                         <button type="button" class="reg-code-eye-btn" id="toggleRegCodeBtn" aria-label="Show verification code">
-                            <i class="fas fa-eye" aria-hidden="true"></i>
+                            <i class="fas fa-eye"></i>
                         </button>
                     </div>
-
                     <div id="regCodeFeedback" class="reg-code-feedback" role="status" aria-live="polite" hidden></div>
-
                     <div class="reg-code-actions">
                         <button type="button" class="btn-reg-code-cancel" id="cancelRegCodeBtn">Cancel</button>
-                        <button type="submit" class="btn-reg-code-submit" id="confirmRegCodeBtn">
-                            <span class="reg-code-spinner" aria-hidden="true"></span>
-                            <span class="reg-code-btn-text">Verify &amp; Continue</span>
-                        </button>
+                        <button type="submit" class="btn-reg-code-submit" id="confirmRegCodeBtn">Verify &amp; Continue</button>
                     </div>
                 </form>
             </div>
         </div>
     </main>
 
-    <footer class="footer">
-        <div class="footer-bottom container">
-            <p>&copy; 2026 Devlop by Armaan. All rights reserved.</p>
+    <footer class="rd-footer">
+        <div class="rd-container">
+            <div class="rd-footer-top">
+                <a href="index.html" class="rd-brand" style="color: #ffffff;">
+                    <span class="rd-brand-badge" style="background: #102a43;">RN</span>
+                    <span class="rd-brand-text">
+                        <span class="rd-brand-name" style="color: #ffffff;">RN-TECH</span>
+                        <span class="rd-brand-sub" style="color: #94a3b8;">COMPUTER ACADEMY</span>
+                    </span>
+                </a>
+                <div class="rd-footer-links">
+                    <a href="courses.html">Courses</a>
+                    <a href="index.html#app-download">Android app</a>
+                    <a href="index.html#contact">Contact</a>
+                    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                </div>
+            </div>
+            <div class="rd-footer-bottom">
+                <span>&copy; 2026 Devlop by Armaan. All rights reserved.</span>
+                <span>Raiyam, Madhubani, Bihar</span>
+            </div>
         </div>
     </footer>
 
-    <!-- Custom JS -->
     <script src="script.js"></script>
     <script type="module" src="js/main.js"></script>
     <script type="module" src="js/publicCourses.js"></script>

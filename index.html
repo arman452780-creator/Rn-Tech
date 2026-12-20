@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RN-TECH</title>
+    <title>RN-TECH | Computer Educational Organization</title>
     <link rel="icon" href="Favicon.jpg" type="image/jpeg">
     <link rel="apple-touch-icon" href="Favicon.jpg">
 
@@ -16,7 +16,6 @@
     <meta property="og:url" content="https://rntechraiyam.com">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="Favicon.jpg">
-
     <meta name="description"
         content="An ISO 9001:2015 Certified India's No.1 Computer Educational Organization in Raiyam, Madhubani.">
 
@@ -24,389 +23,379 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
         rel="stylesheet">
+
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <!-- QRCode JS -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-    <!-- Global Theme System -->
+    <!-- Stylesheets -->
     <link rel="stylesheet" href="global.css">
-
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="redesign.css">
+    <script>try { if (localStorage.getItem('rntech_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { }</script>
+
+    <!-- Supabase Client SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 
-<body class="dark-theme">
+<body class="rd-body">
 
-    <!-- Navigation -->
-    <header class="navbar" id="navbar">
-        <div class="top-notice-bar">
-            <span>An ISO 9001 : 2015 Certified India’s No.1 Computer Educational Organization </span>
-
+    <!-- Top ISO & Utility Bar -->
+    <div class="rd-iso-bar">
+        <div class="rd-iso-track">
+            <span>AN ISO 9001 : 2015 CERTIFIED INDIA'S NO.1 COMPUTER EDUCATIONAL ORGANIZATION</span>
         </div>
-        <div class="nav-container">
-            <a href="index.html" class="logo">
-                <div class="logo-inner">
-                    <div class="logo-front">RN-TECH<span class="accent">.</span></div>
-                    <div class="logo-back">Raiyam, Madhubani</div>
-                </div>
+    </div>
+    <div class="rd-utility-bar">
+        <div class="rd-utility-inner">
+            <span class="rd-utility-item"><i class="fas fa-map-marker-alt"></i> Raiyam, Madhubani, Bihar</span>
+            <a href="tel:+918102166667" class="rd-utility-item"><i class="fas fa-mobile-alt"></i> +91 81021 66667</a>
+        </div>
+    </div>
+
+
+    <!-- Main Sticky Header -->
+    <header class="rd-header" id="navbar">
+        <div class="rd-header-inner">
+            <a href="index.html" class="rd-brand">
+                <span class="rd-brand-badge">RN</span>
+                <span class="rd-brand-text">
+                    <span class="rd-brand-name">RN-TECH</span>
+                    <span class="rd-brand-sub">COMPUTER ACADEMY</span>
+                </span>
             </a>
 
-            <button class="mobile-toggle" aria-label="Toggle navigation" aria-expanded="false">
-                <span class="hamburger"></span>
-            </button>
+            <ul class="rd-nav nav-links">
+                <li><a href="index.html" class="active">Home</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="courses.html">Courses</a></li>
+                <li><a href="faculties.html">Faculties</a></li>
+                <li><a href="https://attendance-app-22f96.web.app/index.html" target="_blank"
+                        rel="noopener noreferrer">Attendance</a></li>
+            </ul>
 
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Home</a>
-                <a href="about.html" class="nav-link">About</a>
-                <a href="courses.html" class="nav-link">Courses</a>
-                <a href="faculties.html" class="nav-link">Faculties</a>
-                <a href="https://attendance-app-22f96.web.app/index.html" class="nav-link" target="_blank"
-                    rel="noopener noreferrer">Attendance</a>
-            </nav>
+            <div class="rd-header-actions">
+                <button type="button" id="rdThemeToggle" class="rd-theme-toggle" aria-label="Toggle dark mode"
+                    title="Toggle Light / Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <a href="admin-login.html" id="nav-login-link" class="rd-login-link">Login</a>
+                <button type="button" class="rd-menu-toggle menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
         </div>
     </header>
 
     <main>
-        <!-- Image Slider Section -->
-        <div class="imgbox">
-            <section class="image-slider">
-                <div class="slider-container" id="hero-slider-container">
-                    <div class="slide active">
-                        <img src="Adca.jpg" alt="ADCA Course Poster" width="100%">
-                    </div>
-                    <div class="slide">
-                        <img src="English.jpg" alt="English Speaking Course Poster" width="100%">
-                    </div>
-                    <div class="slide">
-                        <img src="slider_custom_1.jpeg" alt="Students in Lab Room" width="100%">
-                    </div>
-                    <div class="slide">
-                        <img src="slider_custom_2.jpeg" alt="Students with Certificates">
-                    </div>
-                    <div class="slide">
-                        <img src="IMG-20260312-WA0001.jpg" alt="Students at Computers">
-                    </div>
-                    <div class="slide">
-                        <img src="IMG-20260312-WA0000.jpg" alt="Students with Certificates">
-                    </div>
-
-                    <!-- Navigation Arrows -->
-                    <button class="slider-btn prev-btn" aria-label="Previous slide">&#10094;</button>
-                    <button class="slider-btn next-btn" aria-label="Next slide">&#10095;</button>
-
-                    <!-- Dots Pagination -->
-                    <div class="slider-dots" id="hero-slider-dots">
-                        <span class="dot active" data-slide="0"></span>
-                        <span class="dot" data-slide="1"></span>
-                        <span class="dot" data-slide="2"></span>
-                        <span class="dot" data-slide="3"></span>
-                        <span class="dot" data-slide="4"></span>
-                        <span class="dot" data-slide="5"></span>
+        <!-- Hero Section -->
+        <section class="rd-hero-dark" id="home">
+            <div class="rd-container rd-hero-grid">
+                <div>
+                    <span class="rd-eyebrow-pill">PRACTICAL COMPUTER TRAINING</span>
+                    <h1 class="rd-hero-title">Learn today.<span class="accent">Lead tomorrow.</span></h1>
+                    <p class="rd-hero-desc">
+                        Build practical computer skills for your studies, work and everyday life.
+                        Learn by doing at RN-TECH Computer Academy in Raiyam.
+                    </p>
+                    <div class="rd-hero-ctas">
+                        <a href="courses.html" class="rd-btn rd-btn-lime">Explore courses</a>
+                        <a href="courses.html" class="rd-btn rd-btn-outline-dark">Enroll now</a>
                     </div>
                 </div>
 
-            </section>
+                <div class="rd-hero-media">
+                    <div class="slider-container" id="hero-slider-container"></div>
+                    <div class="slider-dots" id="hero-slider-dots"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Highlights Strip -->
+        <div class="rd-highlights-strip">
+            <div class="rd-container rd-highlights-grid">
+                <div class="rd-highlight-item"><i class="fas fa-laptop-code"></i> Hands-on lab practice</div>
+                <div class="rd-highlight-item"><i class="fas fa-layer-group"></i> Courses for different skill levels
+                </div>
+                <div class="rd-highlight-item"><i class="fas fa-mobile-alt"></i> Android student app</div>
+            </div>
         </div>
 
-        <!-- Hero Section -->
-        <section class="hero" id="home">
-            <div class="hero-particles">
-                <div class="particle p1"></div>
-                <div class="particle p2"></div>
-                <div class="particle p3"></div>
+        <!-- Courses Preview -->
+        <section class="rd-section" id="courses-preview">
+            <div class="rd-container">
+                <div class="rd-section-head">
+                    <div>
+                        <div class="rd-eyebrow-text">FIND YOUR COURSE</div>
+                        <h2 class="rd-section-title">What would you like to learn?</h2>
+                        <p class="rd-section-sub">Start with the basics, build on what you know, or practise speaking
+                            English.</p>
+                    </div>
+                    <a href="courses.html" class="rd-btn rd-btn-outline-light">View all courses</a>
+                </div>
+
+                <div class="rd-cards-3">
+                    <article class="rd-card">
+                        <div class="rd-card-top">
+                            <span class="rd-card-icon purple"><i class="fas fa-layer-group"></i></span>
+                            <span class="rd-card-tag">ADVANCED DIPLOMA</span>
+                        </div>
+                        <h3>ADCA</h3>
+                        <p>Build on your computer skills with practical work in office tools and computer applications.
+                        </p>
+                        <a href="courses.html" class="rd-card-link">Explore ADCA</a>
+                    </article>
+
+                    <article class="rd-card">
+                        <div class="rd-card-top">
+                            <span class="rd-card-icon green"><i class="fas fa-desktop"></i></span>
+                            <span class="rd-card-tag">DIPLOMA</span>
+                        </div>
+                        <h3>DCA</h3>
+                        <p>Learn computer fundamentals and get comfortable with essential tools for everyday tasks.</p>
+                        <a href="courses.html" class="rd-card-link">Explore DCA</a>
+                    </article>
+
+                    <article class="rd-card">
+                        <div class="rd-card-top">
+                            <span class="rd-card-icon orange"><i class="fas fa-comments"></i></span>
+                            <span class="rd-card-tag">SPOKEN ENGLISH</span>
+                        </div>
+                        <h3>English Speaking</h3>
+                        <p>Practise conversations, build your vocabulary and speak more confidently in everyday
+                            situations.</p>
+                        <a href="courses.html" class="rd-card-link">Explore English</a>
+                    </article>
+                </div>
             </div>
-            <div class="container hero-container">
-                <div class="hero-content reveal-fade-up"
-                    style="text-align: center; margin: 0 auto; display: flex; flex-direction: column; align-items: center;">
-                    <span class="subtitle"></span>
-                    <h1 class="hero-title">Learn Today <span class="accent-italic">Lead Tomorrow</span></h1>
-                    <p class="hero-desc">Practical computer training at RN-TECH designed to help students develop
-                        real-world digital skills and succeed in the modern tech industry.</p>
-                    <div class="hero-actions" style="justify-content: center;">
-                        <a href="courses.html" class="btn btn-outline lg">Enroll Now</a>
+        </section>
+
+        <!-- Notices & Upcoming Batches (Live Supabase Containers Preserved) -->
+        <section class="rd-section rd-section-soft" id="notices">
+            <div class="rd-container">
+                <div class="rd-section-head">
+                    <div>
+                        <div class="rd-eyebrow-text">STAY UPDATED</div>
+                        <h2 class="rd-section-title">Notices &amp; upcoming batches</h2>
+                        <p class="rd-section-sub">Find class announcements and see which batches are opening next.</p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px;">
+                    <div class="rd-card" style="padding: 22px;">
+                        <h3 style="font-size: 1.05rem; margin-bottom: 12px;"><i class="fas fa-bullhorn"
+                                style="color: #6d28d9; margin-right: 8px;"></i>Important Notices</h3>
+                        <div id="notices-container">
+                            <p style="color: var(--rd-text-muted); font-size: 0.88rem; margin: 0;">Loading notices...
+                            </p>
+                        </div>
+                    </div>
+                    <div class="rd-card" style="padding: 22px;">
+                        <h3 style="font-size: 1.05rem; margin-bottom: 12px;"><i class="fas fa-calendar-alt"
+                                style="color: #4d7c0f; margin-right: 8px;"></i>Upcoming Batches</h3>
+                        <div id="upcoming-batches-container">
+                            <p style="color: var(--rd-text-muted); font-size: 0.88rem; margin: 0;">Loading upcoming
+                                batches...</p>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- STUDNET REGISTERED -->
-        <section class="notices-section section" id="notices">
-            <div class="hero-bg-glow"></div>
-            <div class="container">
-                <div class="section-header text-center reveal-fade-up">
-                    <span class="subtitle">Stay Updated</span>
-                    <h2 class="section-title">LATEST <span class="accent-color">UPDATES</span></h2>
+        <!-- Android App Showcase (Existing APK, QR & Carousel Hooks Preserved) -->
+        <section class="rd-section" id="app-download" style="padding: 44px 0;">
+            <div class="rd-container">
+                <div class="rd-app-banner">
+                    <div>
+                        <span class="rd-eyebrow-pill">THE RN-TECH ANDROID APP</span>
+                        <h2 class="rd-hero-title"
+                            style="font-size: clamp(1.75rem, 2.8vw, 2.35rem); margin-bottom: 12px;">Your classes,<br>in
+                            your pocket.</h2>
+                        <p style="color: #cbd5e1; margin: 0 0 14px; font-size: 0.94rem;">
+                            Stay connected to RN-TECH and keep your learning on track, wherever you are.
+                        </p>
+
+                        <div class="rd-app-chips" style="margin: 12px 0 14px; align-items: center;">
+                            <span class="rd-app-chip"><i class="fas fa-code-branch"></i> <span
+                                    id="app-version">v1.0.0</span></span>
+                            <span class="rd-app-chip"><i class="fas fa-file-archive"></i> <span id="app-size">18
+                                    MB</span></span>
+                            <span class="rd-app-chip"><i class="fab fa-android"></i> <span
+                                    id="app-android-req">8.0+</span></span>
+                            <span class="rd-app-chip"><i class="fas fa-calendar-alt"></i> <span id="app-last-updated">30
+                                    June 2026</span></span>
+                            <span class="rd-app-chip"><i class="fas fa-check-circle"></i> <span
+                                    id="app-release-status">Production</span></span>
+                            <span class="rd-app-chip"><i class="fas fa-users"></i> <span
+                                    id="app-downloads-count">1,250+</span> Downloads</span>
+                            <a href="https://github.com/arman452780-creator/Rn-Tech/releases/latest" target="_blank"
+                                rel="noopener noreferrer" id="download-apk-btn" class="rd-btn rd-btn-lime rd-btn-chip">
+                                <i class="fas fa-download"></i> Download
+                            </a>
+                            <button type="button" class="rd-btn rd-btn-outline-dark rd-btn-chip"
+                                id="how-to-install-btn">
+                                <i class="fas fa-question-circle"></i> How to Install
+                            </button>
+                        </div>
+
+                        <div class="rd-app-notes-qr-row">
+                            <div id="indexReleaseNotesSection"
+                                style="display: none; flex: 1; min-width: 220px; padding: 12px 14px; background: rgba(0,0,0,0.28); border-radius: 12px; border: 1px solid rgba(255,255,255,0.12);">
+                                <div
+                                    style="font-size: 0.78rem; font-weight: 700; color: var(--rd-lime); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;">
+                                    What's New</div>
+                                <pre id="indexReleaseNotesText"
+                                    style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 0.84rem; color: #cbd5e1; margin: 0;"></pre>
+                            </div>
+                            <div class="qr-box tooltip-container" id="qr-enlarge-btn"
+                                style="background: #ffffff; padding: 8px; border-radius: 10px; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0;">
+                                <div id="app-qr-code" class="qr-code-interactive"></div>
+                                <span style="font-size: 0.68rem; font-weight: 700; color: #0f172a;">Scan to
+                                    Download</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rd-app-visual">
+                        <div class="admin-android-mockup">
+                            <div class="admin-android-speaker"></div>
+                            <div class="admin-android-camera"></div>
+                            <div class="admin-android-screen">
+                                <div class="admin-screenshots-track" id="public-screenshots-track"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Partners Marquee -->
+        <section class="rd-section" style="padding: 32px 0 56px;">
+            <div class="rd-container rd-partners-row">
+                <div>
+                    <div class="rd-eyebrow-text">RN-TECH ACADEMY</div>
+                    <h2 class="rd-section-title" style="font-size: 1.35rem; margin: 0;">Our partners</h2>
+                </div>
+                <div class="rd-partners-marquee">
+                    <div class="rd-partners-track">
+                        <img src="NSDC LOGO.jpg" alt="NSDC">
+                        <img src="ISO.jpg" alt="ISO 9001">
+                        <img src="Digital India.jpg" alt="Digital India">
+                        <img src="NIELIT.jpg" alt="NIELIT">
+                        <img src="NSDC LOGO.jpg" alt="NSDC" aria-hidden="true">
+                        <img src="ISO.jpg" alt="ISO 9001" aria-hidden="true">
+                        <img src="Digital India.jpg" alt="Digital India" aria-hidden="true">
+                        <img src="NIELIT.jpg" alt="NIELIT" aria-hidden="true">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact & Enquiry (Existing #contactForm Preserved) -->
+        <section class="rd-section rd-section-soft" id="contact">
+            <div class="rd-container rd-split-2">
+                <div>
+                    <div class="rd-eyebrow-text">GET IN TOUCH</div>
+                    <h2 class="rd-section-title">Have a question?</h2>
+                    <p class="rd-section-sub" style="margin-bottom: 24px;">Ask us about course options, batch timings or
+                        how to enroll.</p>
+
+                    <div class="rd-contact-item">
+                        <span class="rd-card-icon green"><i class="fas fa-mobile-alt"></i></span>
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.92rem;">Call the academy</div>
+                            <div style="font-size: 0.86rem; color: var(--rd-text-muted);">+91 81021 66667</div>
+                        </div>
+                    </div>
+                    <div class="rd-contact-item">
+                        <span class="rd-card-icon purple"><i class="fas fa-envelope"></i></span>
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.92rem;">Email us</div>
+                            <div style="font-size: 0.86rem; color: var(--rd-text-muted);">razjalal@gmail.com</div>
+                        </div>
+                    </div>
+                    <div class="rd-contact-item">
+                        <span class="rd-card-icon orange"><i class="fas fa-map-marker-alt"></i></span>
+                        <div>
+                            <div style="font-weight: 700; font-size: 0.92rem;">Visit the academy</div>
+                            <div style="font-size: 0.86rem; color: var(--rd-text-muted);">Raiyam, Madhubani, Bihar</div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="notices-grid">
-
-
-                    <!-- Column 2: Notices -->
-                    <div class="notice-card-column reveal-fade-up" style="animation-delay: 0.2s;">
-                        <div class="column-header">
-                            <i class="fas fa-bullhorn"></i>
-                            <h3>Important Notices</h3>
-                        </div>
-                        <div class="column-body" id="notices-container">
-                            <!-- Dynamic notices will be injected here by main.js -->
-                            <div class="notice-item shimmer-glass skeleton-notice" style="opacity: 0.5;">
-                                <p>Loading latest announcements...</p>
+                <div class="rd-form-card">
+                    <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.35rem; margin: 0 0 18px;">Send an enquiry
+                    </h3>
+                    <form id="contactForm">
+                        <div class="rd-form-grid-2">
+                            <div class="rd-field">
+                                <label for="contactName">Your name</label>
+                                <input type="text" id="contactName" name="name" placeholder="Full name" required>
+                            </div>
+                            <div class="rd-field">
+                                <label for="contactEmail">Your email</label>
+                                <input type="email" id="contactEmail" name="email" placeholder="you@example.com"
+                                    required>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Column 3: Upcoming -->
-                    <div class="notice-card-column reveal-fade-up" style="animation-delay: 0.4s;">
-                        <div class="column-header">
-                            <i class="fas fa-calendar-alt"></i>
-                            <h3>Upcoming Batches</h3>
+                        <div class="rd-field">
+                            <label for="contactMessage">Message</label>
+                            <textarea id="contactMessage" name="message" rows="4" placeholder="How can we help?"
+                                required></textarea>
                         </div>
-                        <div class="column-body" id="upcoming-batches-container">
-                            <div class="notice-item shimmer-glass" style="opacity: 0.5;">
-                                <p>Loading upcoming batches...</p>
-                            </div>
+                        <div id="contactError" class="error-message" style="display: none; margin-bottom: 12px;"></div>
+                        <div id="contactSuccess" class="success-message" style="display: none; margin-bottom: 12px;">
                         </div>
-                    </div>
+                        <button type="submit" class="rd-btn rd-btn-navy">Send message</button>
+                    </form>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- App Download Section -->
-    <section class="app-download-section section" id="app-download">
-        <div class="hero-bg-glow" style="top: 20%; left: -20%;"></div>
-        <div class="container app-dl-container">
-            <!-- Left Side: Visuals & Info -->
-            <div class="app-dl-left reveal-fade-up">
-                <div class="android-mockup floating-animation">
-                    <div class="android-speaker"></div>
-                    <div class="android-camera"></div>
-                    <div class="android-screen">
-                        <div class="screenshots-track" id="public-screenshots-track">
-                            <!-- Injected dynamically by JS -->
-                            <div style="display: flex; height: 100%; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-style: italic;">
-                                <p>No screenshots available</p>
-                            </div>
-                        </div>
-                        <div class="carousel-arrows">
-                            <button class="carousel-arrow prev" id="carousel-prev"><i class="fas fa-chevron-left"></i></button>
-                            <button class="carousel-arrow next" id="carousel-next"><i class="fas fa-chevron-right"></i></button>
-                        </div>
-                        <div class="screenshots-pagination" id="public-carousel-dots">
-                            <span class="s-dot active"></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Side: Action & Features -->
-            <div class="app-dl-right reveal-fade-up" style="animation-delay: 0.2s;">
-            
-                <div class="section-header" style="text-align: left; margin-bottom: 2rem;">
-                    <span class="subtitle" style="display: inline-block; padding: 0.4rem 1.2rem; background: rgba(9, 132, 227, 0.1); color: var(--rn-color-primary); border-radius: 50px; font-weight: 600; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1rem; border: 1px solid rgba(9, 132, 227, 0.2);">Mobile App</span>
-                    <h2 class="section-title" style="font-size: 2.8rem; margin-bottom: 1rem; line-height: 1.2;">DOWNLOAD <span class="accent-color" style="color: var(--rn-color-primary);">APP</span></h2>
-                    <p style="color: var(--rn-text-muted); font-size: 1.1rem; line-height: 1.6; max-width: 550px;">
-                        Your classes, all in one place.See what’s next on your timetable, stay up to date on class changes, and keep track of your Attendance, Course progress, and Fees.
-                        Heading to class? Tap I’m In to send a check-in request to your teacher. Can’t make it? Request leave and check its status right from your phone..
-                    </p>
-                </div>
-
-                <div class="download-unified-panel shimmer-glass">
-                    <div class="version-chips">
-                        <div class="chip" title="App Version"><i class="fas fa-code-branch"></i> <span id="app-version">v1.0.0</span></div>
-                        <div class="chip" title="APK Size"><i class="fas fa-file-archive"></i> <span id="app-size">18 MB</span></div>
-                        <div class="chip" title="Android Version"><i class="fab fa-android"></i> <span id="app-android-req">8.0+</span></div>
-                        <div class="chip" title="Last Updated"><i class="fas fa-calendar-alt"></i> <span id="app-last-updated">30 June 2026</span></div>
-                        <div class="chip status-chip" title="Status"><i class="fas fa-check-circle"></i> <span id="app-release-status">Production</span></div>
-                    </div>
-
-                    <div class="panel-actions-wrapper">
-                        <div class="dl-action-main">
-                            <button class="btn btn-primary lg download-apk-btn">
-                                <i class="fas fa-download"></i> Download APK
-                            </button>
-                            <button class="btn btn-outline" id="how-to-install-btn">
-                                <i class="fas fa-question-circle"></i> How to Install
-                            </button>
-                            <div class="downloads-count">
-                                <i class="fas fa-users"></i><span id="app-downloads-count">1,250+</span> Downloads
-                            </div>
-                        </div>
-
-                        <div class="qr-box tooltip-container" id="qr-enlarge-btn">
-                            <div id="app-qr-code" class="qr-code-interactive"></div>
-                            <p>Scan to Download</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="indexReleaseNotesSection" style="display: none; margin-top: 1.5rem; text-align: left; padding: 1.5rem; background: rgba(0,0,0,0.3); border-radius: var(--rn-radius-lg); border: 1px solid var(--rn-color-glass-border);">
-                    <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; color: var(--rn-color-primary);"><i class="fas fa-file-alt"></i> What's New</h3>
-                    <pre id="indexReleaseNotesText" style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 0.85rem; color: var(--rn-text-muted); margin: 0;"></pre>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- How to Install Modal -->
+    <!-- Install Guide Modal (Preserved) -->
     <div class="modal-overlay" id="install-guide-modal">
-        <div class="modal-content shimmer-glass">
-            <button class="modal-close" id="close-install-modal"><i class="fas fa-times"></i></button>
-            <h3 class="modal-title">How to Install RN-TECH App</h3>
-            <div class="install-steps">
-                <div class="install-step">
-                    <div class="step-num">1</div>
-                    <div class="step-desc">
-                        <h4>Download APK</h4>
-                        <p>Click the download button and wait for the file to save.</p>
-                    </div>
-                </div>
-                <div class="install-step">
-                    <div class="step-num">2</div>
-                    <div class="step-desc">
-                        <h4>Allow Unknown Sources</h4>
-                        <p>Go to Settings > Security > Enable "Install from unknown sources".</p>
-                    </div>
-                </div>
-                <div class="install-step">
-                    <div class="step-num">3</div>
-                    <div class="step-desc">
-                        <h4>Install App</h4>
-                        <p>Open the downloaded APK file and click Install.</p>
-                    </div>
-                </div>
-                <div class="install-step">
-                    <div class="step-num">4</div>
-                    <div class="step-desc">
-                        <h4>Open RN-TECH</h4>
-                        <p>Launch the app and log in with your student credentials.</p>
-                    </div>
-                </div>
-            </div>
-            <button class="btn btn-primary download-apk-btn" style="width: 100%; margin-top: 1.5rem;">
-                <i class="fas fa-download"></i> Download Now
-            </button>
+        <div class="modal-content">
+            <button type="button" class="modal-close" id="close-install-modal"><i class="fas fa-times"></i></button>
+            <h3>How to Install RN-TECH Android App</h3>
+            <ol style="text-align: left; line-height: 1.8; padding-left: 20px;">
+                <li>Tap <strong>Get the Android app</strong> to download the latest APK.</li>
+                <li>Open the downloaded APK file from your notifications or Downloads folder.</li>
+                <li>If prompted, allow installation from unknown sources for your browser.</li>
+                <li>Tap <strong>Install</strong> and open the RN-TECH Student App.</li>
+            </ol>
         </div>
     </div>
 
-    <section class="partners-section">
-        <h2 class="partners-title">OUR <span class="accent-color">PARTNERS</span></h2>
-
-        <div class="partners-slider">
-            <div class="partners-track">
-                <!-- Original set (Random arrangement) -->
-                <img src="NSDC LOGO.jpg" alt="NSDC">
-                <img src="ISO.jpg" alt="ISO 9001">
-                <img src="Digital India.jpg" alt="Digital India">
-                <img src="NSDC LOGO.jpg" alt="NSDC">
-                <img src="NIELIT.jpg" alt="NIELIT">
-                <img src="ISO.jpg" alt="ISO 9001">
-
-                <!-- Duplicate set for seamless looping (Must match identical order) -->
-                <img src="NSDC LOGO.jpg" alt="NSDC" aria-hidden="true">
-                <img src="ISO.jpg" alt="ISO 9001" aria-hidden="true">
-                <img src="Digital India.jpg" alt="Digital India" aria-hidden="true">
-                <img src="NSDC LOGO.jpg" alt="NSDC" aria-hidden="true">
-                <img src="NIELIT.jpg" alt="NIELIT" aria-hidden="true">
-                <img src="ISO.jpg" alt="ISO 9001" aria-hidden="true">
-            </div>
-        </div>
-    </section>
-
-    <!-- Information Banner -->
-    <section class="info-banner glassy-banner">
-        <div class="banner-contact">
-            <span class="contact-item"><i class="fas fa-phone-alt"></i> + 91 81021 66667 / +91 6200 192533 / +91 9430
-                579129 </span>
-            <span class="contact-item"><i class="fas fa-envelope"></i> razjalal@gmail.com</span>
-            <a href="https://rntechraiyam.com/"><span class="contact-item"><i class="fas fa-globe"></i>
-                    www.rntechraiyam.com</span></a>
-        </div>
-
-        <div class="banner-socials">
-
-            <a href="https://www.facebook.com/share/1CHGxUCkLm/" class="social-icon" aria-label="Facebook"><i
-                    class="fab fa-facebook-f"></i></a>
-            <a href="#" class="social-icon" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
-            <a href="https://www.instagram.com/rn_tech_computer_academy?igsh=b3RuMTQ2Y2tpOG90" class="social-icon"
-                aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-
-
-        </div>
-    </section>
-
-    <!-- Contact Form Section -->
-    <section class="contact-section">
-        <div class="container">
-            <div class="contact-wrapper">
-                <div class="contact-header reveal-fade-up">
-                    <h2 class="contact-title">Get In <span class="accent-color">Touch</span></h2>
-                    <p class="contact-subtitle">Have questions? We'd love to hear from you. Send us a message and we'll
-                        respond as soon as possible.</p>
-                </div>
-
-                <form id="contactForm" class="contact-form reveal-fade-up">
-                    <div class="form-group">
-                        <label for="contactName">Your Name</label>
-                        <input type="text" id="contactName" name="name" class="form-control" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="contactEmail">Your Email</label>
-                        <input type="email" id="contactEmail" name="email" class="form-control" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="contactMessage">Message</label>
-                        <textarea id="contactMessage" name="message" class="form-control contact-textarea"
-                            placeholder="Your message here..." rows="6" required></textarea>
-                    </div>
-
-                    <div id="contactError" class="error-message" style="display: none;"></div>
-                    <div id="contactSuccess" class="success-message" style="display: none;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" style="margin-right: 0.5rem;">
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                        </svg>
-                        <span>Message sent successfully! We'll be in touch soon.</span>
-                    </div>
-
-                    <button type="submit" class="contact-btn">
-                        <span class="btn-text">Send Message</span>
-                        <div class="btn-spinner" style="display: none;">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                <circle cx="12" cy="12" r="10" opacity="0.2"></circle>
-                                <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"
-                                    style="animation: spin 1s linear infinite;"></path>
-                            </svg>
-                        </div>
-                    </button>
-                </form>
-            </div>
-        </div>
-    </section>
-
     <!-- Footer -->
-    <footer class="footer">
-
-        <div class="footer-bottom container">
-            <p>&copy; 2026 Devlop by Armaan. All rights reserved.</p>
+    <footer class="rd-footer">
+        <div class="rd-container">
+            <div class="rd-footer-top">
+                <a href="index.html" class="rd-brand" style="color: #ffffff;">
+                    <span class="rd-brand-badge" style="background: #102a43;">RN</span>
+                    <span class="rd-brand-text">
+                        <span class="rd-brand-name" style="color: #ffffff;">RN-TECH</span>
+                        <span class="rd-brand-sub" style="color: #94a3b8;">COMPUTER ACADEMY</span>
+                    </span>
+                </a>
+                <div class="rd-footer-links">
+                    <a href="courses.html">Courses</a>
+                    <a href="#app-download">Android app</a>
+                    <a href="#contact">Contact</a>
+                    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                </div>
+            </div>
+            <div class="rd-footer-bottom">
+                <span>&copy; 2026 Devlop by Armaan. All rights reserved.</span>
+                <span>Raiyam, Madhubani, Bihar</span>
+            </div>
         </div>
     </footer>
 
-    <!-- Custom JS -->
     <script src="script.js"></script>
     <script type="module" src="js/main.js"></script>
-
 </body>
 
 </html>

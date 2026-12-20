@@ -340,3 +340,144 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 });
+
+// Redesigned Public Header Mobile Side Menu
+document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.querySelector('.rd-menu-toggle');
+    const navDrawer = document.querySelector('.rd-nav');
+    if (!toggleBtn || !navDrawer) return;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'rd-nav-backdrop';
+    document.body.appendChild(backdrop);
+
+    let closeBtn = navDrawer.querySelector('.rd-nav-close');
+    if (!closeBtn) {
+        closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'rd-nav-close';
+        closeBtn.setAttribute('aria-label', 'Close menu');
+        closeBtn.innerHTML = '&times;';
+        navDrawer.insertBefore(closeBtn, navDrawer.firstChild);
+    }
+
+    const closeMenu = () => {
+        navDrawer.classList.remove('active');
+        backdrop.classList.remove('active');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    const openMenu = () => {
+        navDrawer.classList.add('active');
+        backdrop.classList.add('active');
+        toggleBtn.setAttribute('aria-expanded', 'true');
+    };
+
+    toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (navDrawer.classList.contains('active')) {
+            closeMenu();
+        } else {
+            openMenu();
+        }
+    });
+
+    closeBtn.addEventListener('click', closeMenu);
+    backdrop.addEventListener('click', closeMenu);
+    navDrawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', closeMenu);
+    });
+});
+
+window.addEventListener('resize', () => {
+    if (window.innerWidth > 820) {
+        const navDrawer = document.querySelector('.rd-nav');
+        const backdrop = document.querySelector('.rd-nav-backdrop');
+        const toggleBtn = document.querySelector('.rd-menu-toggle');
+        if (navDrawer) navDrawer.classList.remove('active');
+        if (backdrop) backdrop.classList.remove('active');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+    }
+});
+
+
+
+// Light / Dark Mode Toggle (persisted in localStorage)
+document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('rdThemeToggle');
+    if (!toggleBtn) return;
+
+    const syncIcon = () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const icon = toggleBtn.querySelector('i');
+        if (icon) {
+            icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+        }
+        toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    };
+
+    syncIcon();
+
+    toggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+            document.documentElement.removeAttribute('data-theme');
+            try { localStorage.setItem('rntech_theme', 'light'); } catch (e) {}
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            try { localStorage.setItem('rntech_theme', 'dark'); } catch (e) {}
+        }
+        syncIcon();
+    });
+});
+
+// Course Card Hover Border: 30 distinct shuffled colors, one per full lap, persists across flip
+document.addEventListener('DOMContentLoaded', () => {
+    const accordion = document.getElementById('public-courses-accordion');
+    if (!accordion) return;
+
+    const COLORS_30 = [
+        '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4',
+        '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7',
+        '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316',
+        '#f59e0b', '#eab308', '#65a30d', '#059669', '#0d9488',
+        '#0284c7', '#2563eb', '#4f46e5', '#7c3aed', '#9333ea',
+        '#c026d3', '#db2777', '#e11d48', '#ea580c', '#d97706'
+    ];
+
+    const shuffle = (arr) => {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    };
+
+    const cardDecks = new WeakMap();
+    const nextColor = (card) => {
+        let deck = cardDecks.get(card);
+        if (!deck || deck.length === 0) {
+            deck = shuffle(COLORS_30);
+        }
+        const color = deck.pop();
+        cardDecks.set(card, deck);
+        card.style.setProperty('--rd-hover-border-color', color);
+    };
+
+    accordion.addEventListener('mouseenter', (e) => {
+        const card = e.target.closest('.course-flip-card');
+        if (card && !card.style.getPropertyValue('--rd-hover-border-color')) {
+            nextColor(card);
+        }
+    }, true);
+
+    accordion.addEventListener('animationiteration', (e) => {
+        if (e.animationName !== 'rdLimeBorderTravel') return;
+        const card = e.target.closest('.course-flip-card');
+        if (card) {
+            nextColor(card);
+        }
+    });
+});

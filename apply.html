@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apply | RN-TECH</title>
+    <title>Apply for Course | RN-TECH</title>
     <link rel="icon" href="Favicon.jpg" type="image/jpeg">
     <link rel="apple-touch-icon" href="Favicon.jpg">
     <meta name="description" content="">
@@ -12,83 +12,123 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- Global Theme System -->
+
+    <!-- Stylesheets -->
     <link rel="stylesheet" href="global.css">
-    
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="apply.css">
+    <link rel="stylesheet" href="redesign.css">
+    <script>try{if(localStorage.getItem('rntech_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 </head>
 
-<body class="dark-theme">
+<body class="rd-body">
+    <div class="rd-iso-bar">
+        <div class="rd-iso-track">
+            <span>AN ISO 9001 : 2015 CERTIFIED INDIA'S NO.1 COMPUTER EDUCATIONAL ORGANIZATION</span>
+        </div>
+    </div>
+    <div class="rd-utility-bar">
+        <div class="rd-utility-inner">
+            <span class="rd-utility-item"><i class="fas fa-map-marker-alt"></i> Raiyam, Madhubani, Bihar</span>
+            <a href="tel:+918102166667" class="rd-utility-item"><i class="fas fa-mobile-alt"></i> +91 81021 66667</a>
+        </div>
+    </div>
 
-    <!-- Navigation -->
-    <header class="navbar" id="navbar">
-        <div class="nav-container">
-            <a href="index.html" class="logo">
-                <div class="logo-inner">
-                    <div class="logo-front">RN-TECH<span class="accent">.</span></div>
-                    <div class="logo-back">Raiyam, Madhubani</div>
-                </div>
+    <header class="rd-header" id="navbar">
+        <div class="rd-header-inner">
+            <a href="index.html" class="rd-brand">
+                <span class="rd-brand-badge">RN</span>
+                <span class="rd-brand-text">
+                    <span class="rd-brand-name">RN-TECH</span>
+                    <span class="rd-brand-sub">COMPUTER ACADEMY</span>
+                </span>
             </a>
 
-            <button class="mobile-toggle" aria-label="Toggle navigation" aria-expanded="false">
-                <span class="hamburger"></span>
-            </button>
+            <ul class="rd-nav nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="about.html">About</a></li>
+                <li><a href="courses.html" class="active">Courses</a></li>
+                <li><a href="faculties.html">Faculties</a></li>
+                <li><a href="https://attendance-app-22f96.web.app/index.html" target="_blank" rel="noopener noreferrer">Attendance</a></li>
+            </ul>
 
-            <nav class="nav-links">
-                <a href="index.html" class="nav-link">Home</a>
-                <a href="about.html" class="nav-link">About</a>
-                <a href="courses.html" class="nav-link">Courses</a>
-                <a href="faculties.html" class="nav-link">Faculties</a>
-                <a href="https://attendance-app-22f96.web.app/index.html" class="nav-link" target="_blank" rel="noopener noreferrer">Attendance</a>
-            </nav>
+            <div class="rd-header-actions">
+                <button type="button" id="rdThemeToggle" class="rd-theme-toggle" aria-label="Toggle dark mode" title="Toggle Light / Dark Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <a href="admin-login.html" id="nav-login-link" class="rd-login-link">Login</a>
+                <button type="button" class="rd-menu-toggle menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
         </div>
     </header>
 
     <main>
-        <section class="apply-section section bg-darker" id="apply">
-            <div class="container apply-container">
-                <div class="apply-form-wrapper reveal-fade-up">
-                    <div class="section-header text-center">
-                        <span class="subtitle">Enroll Now</span>
-                        <h2 class="section-title">Apply for Course</h2>
-                    </div>
+        <section class="rd-hero-dark" style="padding: 40px 0 48px;">
+            <div class="rd-container">
+                <div class="rd-breadcrumb">
+                    <a href="index.html">Home</a> <span class="rd-breadcrumb-sep" aria-hidden="true">/</span> <a href="courses.html">Courses</a> <span class="rd-breadcrumb-sep" aria-hidden="true">/</span> <span class="rd-breadcrumb-current">Apply</span>
+                </div>
+                <span class="rd-eyebrow-pill">ENROLL NOW</span>
+                <h1 class="rd-hero-title" style="margin-bottom: 10px;">Apply for Course.</h1>
+                <p class="rd-hero-desc" style="margin-bottom: 0;">Fill in your details below and our academy team will contact you shortly.</p>
+            </div>
+        </section>
 
-                    <form id="courseApplyForm" class="contact-form">
-                        <div class="form-group">
+        <section class="rd-section rd-section-soft" id="apply" style="padding: 48px 0 72px;">
+            <div class="rd-container">
+                <div class="rd-form-card" style="max-width: 560px; margin: 0 auto;">
+                    <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.45rem; font-weight: 800; margin: 0 0 6px; color: var(--rd-text-dark);">Course Application</h2>
+                    <p style="color: var(--rd-text-muted); font-size: 0.9rem; margin: 0 0 22px;">Confirm your selected course and enter your contact details.</p>
+
+                    <form id="courseApplyForm">
+                        <div class="rd-field">
                             <label for="applyName">Name</label>
                             <input type="text" id="applyName" name="name" required placeholder="Your Name">
                         </div>
-                        <div class="form-group">
+                        <div class="rd-field">
                             <label for="applyPhone">Mobile Number</label>
                             <input type="tel" id="applyPhone" name="phone" required placeholder="Your Mobile Number">
                         </div>
-                        <div class="form-group">
+                        <div class="rd-field">
                             <label for="applyCourse">Course Detail</label>
-                            <input type="text" id="applyCourse" name="course" readonly>
+                            <input type="text" id="applyCourse" name="course" readonly style="background: var(--rd-bg-soft); font-weight: 600;">
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Submit Application</button>
+                        <button type="submit" class="rd-btn rd-btn-navy" style="width: 100%; margin-top: 8px; padding: 12px 20px;">Submit Application</button>
                     </form>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container footer-container">
-
-        </div>
-        <div class="footer-bottom container">
-            <p>&copy; 2026 Devlop by Armaan. All rights reserved.</p>
+    <footer class="rd-footer">
+        <div class="rd-container">
+            <div class="rd-footer-top">
+                <a href="index.html" class="rd-brand" style="color: #ffffff;">
+                    <span class="rd-brand-badge" style="background: #102a43;">RN</span>
+                    <span class="rd-brand-text">
+                        <span class="rd-brand-name" style="color: #ffffff;">RN-TECH</span>
+                        <span class="rd-brand-sub" style="color: #94a3b8;">COMPUTER ACADEMY</span>
+                    </span>
+                </a>
+                <div class="rd-footer-links">
+                    <a href="courses.html">Courses</a>
+                    <a href="index.html#app-download">Android app</a>
+                    <a href="index.html#contact">Contact</a>
+                    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                </div>
+            </div>
+            <div class="rd-footer-bottom">
+                <span>&copy; 2026 Devlop by Armaan. All rights reserved.</span>
+                <span>Raiyam, Madhubani, Bihar</span>
+            </div>
         </div>
     </footer>
 
