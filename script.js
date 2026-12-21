@@ -481,3 +481,70 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// Mobile Side-Menu Scroll Lock & Same-Page Hash Navigation Fix
+document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.querySelector('.rd-menu-toggle');
+    const navDrawer = document.querySelector('.rd-nav');
+    const backdrop = document.querySelector('.rd-nav-backdrop');
+    if (!toggleBtn || !navDrawer || !backdrop) return;
+
+    let lockedScrollY = 0;
+    let isLocked = false;
+
+    const lockScroll = () => {
+        if (isLocked) return;
+        lockedScrollY = window.scrollY || window.pageYOffset || 0;
+        isLocked = true;
+        document.body.classList.add('rd-menu-open');
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${lockedScrollY}px`;
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+    };
+
+    const unlockScroll = () => {
+        if (!isLocked) return;
+        isLocked = false;
+        document.body.classList.remove('rd-menu-open');
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        window.scrollTo(0, lockedScrollY);
+    };
+
+    const observer = new MutationObserver(() => {
+        if (navDrawer.classList.contains('active')) {
+            lockScroll();
+        } else {
+            unlockScroll();
+        }
+    });
+    observer.observe(navDrawer, { attributes: true, attributeFilter: ['class'] });
+
+    navDrawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', (e) => {
+            const href = link.getAttribute('href') || '';
+            if (href.startsWith('#') && href.length > 1) {
+                e.preventDefault();
+                navDrawer.classList.remove('active');
+                backdrop.classList.remove('active');
+                toggleBtn.setAttribute('aria-expanded', 'false');
+                unlockScroll();
+                const target = document.querySelector(href);
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        });
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 820 && isLocked) {
+            unlockScroll();
+        }
+    });
+});

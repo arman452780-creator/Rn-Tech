@@ -53,6 +53,21 @@
                 grid-template-columns: 1fr;
             }
         }
+        @media (max-width: 640px) {
+            .main-content {
+                padding: 1rem !important;
+                overflow-x: hidden;
+            }
+            .att-card,
+            .att-placeholder-card {
+                padding: 1rem !important;
+            }
+            #instituteSearchInput,
+            #teacherSearchInput,
+            #studentSearchInput {
+                width: 100% !important;
+            }
+        }
         .att-placeholder-card {
             background: rgba(255, 255, 255, 0.03);
             border: 1px dashed rgba(0, 242, 255, 0.28);
