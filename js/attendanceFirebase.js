@@ -15,6 +15,8 @@ import {
     doc,
     getDoc,
     setDoc,
+    updateDoc,
+    writeBatch,
     collection,
     getDocs,
     query,
@@ -328,6 +330,162 @@ export async function createInstitute({ name, code, joinCode }) {
         active: true,
         createdBy: currentUser.uid
     };
+}
+
+export async function updateInstituteName({ instituteId, name }) {
+    const { auth, db } = ensureInitialized();
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanId = String(instituteId ?? '').trim();
+    const cleanName = String(name ?? '').trim();
+    if (!cleanId) throw new Error('Institute ID is required.');
+    if (cleanName.length < 2 || cleanName.length > 120) {
+        throw new Error('Institute name must be between 2 and 120 characters.');
+    }
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'institutes', cleanId), {
+        name: cleanName,
+        updatedAt: serverTimestamp()
+    });
+    batch.update(doc(db, 'public_institutes', cleanId), {
+        name: cleanName,
+        updatedAt: serverTimestamp()
+    });
+    await batch.commit();
+    return { id: cleanId, name: cleanName };
+}
+
+export async function listSignupCourses() {
+    const { db } = ensureInitialized();
+    const snap = await getDocs(collection(db, 'signup_courses'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function createSignupCourse({ name }) {
+    const { auth, db } = ensureInitialized();
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanName = String(name ?? '').trim();
+    if (cleanName.length < 2 || cleanName.length > 80) {
+        throw new Error('Course name must be between 2 and 80 characters.');
+    }
+    const normalizedName = cleanName.toUpperCase();
+    const existing = await listSignupCourses();
+    if (existing.some((c) => c.active !== false && String(c.normalizedName || c.name || '').trim().toUpperCase() === normalizedName)) {
+        throw new Error(`Course "${cleanName}" already exists.`);
+    }
+    const courseRef = doc(collection(db, 'signup_courses'));
+    await setDoc(courseRef, {
+        name: cleanName,
+        normalizedName,
+        active: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+    });
+    return { id: courseRef.id, name: cleanName, normalizedName, active: true };
+}
+
+export async function updateSignupCourse({ courseId, name }) {
+    const { auth, db } = ensureInitialized();
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanId = String(courseId ?? '').trim();
+    const cleanName = String(name ?? '').trim();
+    if (!cleanId || cleanName.length < 2 || cleanName.length > 80) {
+        throw new Error('Valid course ID and name (2–80 chars) are required.');
+    }
+    const normalizedName = cleanName.toUpperCase();
+    const existing = await listSignupCourses();
+    if (existing.some((c) => c.id !== cleanId && c.active !== false && String(c.normalizedName || c.name || '').trim().toUpperCase() === normalizedName)) {
+        throw new Error(`Course "${cleanName}" already exists.`);
+    }
+    await updateDoc(doc(db, 'signup_courses', cleanId), {
+        name: cleanName,
+        normalizedName,
+        updatedAt: serverTimestamp()
+    });
+    return { id: cleanId, name: cleanName, normalizedName };
+}
+
+export async function archiveSignupCourse(courseId) {
+    const { auth, db } = ensureInitialized();
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanId = String(courseId ?? '').trim();
+    if (!cleanId) throw new Error('Course ID is required.');
+    await updateDoc(doc(db, 'signup_courses', cleanId), {
+        active: false,
+        updatedAt: serverTimestamp()
+    });
+    return { id: cleanId, active: false };
+}
+
+export async function listInstituteCourses(instituteId) {
+    const { db } = ensureInitialized();
+    const cleanInstId = String(instituteId ?? '').trim();
+    if (!cleanInstId) return [];
+    const snap = await getDocs(collection(db, 'institutes', cleanInstId, 'courses'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+export async function createInstituteCourse({ instituteId, name }) {
+    const { auth, db } = ensureInitialized();
+    if (!auth.currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanInstId = String(instituteId ?? '').trim();
+    const cleanName = String(name ?? '').trim();
+    if (!cleanInstId) throw new Error('Institute ID is required.');
+    if (cleanName.length < 2 || cleanName.length > 80) {
+        throw new Error('Course name must be between 2 and 80 characters.');
+    }
+    const normalizedName = cleanName.toUpperCase();
+    const existing = await listInstituteCourses(cleanInstId);
+    if (existing.some((c) => c.active !== false && String(c.normalizedName || c.name || '').trim().toUpperCase() === normalizedName)) {
+        throw new Error(`Course "${cleanName}" already exists in this institute.`);
+    }
+    const courseRef = doc(collection(db, 'institutes', cleanInstId, 'courses'));
+    await setDoc(courseRef, {
+        name: cleanName,
+        normalizedName,
+        active: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+    });
+    return { id: courseRef.id, name: cleanName, normalizedName, active: true };
+}
+
+export async function updateInstituteCourse({ instituteId, courseId, name }) {
+    const { auth, db } = ensureInitialized();
+    if (!auth.currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanInstId = String(instituteId ?? '').trim();
+    const cleanId = String(courseId ?? '').trim();
+    const cleanName = String(name ?? '').trim();
+    if (!cleanInstId || !cleanId || cleanName.length < 2 || cleanName.length > 80) {
+        throw new Error('Valid institute, course ID, and name (2–80 chars) are required.');
+    }
+    const normalizedName = cleanName.toUpperCase();
+    const existing = await listInstituteCourses(cleanInstId);
+    if (existing.some((c) => c.id !== cleanId && c.active !== false && String(c.normalizedName || c.name || '').trim().toUpperCase() === normalizedName)) {
+        throw new Error(`Course "${cleanName}" already exists in this institute.`);
+    }
+    await updateDoc(doc(db, 'institutes', cleanInstId, 'courses', cleanId), {
+        name: cleanName,
+        normalizedName,
+        updatedAt: serverTimestamp()
+    });
+    return { id: cleanId, name: cleanName, normalizedName };
+}
+
+export async function archiveInstituteCourse({ instituteId, courseId }) {
+    const { auth, db } = ensureInitialized();
+    if (!auth.currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const cleanInstId = String(instituteId ?? '').trim();
+    const cleanId = String(courseId ?? '').trim();
+    if (!cleanInstId || !cleanId) throw new Error('Institute ID and Course ID are required.');
+    await updateDoc(doc(db, 'institutes', cleanInstId, 'courses', cleanId), {
+        active: false,
+        updatedAt: serverTimestamp()
+    });
+    return { id: cleanId, active: false };
 }
 
 export async function getInstituteJoinCode(instituteId) {

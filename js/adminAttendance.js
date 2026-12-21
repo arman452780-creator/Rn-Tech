@@ -11,7 +11,16 @@ import {
     assignTeacherToInstitute,
     unassignTeacherFromInstitute,
     linkTeacherByUid,
-    listStudentsByInstitute
+    listStudentsByInstitute,
+    listSignupCourses,
+    createSignupCourse,
+    updateSignupCourse,
+    archiveSignupCourse,
+    updateInstituteName,
+    listInstituteCourses,
+    createInstituteCourse,
+    updateInstituteCourse,
+    archiveInstituteCourse
 } from './attendanceFirebase.js';
 
 const configNoticeCard = document.getElementById('attendanceConfigCard');
@@ -94,6 +103,7 @@ async function refreshInstitutesList() {
                     <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" data-edit-inst-name="${escapeHtml(inst.id)}" data-inst-name="${escapeHtml(inst.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit Name</button>
                     <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
                     <button type="button" class="btn btn-outline btn-sm" data-toggle-join-code="${escapeHtml(inst.id)}" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;">Show Join Code</button>
                     <span data-join-code-value="${escapeHtml(inst.id)}" style="display: none; font-family: monospace; font-size: 0.82rem; color: #00f2ff; padding: 0.2rem 0.45rem; border-radius: 6px; background: rgba(0, 242, 255, 0.08);"></span>
@@ -470,6 +480,7 @@ async function handleAuthUser(user) {
     showOnly(dashboardSection);
     await refreshInstitutesList();
     await refreshTeachersList();
+    if (typeof refreshCoursesList === 'function') await refreshCoursesList();
 }
 
 function init() {
@@ -850,7 +861,10 @@ if (instituteSearchInput) {
                     <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(inst.name)}</div>
                     <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
                 </div>
-                <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <button type="button" class="btn btn-outline btn-sm" data-edit-inst-name="${escapeHtml(inst.id)}" data-inst-name="${escapeHtml(inst.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit Name</button>
+                    <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+                </div>
             </div>
         `).join('');
     });
@@ -905,7 +919,10 @@ function renderInstitutesFooter() {
                     <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(inst.name)}</div>
                     <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
                 </div>
-                <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <button type="button" class="btn btn-outline btn-sm" data-edit-inst-name="${escapeHtml(inst.id)}" data-inst-name="${escapeHtml(inst.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit Name</button>
+                    <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
+                </div>
             </div>
         `).join('');
     }
@@ -924,5 +941,339 @@ if (instituteSearchInput) {
     instituteSearchInput.addEventListener('input', () => {
         institutesPage = 1;
         renderInstitutesFooter();
+    });
+}
+
+// Shared Student Signup Courses Management
+const coursesListEl = document.getElementById('coursesList');
+const addCourseForm = document.getElementById('addCourseForm');
+const courseNameInput = document.getElementById('courseNameInput');
+const addCourseBtn = document.getElementById('addCourseBtn');
+const courseFormStatus = document.getElementById('courseFormStatus');
+const removeCourseModal = document.getElementById('removeCourseModal');
+const removeCourseModalText = document.getElementById('removeCourseModalText');
+const closeRemoveCourseModal = document.getElementById('closeRemoveCourseModal');
+const cancelRemoveCourseBtn = document.getElementById('cancelRemoveCourseBtn');
+const confirmRemoveCourseBtn = document.getElementById('confirmRemoveCourseBtn');
+let pendingRemoveCourseId = null;
+
+async function refreshCoursesList() {
+    if (!coursesListEl) return;
+    coursesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading courses...</div>';
+    try {
+        const all = await listSignupCourses();
+        const activeCourses = all.filter((c) => c.active !== false);
+        if (!activeCourses.length) {
+            coursesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No active courses yet.</div>';
+            return;
+        }
+        coursesListEl.innerHTML = activeCourses.map((c) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0.85rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;">
+                <span style="font-weight: 600; color: #f8fafc;">${escapeHtml(c.name)}</span>
+                <div style="display: flex; align-items: center; gap: 0.45rem;">
+                    <button type="button" class="btn btn-outline btn-sm" data-edit-course="${escapeHtml(c.id)}" data-course-name="${escapeHtml(c.name)}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">Edit</button>
+                    <button type="button" class="btn btn-sm" data-remove-course="${escapeHtml(c.id)}" data-course-name="${escapeHtml(c.name)}" style="padding: 0.3rem 0.7rem; font-size: 0.78rem; background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35);">Remove</button>
+                </div>
+            </div>
+        `).join('');
+
+        coursesListEl.querySelectorAll('[data-edit-course]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const courseId = btn.getAttribute('data-edit-course');
+                const oldName = btn.getAttribute('data-course-name') || '';
+                const nextName = window.prompt('Edit course name (affects future signups only):', oldName);
+                if (nextName === null || nextName.trim() === oldName.trim()) return;
+                try {
+                    await updateSignupCourse({ courseId, name: nextName });
+                    if (courseFormStatus) {
+                        courseFormStatus.style.color = '#34d399';
+                        courseFormStatus.textContent = `Course updated to "${nextName.trim()}".`;
+                    }
+                    await refreshCoursesList();
+                } catch (err) {
+                    if (courseFormStatus) {
+                        courseFormStatus.style.color = '#f87171';
+                        courseFormStatus.textContent = err?.message || 'Failed to update course.';
+                    }
+                }
+            });
+        });
+
+        coursesListEl.querySelectorAll('[data-remove-course]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                pendingRemoveCourseId = btn.getAttribute('data-remove-course');
+                const cName = btn.getAttribute('data-course-name') || 'this course';
+                if (removeCourseModalText) {
+                    removeCourseModalText.textContent = `Archive "${cName}"? It will disappear from Select Course for all future student signups, while existing students keep their course history.`;
+                }
+                if (removeCourseModal) removeCourseModal.style.display = 'flex';
+                cancelRemoveCourseBtn?.focus();
+            });
+        });
+    } catch (err) {
+        coursesListEl.innerHTML = `<div style="color: #f87171; font-size: 0.85rem;">Failed to load courses: ${escapeHtml(err?.message || 'Permission denied')}</div>`;
+    }
+}
+
+if (addCourseForm) {
+    const idleAddCourseHtml = addCourseBtn ? addCourseBtn.innerHTML : '';
+    addCourseForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (courseFormStatus) courseFormStatus.textContent = '';
+        setButtonBusy(addCourseBtn, true, 'Adding...', idleAddCourseHtml);
+        try {
+            const created = await createSignupCourse({ name: courseNameInput?.value });
+            if (courseFormStatus) {
+                courseFormStatus.style.color = '#34d399';
+                courseFormStatus.textContent = `Course "${created.name}" added.`;
+            }
+            addCourseForm.reset();
+            await refreshCoursesList();
+        } catch (err) {
+            if (courseFormStatus) {
+                courseFormStatus.style.color = '#f87171';
+                courseFormStatus.textContent = err?.message || 'Failed to add course.';
+            }
+        } finally {
+            setButtonBusy(addCourseBtn, false, 'Adding...', idleAddCourseHtml);
+        }
+    });
+}
+
+if (removeCourseModal) {
+    const closeCourseModal = () => {
+        pendingRemoveCourseId = null;
+        removeCourseModal.style.display = 'none';
+    };
+    closeRemoveCourseModal?.addEventListener('click', closeCourseModal);
+    cancelRemoveCourseBtn?.addEventListener('click', closeCourseModal);
+    removeCourseModal.addEventListener('click', (e) => {
+        if (e.target === removeCourseModal) closeCourseModal();
+    });
+    confirmRemoveCourseBtn?.addEventListener('click', async () => {
+        if (!pendingRemoveCourseId) return;
+        const id = pendingRemoveCourseId;
+        confirmRemoveCourseBtn.disabled = true;
+        confirmRemoveCourseBtn.textContent = 'Removing...';
+        try {
+            await archiveSignupCourse(id);
+            closeCourseModal();
+            await refreshCoursesList();
+        } catch (err) {
+            if (courseFormStatus) {
+                courseFormStatus.style.color = '#f87171';
+                courseFormStatus.textContent = err?.message || 'Failed to remove course.';
+            }
+            closeCourseModal();
+        } finally {
+            confirmRemoveCourseBtn.disabled = false;
+            confirmRemoveCourseBtn.textContent = 'Remove';
+        }
+    });
+}
+
+// Edit Institute Name Modal & Handler
+const editInstituteNameModal = document.getElementById('editInstituteNameModal');
+const editInstituteNameForm = document.getElementById('editInstituteNameForm');
+const editInstituteNameInput = document.getElementById('editInstituteNameInput');
+const editInstituteNameError = document.getElementById('editInstituteNameError');
+const closeEditInstituteModal = document.getElementById('closeEditInstituteModal');
+const cancelEditInstituteBtn = document.getElementById('cancelEditInstituteBtn');
+const saveEditInstituteBtn = document.getElementById('saveEditInstituteBtn');
+let pendingEditInstituteId = null;
+
+if (institutesListEl && editInstituteNameModal) {
+    institutesListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-edit-inst-name]');
+        if (!btn) return;
+        pendingEditInstituteId = btn.getAttribute('data-edit-inst-name');
+        if (editInstituteNameInput) editInstituteNameInput.value = btn.getAttribute('data-inst-name') || '';
+        if (editInstituteNameError) editInstituteNameError.textContent = '';
+        editInstituteNameModal.style.display = 'flex';
+        editInstituteNameInput?.focus();
+    });
+
+    const closeEditInst = () => {
+        pendingEditInstituteId = null;
+        editInstituteNameModal.style.display = 'none';
+    };
+    closeEditInstituteModal?.addEventListener('click', closeEditInst);
+    cancelEditInstituteBtn?.addEventListener('click', closeEditInst);
+    editInstituteNameModal.addEventListener('click', (e) => {
+        if (e.target === editInstituteNameModal) closeEditInst();
+    });
+
+    editInstituteNameForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!pendingEditInstituteId) return;
+        if (editInstituteNameError) editInstituteNameError.textContent = '';
+        saveEditInstituteBtn.disabled = true;
+        saveEditInstituteBtn.textContent = 'Saving...';
+        try {
+            await updateInstituteName({
+                instituteId: pendingEditInstituteId,
+                name: editInstituteNameInput?.value
+            });
+            closeEditInst();
+            await refreshInstitutesList();
+            await refreshTeachersList();
+        } catch (err) {
+            if (editInstituteNameError) {
+                editInstituteNameError.textContent = err?.message || 'Failed to update institute name.';
+            }
+        } finally {
+            saveEditInstituteBtn.disabled = false;
+            saveEditInstituteBtn.textContent = 'Save';
+        }
+    });
+}
+
+// Per-Institute Manage Courses Modal
+const manageInstCoursesModal = document.getElementById('manageInstituteCoursesModal');
+const manageInstCoursesTitle = document.getElementById('manageInstCoursesTitle');
+const closeManageInstCoursesModal = document.getElementById('closeManageInstCoursesModal');
+const addInstCourseForm = document.getElementById('addInstCourseForm');
+const instCourseNameInput = document.getElementById('instCourseNameInput');
+const addInstCourseBtn = document.getElementById('addInstCourseBtn');
+const instCourseFormStatus = document.getElementById('instCourseFormStatus');
+const instCoursesListEl = document.getElementById('instCoursesList');
+let activeManageCoursesInstId = null;
+
+async function refreshManageInstituteCourses() {
+    if (!instCoursesListEl || !activeManageCoursesInstId) return;
+    instCoursesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading courses...</div>';
+    try {
+        const all = await listInstituteCourses(activeManageCoursesInstId);
+        const active = all.filter((c) => c.active !== false);
+        if (!active.length) {
+            instCoursesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">No active courses for this institute yet.</div>';
+            return;
+        }
+        instCoursesListEl.innerHTML = active.map((c) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.55rem 0.8rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap;">
+                <span style="font-weight: 600; color: #f8fafc;">${escapeHtml(c.name)}</span>
+                <div style="display: flex; align-items: center; gap: 0.45rem;">
+                    <button type="button" class="btn btn-outline btn-sm" data-edit-inst-course="${escapeHtml(c.id)}" data-course-name="${escapeHtml(c.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit</button>
+                    <button type="button" class="btn btn-sm" data-remove-inst-course="${escapeHtml(c.id)}" data-course-name="${escapeHtml(c.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem; background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35);">Remove</button>
+                </div>
+            </div>
+        `).join('');
+
+        instCoursesListEl.querySelectorAll('[data-edit-inst-course]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const courseId = btn.getAttribute('data-edit-inst-course');
+                const oldName = btn.getAttribute('data-course-name') || '';
+                const nextName = window.prompt('Edit course name (affects future signups only):', oldName);
+                if (nextName === null || nextName.trim() === oldName.trim()) return;
+                try {
+                    await updateInstituteCourse({ instituteId: activeManageCoursesInstId, courseId, name: nextName });
+                    if (instCourseFormStatus) {
+                        instCourseFormStatus.style.color = '#34d399';
+                        instCourseFormStatus.textContent = `Course updated to "${nextName.trim()}".`;
+                    }
+                    await refreshManageInstituteCourses();
+                } catch (err) {
+                    if (instCourseFormStatus) {
+                        instCourseFormStatus.style.color = '#f87171';
+                        instCourseFormStatus.textContent = err?.message || 'Failed to update course.';
+                    }
+                }
+            });
+        });
+
+        instCoursesListEl.querySelectorAll('[data-remove-inst-course]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const courseId = btn.getAttribute('data-remove-inst-course');
+                const cName = btn.getAttribute('data-course-name') || 'this course';
+                if (!removeCourseModal || !removeCourseModalText) return;
+                removeCourseModalText.textContent = `Archive "${cName}" for this institute? It will disappear from Select Course for future signups, while existing students keep their history.`;
+                removeCourseModal.style.display = 'flex';
+                const onConfirm = async () => {
+                    confirmRemoveCourseBtn.removeEventListener('click', onConfirm);
+                    try {
+                        await archiveInstituteCourse({ instituteId: activeManageCoursesInstId, courseId });
+                        removeCourseModal.style.display = 'none';
+                        await refreshManageInstituteCourses();
+                    } catch (err) {
+                        if (instCourseFormStatus) {
+                            instCourseFormStatus.style.color = '#f87171';
+                            instCourseFormStatus.textContent = err?.message || 'Failed to remove course.';
+                        }
+                        removeCourseModal.style.display = 'none';
+                    }
+                };
+                confirmRemoveCourseBtn?.addEventListener('click', onConfirm, { once: true });
+            });
+        });
+    } catch (err) {
+        instCoursesListEl.innerHTML = `<div style="color: #f87171; font-size: 0.85rem;">Failed to load courses: ${escapeHtml(err?.message || 'Permission denied')}</div>`;
+    }
+}
+
+const openManageCoursesBtn = document.getElementById('openManageCoursesBtn');
+const manageCourseInstituteSelect = document.getElementById('manageCourseInstituteSelect');
+
+if (openManageCoursesBtn && manageInstCoursesModal) {
+    openManageCoursesBtn.addEventListener('click', () => {
+        activeManageCoursesInstId = null;
+        if (manageInstCoursesTitle) manageInstCoursesTitle.textContent = 'Manage Courses';
+        if (instCourseFormStatus) instCourseFormStatus.textContent = '';
+        if (addInstCourseForm) addInstCourseForm.style.display = 'none';
+        if (instCoursesListEl) instCoursesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Select an institute above to manage its courses.</div>';
+        if (manageCourseInstituteSelect) {
+            manageCourseInstituteSelect.innerHTML = '<option value="">Select institute...</option>' +
+                cachedInstitutes.map((inst) => `<option value="${escapeHtml(inst.id)}">${escapeHtml(inst.name)} (${escapeHtml(inst.normalizedCode || inst.code)})</option>`).join('');
+            manageCourseInstituteSelect.value = '';
+        }
+        manageInstCoursesModal.style.display = 'flex';
+    });
+
+    manageCourseInstituteSelect?.addEventListener('change', () => {
+        const instId = manageCourseInstituteSelect.value;
+        activeManageCoursesInstId = instId || null;
+        if (instCourseFormStatus) instCourseFormStatus.textContent = '';
+        if (!activeManageCoursesInstId) {
+            if (manageInstCoursesTitle) manageInstCoursesTitle.textContent = 'Manage Courses';
+            if (addInstCourseForm) addInstCourseForm.style.display = 'none';
+            if (instCoursesListEl) instCoursesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Select an institute above to manage its courses.</div>';
+            return;
+        }
+        const chosen = cachedInstitutes.find((i) => i.id === activeManageCoursesInstId);
+        if (manageInstCoursesTitle) manageInstCoursesTitle.textContent = `Manage Courses — ${chosen ? chosen.name : 'Institute'}`;
+        if (addInstCourseForm) addInstCourseForm.style.display = 'flex';
+        refreshManageInstituteCourses();
+    });
+    const closeManage = () => {
+        activeManageCoursesInstId = null;
+        manageInstCoursesModal.style.display = 'none';
+    };
+    closeManageInstCoursesModal?.addEventListener('click', closeManage);
+    manageInstCoursesModal.addEventListener('click', (e) => {
+        if (e.target === manageInstCoursesModal) closeManage();
+    });
+    addInstCourseForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeManageCoursesInstId) return;
+        if (instCourseFormStatus) instCourseFormStatus.textContent = '';
+        addInstCourseBtn.disabled = true;
+        try {
+            const created = await createInstituteCourse({
+                instituteId: activeManageCoursesInstId,
+                name: instCourseNameInput?.value
+            });
+            if (instCourseFormStatus) {
+                instCourseFormStatus.style.color = '#34d399';
+                instCourseFormStatus.textContent = `Course "${created.name}" added.`;
+            }
+            addInstCourseForm.reset();
+            await refreshManageInstituteCourses();
+        } catch (err) {
+            if (instCourseFormStatus) {
+                instCourseFormStatus.style.color = '#f87171';
+                instCourseFormStatus.textContent = err?.message || 'Failed to add course.';
+            }
+        } finally {
+            addInstCourseBtn.disabled = false;
+        }
     });
 }
