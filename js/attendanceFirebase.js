@@ -332,6 +332,84 @@ export async function createInstitute({ name, code, joinCode }) {
     };
 }
 
+export const DISPLAY_NAME_FONTS = new Set(['original','modern','bold','italic','serif','mono','rounded','condensed','wide','elegant']);
+export const DISPLAY_NAME_STYLES = new Set(['classic','gradient','soft','pulse','neon','wave','float','underline','glint','breathe','static']);
+export const DISPLAY_NAME_FX = new Set(['none','electric','neon','halo','holo','depth','chrome','frost','outline','emboss','spark','shadow']);
+export const DISPLAY_NAME_DEFAULTS = {
+    c1: '#7856ef',
+    c2: '#ffffff',
+    c3: '#326cff',
+    style: 'classic',
+    style2: 'static',
+    font1: 'original',
+    font2: 'original',
+    fx1: 'none',
+    fx2: 'none',
+    ec1: '#38c7ff',
+    ec2: '#ff4ecb'
+};
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function validateDisplayNamePayload(raw) {
+    const p1 = String(raw?.p1 ?? '').trim();
+    const p2 = String(raw?.p2 ?? '').trim();
+    if (!p1 && !p2) {
+        throw new Error('Enter at least one display name part.');
+    }
+    const normHex = (val, fallback) => {
+        const s = String(val ?? '').trim();
+        return HEX_COLOR_RE.test(s) ? s.toLowerCase() : fallback;
+    };
+    const normEnum = (val, set) => {
+        const s = String(val ?? '').trim();
+        if (!set.has(s)) throw new Error('Invalid display name preset: ' + s);
+        return s;
+    };
+    return {
+        p1,
+        p2,
+        c1: HEX_COLOR_RE.test(String(raw?.c1 ?? '').trim()) ? String(raw.c1).trim().toLowerCase() : (() => { throw new Error('Invalid Part 1 color.'); })(),
+        c2: HEX_COLOR_RE.test(String(raw?.c2 ?? '').trim()) ? String(raw.c2).trim().toLowerCase() : (() => { throw new Error('Invalid Part 2 color.'); })(),
+        c3: HEX_COLOR_RE.test(String(raw?.c3 ?? '').trim()) ? String(raw.c3).trim().toLowerCase() : (() => { throw new Error('Invalid underline color.'); })(),
+        ec1: normHex(raw?.ec1, DISPLAY_NAME_DEFAULTS.ec1),
+        ec2: normHex(raw?.ec2, DISPLAY_NAME_DEFAULTS.ec2),
+        font1: normEnum(raw?.font1 ?? 'original', DISPLAY_NAME_FONTS),
+        font2: normEnum(raw?.font2 ?? 'original', DISPLAY_NAME_FONTS),
+        style: normEnum(raw?.style ?? 'classic', DISPLAY_NAME_STYLES),
+        style2: normEnum(raw?.style2 ?? 'static', DISPLAY_NAME_STYLES),
+        fx1: normEnum(raw?.fx1 ?? 'none', DISPLAY_NAME_FX),
+        fx2: normEnum(raw?.fx2 ?? 'none', DISPLAY_NAME_FX)
+    };
+}
+
+export async function getInstituteDisplayName(instituteId) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId) return null;
+    const { db } = ensureInitialized();
+    try {
+        const snap = await getDoc(doc(db, 'institutes', cleanId, 'settings', 'displayName'));
+        return snap.exists() ? snap.data() : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+export async function saveInstituteDisplayName(instituteId, rawPayload) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId) throw new Error('Missing institute ID.');
+    const { auth, db } = ensureInitialized();
+    const currentUser = auth.currentUser;
+    if (!currentUser?.uid) throw new Error('You must be signed in as Central Admin.');
+    const clean = validateDisplayNamePayload(rawPayload);
+    await setDoc(doc(db, 'institutes', cleanId, 'settings', 'displayName'), {
+        ...clean,
+        updatedAt: serverTimestamp(),
+        updatedBy: currentUser.uid
+    });
+    return clean;
+}
+
 export async function updateInstituteName({ instituteId, name }) {
     const { auth, db } = ensureInitialized();
     const currentUser = auth.currentUser;

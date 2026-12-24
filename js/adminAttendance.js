@@ -17,6 +17,9 @@ import {
     updateSignupCourse,
     archiveSignupCourse,
     updateInstituteName,
+    DISPLAY_NAME_DEFAULTS,
+    getInstituteDisplayName,
+    saveInstituteDisplayName,
     listInstituteCourses,
     createInstituteCourse,
     updateInstituteCourse,
@@ -89,6 +92,8 @@ async function refreshInstitutesList() {
     institutesListEl.innerHTML = '<div style="color: var(--rn-text-muted); font-size: 0.85rem;">Loading institutes...</div>';
     try {
         const items = await listInstitutes();
+        const dnList = await Promise.all(items.map((inst) => getInstituteDisplayName(inst.id)));
+        items.forEach((inst, idx) => { inst.displayName = dnList[idx] || null; });
         cachedInstitutes = items;
         renderStudentInstituteTabs(items);
         if (typeof renderInstitutesFooter === 'function') renderInstitutesFooter();
@@ -102,8 +107,11 @@ async function refreshInstitutesList() {
                     <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(inst.name)}</div>
                     <div style="font-size: 0.78rem; color: var(--rn-text-muted);">Code: <strong style="color: #00f2ff;">${escapeHtml(inst.normalizedCode || inst.code)}</strong></div>
                 </div>
+                <div class="dn-display-slot">
+                    <div class="dn-small-preview" data-dn-preview="${escapeHtml(inst.id)}"></div>
+                    <button type="button" class="dn-showname" data-open-display-name="${escapeHtml(inst.id)}">Display Name</button>
+                </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-outline btn-sm" data-edit-inst-name="${escapeHtml(inst.id)}" data-inst-name="${escapeHtml(inst.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit Name</button>
                     <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
                     <button type="button" class="btn btn-outline btn-sm" data-toggle-join-code="${escapeHtml(inst.id)}" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;">Show Join Code</button>
                     <span data-join-code-value="${escapeHtml(inst.id)}" style="display: none; font-family: monospace; font-size: 0.82rem; color: #00f2ff; padding: 0.2rem 0.45rem; border-radius: 6px; background: rgba(0, 242, 255, 0.08);"></span>
@@ -1277,3 +1285,211 @@ if (openManageCoursesBtn && manageInstCoursesModal) {
         }
     });
 }
+
+
+// V10 Institute Display Name Modal Controller
+(() => {
+    const dnModal = document.getElementById('displayNameModal');
+    if (!dnModal || !institutesListEl) return;
+    const g = (x) => document.getElementById(x);
+    const p1 = g('dnP1'), p2 = g('dnP2'), c1 = g('dnC1'), c2 = g('dnC2'), c3 = g('dnC3');
+    const styleSelect = g('dnStyleSelect'), styleSelect2 = g('dnStyleSelect2');
+    const font1 = g('dnFont1'), font2 = g('dnFont2'), fx1 = g('dnFx1'), fx2 = g('dnFx2');
+    const ec1 = g('dnEc1'), ec2 = g('dnEc2');
+    const dnSub = g('dnInstituteSub'), dnError = g('dnError'), dnSave = g('dnSave'), dnCancel = g('dnCancel'), dnToast = g('dnToast');
+    let activeInstId = null;
+
+    const descriptions = {
+        classic: 'The original shine and flowing underline.',
+        gradient: 'A continuous two-color gradient moves across the text.',
+        soft: 'A calm glow brightens and softens.',
+        pulse: 'The animated text gently expands and contracts.',
+        neon: 'A luminous neon highlight sweeps through the accent.',
+        wave: 'The two text parts rise slightly in sequence.',
+        float: 'The whole wordmark floats subtly.',
+        underline: 'The colored underline expands and contracts.',
+        glint: 'A narrow bright glint moves across the text.',
+        breathe: 'The wordmark brightness rises and settles.',
+        static: 'No movement; selected colors remain fixed.'
+    };
+
+    const isRnTechInst = (inst) => {
+        const code = String(inst?.normalizedCode || inst?.code || '').trim().toUpperCase();
+        const name = String(inst?.name || '').trim().toUpperCase();
+        return code === 'RN01' || code === 'RN-TECH' || name.includes('RN-TECH');
+    };
+
+    const getEffectiveConfig = (inst) => {
+        const saved = inst?.displayName;
+        if (saved && (saved.p1 || saved.p2)) {
+            return { ...DISPLAY_NAME_DEFAULTS, ...saved };
+        }
+        if (isRnTechInst(inst)) {
+            return { ...DISPLAY_NAME_DEFAULTS, p1: 'RN-', p2: 'TECH' };
+        }
+        return {
+            ...DISPLAY_NAME_DEFAULTS,
+            p1: String(inst?.normalizedCode || inst?.code || inst?.name || '').trim(),
+            p2: ''
+        };
+    };
+
+    function renderRowSmallPreviews() {
+        cachedInstitutes.forEach((inst) => {
+            const pr = institutesListEl.querySelector(`[data-dn-preview="${CSS.escape(inst.id)}"]`);
+            if (!pr) return;
+            pr.replaceChildren();
+            const cfg = getEffectiveConfig(inst);
+            for (const [v, col] of [[cfg.p1, cfg.c1], [cfg.p2, cfg.c2]]) {
+                if (!v) continue;
+                const s = document.createElement('b');
+                s.style.color = col;
+                s.textContent = v;
+                pr.append(s);
+            }
+        });
+    }
+
+    new MutationObserver(renderRowSmallPreviews).observe(institutesListEl, { childList: true });
+    renderRowSmallPreviews();
+
+    function updatePreview() {
+        const x = g('dnPreview');
+        const a = styleSelect.value, b = styleSelect2.value;
+        x.querySelector('.part1').dataset.effect = a;
+        x.querySelector('.part2').dataset.effect = b;
+        x.querySelector('.part1').dataset.font = font1.value;
+        x.querySelector('.part2').dataset.font = font2.value;
+        x.querySelector('.fx1').dataset.fx = fx1.value;
+        x.querySelector('.fx2').dataset.fx = fx2.value;
+        x.style.setProperty('--ec1', ec1.value);
+        x.style.setProperty('--ec2', ec2.value);
+        g('dnEhex1').textContent = ec1.value.toUpperCase();
+        g('dnEhex2').textContent = ec2.value.toUpperCase();
+        x.querySelector('.fx1').style.display = p1.value ? 'inline-block' : 'none';
+        x.querySelector('.fx2').style.display = p2.value ? 'inline-block' : 'none';
+        const active = [p1.value.trim() ? a : 'static', p2.value.trim() ? b : 'static'];
+        x.dataset.line = active.includes('underline') ? 'sweep' : active.every((v) => v === 'static') ? 'static' : 'classic';
+        g('dnStyleHelp').textContent = descriptions[a] || '';
+        g('dnStyleHelp2').textContent = descriptions[b] || '';
+        x.style.setProperty('--c1', c1.value);
+        x.style.setProperty('--c2', c2.value);
+        x.style.setProperty('--line', c3.value);
+        x.querySelector('.part1').textContent = p1.value;
+        x.querySelector('.part2').textContent = (p1.value && p2.value && (p1.value.includes(' ') || p2.value.includes(' ')) ? ' ' : '') + p2.value;
+        x.querySelector('.part1').style.display = p1.value ? (['pulse', 'wave', 'float'].includes(a) ? 'inline-block' : 'inline') : 'none';
+        x.querySelector('.part2').style.display = p2.value ? (['pulse', 'wave', 'float'].includes(b) ? 'inline-block' : 'inline') : 'none';
+        const len = p1.value.length + p2.value.length;
+        x.style.fontSize = (len <= 9 ? 29 : len <= 20 ? 23 : len <= 38 ? 18 : 14) + 'px';
+        x.querySelector('.part2').style.letterSpacing = len > 20 ? 'normal' : '.08em';
+        g('dnHex1').textContent = c1.value.toUpperCase();
+        g('dnHex2').textContent = c2.value.toUpperCase();
+        g('dnHex3').textContent = c3.value.toUpperCase();
+    }
+
+    institutesListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-display-name]');
+        if (!btn) return;
+        const instId = btn.getAttribute('data-open-display-name');
+        const inst = cachedInstitutes.find((it) => it.id === instId);
+        if (!inst) return;
+        activeInstId = instId;
+        const x = getEffectiveConfig(inst);
+        dnSub.textContent = `${inst.name} • ${inst.normalizedCode || inst.code || ''}`;
+        const offInp = g('dnOfficialNameInput'), offErr = g('dnOfficialNameError');
+        if (offInp) offInp.value = inst.name || '';
+        if (offErr) offErr.textContent = '';
+        p1.value = x.p1 || '';
+        p2.value = x.p2 || '';
+        c1.value = x.c1;
+        c2.value = x.c2;
+        c3.value = x.c3;
+        styleSelect.value = x.style;
+        styleSelect2.value = x.style2;
+        font1.value = x.font1;
+        font2.value = x.font2;
+        fx1.value = x.fx1;
+        fx2.value = x.fx2;
+        ec1.value = x.ec1;
+        ec2.value = x.ec2;
+        dnError.textContent = '';
+        updatePreview();
+        dnModal.classList.add('open');
+        p1.focus();
+    });
+
+    [p1, p2, c1, c2, c3, styleSelect, styleSelect2, font1, font2, fx1, fx2, ec1, ec2].forEach((el) => {
+        el.addEventListener('input', updatePreview);
+        el.addEventListener('change', updatePreview);
+    });
+    const dnSaveOfficialNameBtn = g('dnSaveOfficialNameBtn');
+    if (dnSaveOfficialNameBtn) {
+        dnSaveOfficialNameBtn.addEventListener('click', async () => {
+            if (!activeInstId) return;
+            const offInp = g('dnOfficialNameInput');
+            const offErr = g('dnOfficialNameError');
+            const nextName = String(offInp ? offInp.value : '').trim();
+            if (offErr) offErr.textContent = '';
+            if (nextName.length < 2 || nextName.length > 120) {
+                if (offErr) offErr.textContent = 'Institute name must be between 2 and 120 characters.';
+                return;
+            }
+            dnSaveOfficialNameBtn.disabled = true;
+            dnSaveOfficialNameBtn.textContent = 'Saving...';
+            try {
+                await updateInstituteName({ instituteId: activeInstId, name: nextName });
+                const inst = cachedInstitutes.find((it) => it.id === activeInstId);
+                if (inst) {
+                    inst.name = nextName;
+                    dnSub.textContent = `${inst.name} • ${inst.normalizedCode || inst.code || ''}`;
+                }
+                await refreshInstitutesList();
+                await refreshTeachersList();
+                dnToast.textContent = 'Official institute name updated.';
+                dnToast.style.display = 'block';
+                setTimeout(() => { dnToast.style.display = 'none'; dnToast.textContent = 'Display Name saved.'; }, 2100);
+            } catch (err) {
+                if (offErr) offErr.textContent = err?.message || 'Failed to update institute name.';
+            } finally {
+                dnSaveOfficialNameBtn.disabled = false;
+                dnSaveOfficialNameBtn.textContent = 'Save Official Name';
+            }
+        });
+    }
+
+    dnCancel.addEventListener('click', () => dnModal.classList.remove('open'));
+    dnModal.addEventListener('click', (e) => { if (e.target === dnModal) dnModal.classList.remove('open'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dnModal.classList.contains('open')) dnModal.classList.remove('open'); });
+
+    dnSave.addEventListener('click', async () => {
+        if (!activeInstId) return;
+        if (!p1.value.trim() && !p2.value.trim()) {
+            dnError.textContent = 'Enter at least one display name part.';
+            return;
+        }
+        dnError.textContent = '';
+        dnSave.disabled = true;
+        dnSave.textContent = 'Saving...';
+        try {
+            const saved = await saveInstituteDisplayName(activeInstId, {
+                p1: p1.value, p2: p2.value,
+                c1: c1.value, c2: c2.value, c3: c3.value,
+                style: styleSelect.value, style2: styleSelect2.value,
+                font1: font1.value, font2: font2.value,
+                fx1: fx1.value, fx2: fx2.value,
+                ec1: ec1.value, ec2: ec2.value
+            });
+            const inst = cachedInstitutes.find((it) => it.id === activeInstId);
+            if (inst) inst.displayName = saved;
+            renderRowSmallPreviews();
+            dnModal.classList.remove('open');
+            dnToast.style.display = 'block';
+            setTimeout(() => { dnToast.style.display = 'none'; }, 2100);
+        } catch (err) {
+            dnError.textContent = err?.message || 'Failed to save display name.';
+        } finally {
+            dnSave.disabled = false;
+            dnSave.textContent = 'Save Display Name';
+        }
+    });
+})();

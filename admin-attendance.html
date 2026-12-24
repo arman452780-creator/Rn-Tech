@@ -282,6 +282,89 @@
             max-height: 420px;
             opacity: 1;
         }
+
+        /* V10 Institute Display Name Modal & Wordmark Styles */
+        .dn-display-slot { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+        .dn-showname { padding: 7px 12px; background: #0e3b4770; border: 1px solid #04d5e9; border-radius: 20px; color: #01e8fa; font-size: 13px; font-weight: 700; box-shadow: 0 0 14px #00eaff18; cursor: pointer; white-space: nowrap; }
+        .dn-showname:hover { background: #02657455; }
+        .dn-small-preview { font-size: 15px; max-width: 210px; overflow-wrap: anywhere; text-align: right; }
+        #displayNameModal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: #050814ac; backdrop-filter: blur(5px); z-index: 2100; }
+        #displayNameModal.open { display: flex; }
+        #displayNameModal .dn-dialog { width: min(580px, 100%); max-height: 96vh; overflow: auto; background: linear-gradient(160deg, #1c1831, #101c2b); border: 1px solid #277485; border-radius: 20px; box-shadow: 0 24px 100px #000b; padding: 26px; color: #f2f4fc; }
+        #displayNameModal .dn-dialog h2 { font-size: 23px; margin: 0 0 5px; }
+        #displayNameModal .dn-sub { color: #adb8cd; margin-bottom: 24px; font-size: 13px; }
+        #displayNameModal .dn-label { display: block; font-weight: 700; color: #d9e2f0; font-size: 13px; margin: 17px 0 8px; }
+        #displayNameModal .dn-field { display: flex; align-items: center; gap: 12px; }
+        #displayNameModal .dn-field input[type=text] { flex: 1; min-width: 0; padding: 12px; border-radius: 10px; color: white; background: #090f1b; border: 1px solid #ffffff26; text-transform: none; font: inherit; }
+        #displayNameModal .dn-colorbox { display: flex; align-items: center; padding: 5px; border-radius: 9px; background: #090f1b; border: 1px solid #ffffff26; gap: 8px; }
+        #displayNameModal .dn-colorbox input[type=color] { width: 39px; height: 36px; padding: 2px; background: none; border: 0; cursor: pointer; }
+        #displayNameModal .dn-colorbox code { font-size: 11px; color: #b8c0d4; padding-right: 5px; }
+        #displayNameModal .dn-help { font-size: 12px; color: #aeb7c9; margin-top: 10px; }
+        #displayNameModal .dn-style-select { width: 100%; padding: 12px 13px; color: #f4f8ff; background: #090f1b; border: 1px solid #ffffff26; border-radius: 10px; font: inherit; }
+        #displayNameModal .dn-style-help { font-size: 12px; color: #aeb7c9; margin: 7px 0 0; min-height: 18px; }
+        #displayNameModal .dn-screen { margin-top: 21px; border: 1px solid #27517b; border-radius: 14px; background: linear-gradient(140deg, #182c58, #101829); padding: 20px; min-height: 104px; }
+        #displayNameModal .dn-preview-heading { font-size: 11px; letter-spacing: 1px; color: #9bb0d5; font-weight: 750; margin-bottom: 15px; }
+        #displayNameModal .dn-student-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        #displayNameModal .dn-avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #2864e8; font-weight: 700; flex: none; }
+        #displayNameModal .dn-greet { font-size: 13px; color: #a7b5d3; margin-right: auto; }
+        #displayNameModal .dn-greet strong { display: block; color: white; font-size: 16px; }
+        #displayNameModal .dn-buttons { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+        #displayNameModal .dn-buttons button { border: 1px solid #05d9eb; border-radius: 9px; color: #01e8fa; background: transparent; padding: 10px 22px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        #displayNameModal .dn-buttons button.primary { background: #06e4f4; color: #071924; border-color: #06e4f4; }
+        .dn-toast { position: fixed; right: 24px; bottom: 24px; background: #0a3344; color: #a1f3e8; border: 1px solid #227d83; border-radius: 9px; padding: 12px 18px; display: none; z-index: 2200; }
+
+        .wordmark { --c1: #7555ef; --c2: #ffffff; --line: #326cff; display: inline-block; text-align: right; position: relative; max-width: 57%; min-width: 0; flex-shrink: 1; white-space: normal; overflow-wrap: anywhere; font-size: clamp(16px, 3.3vw, 29px); line-height: 1.45; padding: 3px 6px 8px; overflow: visible; }
+        .wordmark .part1 { --base: var(--c1); --other: var(--c2); font-weight: 850; font-style: italic; letter-spacing: -.035em; padding: 0 .10em; box-decoration-break: clone; -webkit-box-decoration-break: clone; background: none; color: var(--base); -webkit-text-fill-color: var(--base); animation: none; }
+        .wordmark .part2 { --base: var(--c2); --other: var(--c1); color: var(--base); font-weight: 400; letter-spacing: .08em; padding: 0 .06em; box-decoration-break: clone; -webkit-box-decoration-break: clone; background: none; -webkit-text-fill-color: var(--base); animation: none; }
+        .wordmark::after { content: ""; position: absolute; height: 2px; left: 0; right: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--line), transparent); background-size: 180% 100%; box-shadow: 0 0 8px var(--line); animation: dnGlow 2.5s linear infinite; }
+        @keyframes dnShine { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+        @keyframes dnGlow { 0% { background-position: 100% 0; opacity: .4; } 50% { opacity: .9; } 100% { background-position: -100% 0; opacity: .4; } }
+        @keyframes dnGradientflow { from { background-position: 0% 0; } to { background-position: 150% 0; } }
+        @keyframes dnWordpulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes dnLetterwave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        @keyframes dnFloatup { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @keyframes dnLinereveal { 0%, 100% { transform: scaleX(.15); opacity: .35; } 50% { transform: scaleX(1); opacity: 1; } }
+        @keyframes dnGlint { 0%, 15% { background-position: 105% 0; } 70%, 100% { background-position: -110% 0; } }
+        @keyframes dnIndependentGlow { 0%, 100% { filter: drop-shadow(0 0 1px var(--base)); } 50% { filter: drop-shadow(0 0 10px var(--base)); } }
+        @keyframes dnIndependentNeon { 0%, 100% { text-shadow: 0 0 1px var(--base); } 40% { text-shadow: 0 0 5px var(--other), 0 0 12px var(--base), 0 0 20px var(--base); } 75% { text-shadow: 0 0 8px var(--base); } }
+        @keyframes dnIndependentBreathe { 0%, 100% { filter: brightness(.87); } 50% { filter: brightness(1.23) drop-shadow(0 0 5px var(--base)); } }
+        .wordmark span[data-effect="classic"] { background: linear-gradient(100deg, var(--base) 18%, var(--other) 48%, var(--base) 74%); background-size: 230% 100%; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: dnShine 2.5s ease-in-out infinite; }
+        .wordmark span[data-effect="gradient"] { background: linear-gradient(120deg, var(--base), var(--other), var(--base), var(--other)); background-size: 300% 100%; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: dnGradientflow 3.2s linear infinite; }
+        .wordmark span[data-effect="glint"] { background: linear-gradient(105deg, var(--base) 44%, var(--other) 49%, var(--base) 54%); background-size: 280% 100%; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: dnGlint 3.6s ease-in-out infinite; }
+        .wordmark span[data-effect="soft"] { animation: dnIndependentGlow 2.8s ease-in-out infinite; }
+        .wordmark span[data-effect="pulse"] { animation: dnWordpulse 2.1s ease-in-out infinite; }
+        .wordmark span[data-effect="neon"] { animation: dnIndependentNeon 2.2s ease-in-out infinite; }
+        .wordmark span[data-effect="wave"] { animation: dnLetterwave 2.7s ease-in-out infinite; }
+        .wordmark span[data-effect="float"] { animation: dnFloatup 3.3s ease-in-out infinite; }
+        .wordmark span[data-effect="breathe"] { animation: dnIndependentBreathe 3.6s ease-in-out infinite; }
+        .wordmark[data-line="sweep"]::after { width: 100%; left: 0; right: auto; animation: dnLinereveal 2.4s ease-in-out infinite; background: var(--line); transform-origin: right; }
+        .wordmark[data-line="static"]::after { background: var(--line); animation: none; opacity: .8; }
+        .wordmark span[data-font="modern"] { font-family: Arial, Helvetica, sans-serif; font-weight: 500; font-style: normal; letter-spacing: .02em !important; }
+        .wordmark span[data-font="bold"] { font-family: Arial, Helvetica, sans-serif; font-weight: 800; font-style: normal; letter-spacing: .01em !important; }
+        .wordmark span[data-font="italic"] { font-family: Arial, Helvetica, sans-serif; font-weight: 800; font-style: italic; letter-spacing: -.01em !important; }
+        .wordmark span[data-font="serif"] { font-family: Georgia, 'Times New Roman', serif; font-weight: 700; font-style: normal; letter-spacing: 0 !important; }
+        .wordmark span[data-font="mono"] { font-family: 'Courier New', Consolas, monospace; font-weight: 700; font-style: normal; letter-spacing: 0 !important; }
+        .wordmark span[data-font="rounded"] { font-family: 'Trebuchet MS', Verdana, sans-serif; font-weight: 700; font-style: normal; letter-spacing: .01em !important; }
+        .wordmark span[data-font="condensed"] { font-family: 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif; font-weight: 750; font-style: normal; letter-spacing: -.045em !important; }
+        .wordmark span[data-font="wide"] { font-family: Verdana, Arial, sans-serif; font-weight: 400; font-style: normal; letter-spacing: .14em !important; }
+        .wordmark span[data-font="elegant"] { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; font-style: italic; letter-spacing: .035em !important; }
+        .effect-shell { display: inline-block; max-width: 100%; overflow: visible; overflow-wrap: anywhere; vertical-align: baseline; }
+        .effect-shell.fx1 { --own: var(--ec1, #38c7ff); --contrast: var(--ec1, #38c7ff); }
+        .effect-shell.fx2 { --own: var(--ec2, #ff4ecb); --contrast: var(--ec2, #ff4ecb); }
+        .effect-shell[data-fx="electric"] { filter: drop-shadow(1px -1px 1px color-mix(in srgb, var(--own) 55%, white)) drop-shadow(-1px 1px 2px var(--own)) drop-shadow(0 0 7px var(--own)); animation: dnElectricCharge 2.6s ease-in-out infinite; }
+        .effect-shell[data-fx="neon"] { filter: drop-shadow(0 0 1px #ecfaff) drop-shadow(0 0 4px var(--own)) drop-shadow(0 0 8px var(--own)); }
+        .effect-shell[data-fx="halo"] { filter: drop-shadow(0 0 7px var(--own)) drop-shadow(0 0 13px color-mix(in srgb, var(--own) 60%, transparent)); }
+        .effect-shell[data-fx="holo"] { filter: drop-shadow(-1px 0 0 var(--own)) drop-shadow(1px 1px 0 color-mix(in srgb, var(--own) 65%, white)) drop-shadow(0 0 3px var(--own)); }
+        .effect-shell[data-fx="depth"] { filter: drop-shadow(1px 1px 0 var(--own)) drop-shadow(1px 2px 0 color-mix(in srgb, var(--own) 66%, black)) drop-shadow(1px 3px 1px color-mix(in srgb, var(--own) 45%, black)); }
+        .effect-shell[data-fx="chrome"] { filter: drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 0 var(--own)) drop-shadow(0 3px 2px #090c18); }
+        .effect-shell[data-fx="frost"] { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px var(--own)); }
+        .effect-shell[data-fx="outline"] { filter: drop-shadow(0 1px 0 var(--own)) drop-shadow(0 -1px 0 var(--own)) drop-shadow(1px 0 0 var(--own)) drop-shadow(-1px 0 0 var(--own)); }
+        .effect-shell[data-fx="emboss"] { filter: drop-shadow(-1px -1px 0 color-mix(in srgb, var(--own) 65%, white)) drop-shadow(1px 1px 1px var(--own)); }
+        .effect-shell[data-fx="spark"] { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--own)); animation: dnSparkGlow 3s ease-in-out infinite; }
+        .effect-shell[data-fx="shadow"] { filter: drop-shadow(3px 4px 2px var(--own)); }
+        @keyframes dnElectricCharge { 0%, 100% { filter: drop-shadow(1px -1px 1px color-mix(in srgb, var(--own) 55%, white)) drop-shadow(-1px 1px 2px var(--own)) drop-shadow(0 0 4px var(--own)); } 50% { filter: drop-shadow(-1px -1px 1px color-mix(in srgb, var(--own) 55%, white)) drop-shadow(1px 1px 3px var(--own)) drop-shadow(0 0 10px var(--own)); } }
+        @keyframes dnSparkGlow { 0%, 65%, 100% { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px var(--own)); } 32% { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px var(--own)); } }
+
     </style>
 </head>
 <body>
@@ -528,6 +611,60 @@
             <div id="instCoursesList" style="display: grid; gap: 0.5rem; max-height: 280px; overflow-y: auto; padding-right: 4px;"></div>
         </div>
     </div>
+
+
+    <!-- Display Institute Name Modal (V10) -->
+    <div id="displayNameModal" role="dialog" aria-modal="true" aria-labelledby="dnTitle">
+        <div class="dn-dialog">
+            <h2 id="dnTitle">Display Institute Name</h2>
+            <div class="dn-sub" id="dnInstituteSub"></div>
+            <div style="padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,0.22); border: 1px solid rgba(56,189,248,0.22); margin-bottom: 18px;">
+                <label class="dn-label" for="dnOfficialNameInput" style="margin: 0 0 8px;">Official Institute Name</label>
+                <div class="dn-field">
+                    <input type="text" id="dnOfficialNameInput" minlength="2" maxlength="120" placeholder="Official institute name">
+                    <button type="button" id="dnSaveOfficialNameBtn" style="border: 1px solid #05d9eb; border-radius: 9px; color: #071924; background: #06e4f4; padding: 11px 16px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;">Save Official Name</button>
+                </div>
+                <div id="dnOfficialNameError" style="font-size: 12px; color: #f87171; margin-top: 6px; min-height: 1em;"></div>
+            </div>
+            <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; font-weight: 700;">Display Branding Settings</div>
+            <label class="dn-label" for="dnP1">Part 1 · Animated text</label>
+            <div class="dn-field"><input type="text" id="dnP1" placeholder="e.g. AI"><div class="dn-colorbox"><input type="color" id="dnC1" aria-label="Part 1 color"><code id="dnHex1"></code></div></div>
+            <label class="dn-label" for="dnP2">Part 2 · Second text</label>
+            <div class="dn-field"><input type="text" id="dnP2" placeholder="e.g. IT"><div class="dn-colorbox"><input type="color" id="dnC2" aria-label="Part 2 color"><code id="dnHex2"></code></div></div>
+            <label class="dn-label" for="dnC3">Animated underline color</label>
+            <div class="dn-field"><div class="dn-colorbox"><input type="color" id="dnC3" aria-label="Animated underline color"><code id="dnHex3"></code></div><span class="dn-help">Glow and moving underline</span></div>
+            <div class="dn-help">Choose each text color. Leave either text field empty to display only the other part.</div>
+            <label class="dn-label" for="dnFont1">Part 1 · Font Style</label>
+            <select class="dn-style-select" id="dnFont1"><option value="original">Original</option><option value="modern">Modern Sans</option><option value="bold">Bold Sans</option><option value="italic">Bold Italic</option><option value="serif">Classic Serif</option><option value="mono">Monospace</option><option value="rounded">Rounded</option><option value="condensed">Condensed</option><option value="wide">Wide Spaced</option><option value="elegant">Elegant Serif Italic</option></select>
+            <label class="dn-label" for="dnStyleSelect">Part 1 · Animation Style</label>
+            <select class="dn-style-select" id="dnStyleSelect"><option value="classic">01 · Classic Shine (existing)</option><option value="gradient">02 · Gradient Flow</option><option value="soft">03 · Soft Glow</option><option value="pulse">04 · Gentle Pulse</option><option value="neon">05 · Neon Sweep</option><option value="wave">06 · Letter Wave</option><option value="float">07 · Floating Wordmark</option><option value="underline">08 · Underline Sweep</option><option value="glint">09 · Diamond Glint</option><option value="breathe">10 · Breathing Light</option><option value="static">11 · Static (No Animation)</option></select>
+            <div class="dn-style-help" id="dnStyleHelp"></div>
+            <label class="dn-label" for="dnFx1">Part 1 · Visual Effect</label>
+            <select class="dn-style-select" id="dnFx1"><option value="none">No Extra Effect</option><option value="electric">Electric Charge</option><option value="neon">Neon Edge</option><option value="halo">Soft Halo</option><option value="holo">Holographic Aura</option><option value="depth">3D Shadow</option><option value="chrome">Metallic Edge</option><option value="frost">Frosted Light</option><option value="outline">Light Outline</option><option value="emboss">Embossed</option><option value="spark">Spark Glow</option><option value="shadow">Deep Shadow</option></select>
+            <label class="dn-label" for="dnEc1">Part 1 · Effect Color</label>
+            <div class="dn-field"><div class="dn-colorbox"><input type="color" id="dnEc1" aria-label="Part 1 effect color"><code id="dnEhex1"></code></div><span class="dn-help">Independent glow, edge or shadow color</span></div>
+            <label class="dn-label" for="dnFont2">Part 2 · Font Style</label>
+            <select class="dn-style-select" id="dnFont2"><option value="original">Original</option><option value="modern">Modern Sans</option><option value="bold">Bold Sans</option><option value="italic">Bold Italic</option><option value="serif">Classic Serif</option><option value="mono">Monospace</option><option value="rounded">Rounded</option><option value="condensed">Condensed</option><option value="wide">Wide Spaced</option><option value="elegant">Elegant Serif Italic</option></select>
+            <label class="dn-label" for="dnStyleSelect2">Part 2 · Animation Style</label>
+            <select class="dn-style-select" id="dnStyleSelect2"><option value="classic">01 · Classic Shine (existing)</option><option value="gradient">02 · Gradient Flow</option><option value="soft">03 · Soft Glow</option><option value="pulse">04 · Gentle Pulse</option><option value="neon">05 · Neon Sweep</option><option value="wave">06 · Letter Wave</option><option value="float">07 · Floating Wordmark</option><option value="underline">08 · Underline Sweep</option><option value="glint">09 · Diamond Glint</option><option value="breathe">10 · Breathing Light</option><option value="static">11 · Static (No Animation)</option></select>
+            <div class="dn-style-help" id="dnStyleHelp2"></div>
+            <label class="dn-label" for="dnFx2">Part 2 · Visual Effect</label>
+            <select class="dn-style-select" id="dnFx2"><option value="none">No Extra Effect</option><option value="electric">Electric Charge</option><option value="neon">Neon Edge</option><option value="halo">Soft Halo</option><option value="holo">Holographic Aura</option><option value="depth">3D Shadow</option><option value="chrome">Metallic Edge</option><option value="frost">Frosted Light</option><option value="outline">Light Outline</option><option value="emboss">Embossed</option><option value="spark">Spark Glow</option><option value="shadow">Deep Shadow</option></select>
+            <label class="dn-label" for="dnEc2">Part 2 · Effect Color</label>
+            <div class="dn-field"><div class="dn-colorbox"><input type="color" id="dnEc2" aria-label="Part 2 effect color"><code id="dnEhex2"></code></div><span class="dn-help">Independent glow, edge or shadow color</span></div>
+            <div class="dn-screen">
+                <div class="dn-preview-heading">LIVE STUDENT DASHBOARD PREVIEW</div>
+                <div class="dn-student-header">
+                    <div class="dn-avatar">MR</div>
+                    <div class="dn-greet">Good morning,<strong>Student</strong></div>
+                    <div class="wordmark" id="dnPreview"><span class="effect-shell fx1"><span class="part1"></span></span><span class="effect-shell fx2"><span class="part2"></span></span></div>
+                </div>
+            </div>
+            <div class="dn-help" id="dnError" style="color: #f87171;"></div>
+            <div class="dn-buttons"><button type="button" id="dnCancel">Cancel</button><button type="button" class="primary" id="dnSave">Save Display Name</button></div>
+        </div>
+    </div>
+    <div class="dn-toast" id="dnToast">Display Name saved.</div>
 
     <!-- Edit Institute Name Modal -->
     <div id="editInstituteNameModal" style="display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(6, 10, 22, 0.78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px;">
