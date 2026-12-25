@@ -1450,7 +1450,10 @@ select.form-input option {
 
 .inline-progress-elapsed,
 .inline-progress-remaining {
-    white-space: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* Status Distribution Bar (Students Summary & Course Cards) */

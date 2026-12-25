@@ -259,7 +259,7 @@
                 }
 
                 // Success - User is authenticated
-                adminNameDisplay.textContent = user.email.split('@')[0] || 'Admin';
+                adminNameDisplay.textContent = user.user_metadata?.full_name || user.user_metadata?.name || 'Armaan';
                 authOverlay.style.display = 'none';
                 console.log("Supabase Connected");
                 

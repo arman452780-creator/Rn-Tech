@@ -422,6 +422,9 @@
                 </a>
             </div>
         </nav>
+        <div class="logout-btn" id="logoutBtn" role="button" tabindex="0" aria-label="Log out" title="Log out">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+        </div>
     </aside>
 
     <main class="main-content">
@@ -710,5 +713,26 @@
 
     <script type="module" src="./js/auth-service.js"></script>
     <script type="module" src="./js/adminAttendance.js"></script>
+    <script type="module">
+        import { authService } from './js/auth-service.js';
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        const logout = async () => {
+            try {
+                await authService.signOut();
+            } catch (err) {
+                console.error('Logout error:', err);
+            }
+            window.location.replace('admin-login.html');
+        };
+
+        logoutBtn.addEventListener('click', logout);
+        logoutBtn.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                logout();
+            }
+        });
+    </script>
 </body>
 </html>

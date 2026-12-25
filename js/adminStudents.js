@@ -4,7 +4,7 @@ import { adminService } from './admin-service.js';
 import { getSupabase } from './supabase-client.js';
 import { imageService } from './imageService.js';
 import { pdfService } from './pdfService.js';
-import { courseStatusService, COURSE_STATUS } from './courseStatusService.js';
+import { courseStatusService, COURSE_STATUS, parseCalendarDate, diffCalendarDays, getDaysInMonth } from './courseStatusService.js';
 
 const tableBody = document.getElementById('studentTableBody');
 const searchInput = document.getElementById('searchInput');
@@ -261,43 +261,95 @@ function formatDayCount(value) {
     return `${n} ${n === 1 ? 'day' : 'days'}`;
 }
 
+function formatCalendarDuration(start, end) {
+    const monthDifference = (end.year - start.year) * 12 + end.month - start.month;
+    let months = Math.max(0, monthDifference);
+    let monthEnd = getCalendarMonthDate(start, months);
+    if (diffCalendarDays(monthEnd, end) < 0) {
+        months -= 1;
+        monthEnd = getCalendarMonthDate(start, months);
+    }
+
+    const days = Math.max(0, diffCalendarDays(monthEnd, end));
+    const parts = [];
+    if (months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
+    if (days > 0) parts.push(`${days} ${days === 1 ? 'day' : 'days'}`);
+    return parts.join(' ') || '0 days';
+}
+
+function getCalendarMonthDate(date, months) {
+    const monthIndex = date.year * 12 + date.month - 1 + months;
+    const year = Math.floor(monthIndex / 12);
+    const month = (monthIndex % 12) + 1;
+    return {
+        year,
+        month,
+        day: Math.min(date.day, getDaysInMonth(year, month))
+    };
+}
+
+function getInlineProgressDurations(lc) {
+    const start = parseCalendarDate(lc.registrationDateIso);
+    const end = parseCalendarDate(lc.completionDateIso);
+    const evaluated = parseCalendarDate(lc.evaluatedAtIstDate);
+    if (!start || !end || !evaluated) {
+        return {
+            elapsed: formatDayCount(lc.elapsedDays ?? 0),
+            remaining: formatDayCount(lc.remainingDays ?? 0)
+        };
+    }
+
+    const elapsedDays = diffCalendarDays(start, evaluated);
+    const totalDays = diffCalendarDays(start, end);
+    if (elapsedDays <= 0) {
+        return { elapsed: '0 days', remaining: formatCalendarDuration(start, end) };
+    }
+    if (elapsedDays >= totalDays) {
+        return { elapsed: formatCalendarDuration(start, end), remaining: '0 days' };
+    }
+    return {
+        elapsed: formatCalendarDuration(start, evaluated),
+        remaining: formatCalendarDuration(evaluated, end)
+    };
+}
+
 function renderInlineCourseProgress(lc) {
     const isDataIncomplete = lc.statusCode === COURSE_STATUS.DATA_INCOMPLETE || !lc.hasValidTimeline;
     const pct = isDataIncomplete ? 0 : Math.max(0, Math.min(100, lc.progressPercentage || 0));
     const pctText = isDataIncomplete ? 'Progress unavailable' : `${pct}%`;
     const pctClass = INLINE_PCT_CLASS_MAP[lc.statusCode] || 'pct-incomplete';
 
-    const elapsed = lc.elapsedDays ?? 0;
     const remaining = lc.remainingDays ?? 0;
+    const durations = getInlineProgressDurations(lc);
 
     let subtextHtml = '';
     if (isDataIncomplete) {
         subtextHtml = `<span class="inline-progress-elapsed">Missing date or duration</span>`;
     } else if (lc.statusCode === COURSE_STATUS.COMPLETED) {
         subtextHtml = `
-            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
-            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(0))} remaining</span>
+            <span class="inline-progress-elapsed">${escapeHtml(durations.elapsed)} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(durations.remaining)} remaining</span>
         `;
     } else if (lc.statusCode === COURSE_STATUS.UPCOMING) {
         const d = lc.daysUntilStart ?? 0;
         subtextHtml = `
-            <span class="inline-progress-elapsed">0 days completed</span>
+            <span class="inline-progress-elapsed">${escapeHtml(durations.elapsed)} completed</span>
             <span class="inline-progress-remaining">Starts in ${escapeHtml(formatDayCount(d))} (${escapeHtml(formatDayCount(remaining))} total)</span>
         `;
     } else if (lc.statusCode === COURSE_STATUS.CANCELLED) {
         subtextHtml = `
-            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
-            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(remaining))} remaining (Cancelled)</span>
+            <span class="inline-progress-elapsed">${escapeHtml(durations.elapsed)} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(durations.remaining)} remaining (Cancelled)</span>
         `;
     } else if (lc.statusCode === COURSE_STATUS.ON_HOLD) {
         subtextHtml = `
-            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
-            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(remaining))} remaining (On hold)</span>
+            <span class="inline-progress-elapsed">${escapeHtml(durations.elapsed)} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(durations.remaining)} remaining (On hold)</span>
         `;
     } else {
         subtextHtml = `
-            <span class="inline-progress-elapsed">${escapeHtml(formatDayCount(elapsed))} completed</span>
-            <span class="inline-progress-remaining">${escapeHtml(formatDayCount(remaining))} remaining</span>
+            <span class="inline-progress-elapsed">${escapeHtml(durations.elapsed)} completed</span>
+            <span class="inline-progress-remaining">${escapeHtml(durations.remaining)} remaining</span>
         `;
     }
 
