@@ -232,3 +232,55 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!imp
     background: #284257 !important;
     color: #62e5e8 !important;
 }
+
+
+/* === Mobile Responsiveness (360px / 390px / 768px) — Preserves Desktop UI === */
+@media (max-width: 768px) {
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .app-shell, .main, .page-wrap, .content, .panel, .card {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .main, .page-wrap {
+        padding: 14px 12px 28px !important;
+    }
+    .topbar, .page-head, .panel-head, .toolbar, .filters-bar, .action-row {
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+    }
+    .stat-grid, .kpi-grid, .grid-2, .grid-3, .grid-4, .cards-grid, .courses-grid, .gallery-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .table-wrap, .table-responsive {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    .messages-layout {
+        grid-template-columns: 1fr !important;
+        height: auto !important;
+        gap: 12px !important;
+    }
+    .message-list {
+        max-height: 280px;
+        overflow-y: auto;
+    }
+    .message-detail {
+        min-width: 0;
+        padding: 14px !important;
+    }
+    .modal-card, .modal-content, .dialog-card {
+        width: calc(100vw - 24px) !important;
+        max-width: 100% !important;
+        max-height: 90dvh;
+        overflow-y: auto;
+    }
+    input, select, textarea {
+        max-width: 100%;
+        font-size: 16px;
+    }
+}

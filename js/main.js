@@ -121,8 +121,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- Handle Contact Form ---
     const contactForm = document.getElementById('contactForm');
     if (contactForm) {
+        let isSubmittingContact = false;
+        const showContactToast = (message) => {
+            let toast = document.getElementById('rnContactToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'rnContactToast';
+                toast.setAttribute('role', 'status');
+                toast.setAttribute('aria-live', 'polite');
+                toast.style.cssText = 'position:fixed;left:50%;top:50%;z-index:9999;width:min(360px,calc(100vw - 32px));padding:16px 20px;border-radius:14px;background:rgba(15,23,42,0.96);border:1px solid rgba(56,189,248,0.5);color:#f8fafc;font-size:0.95rem;font-weight:600;box-shadow:0 24px 60px rgba(0,0,0,0.55);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;transform:translate(-50%,-50%) scale(0.96);transition:opacity 0.2s ease,transform 0.2s ease;';
+                document.body.appendChild(toast);
+            }
+            toast.innerHTML = `<span style="width:24px;height:24px;border-radius:999px;background:rgba(56,189,248,0.18);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;">✓</span><span>${message}</span>`;
+            requestAnimationFrame(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translate(-50%,-50%) scale(1)';
+            });
+            clearTimeout(toast._hideTimer);
+            toast._hideTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%,-50%) scale(0.96)';
+            }, 3000);
+        };
+
         contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (isSubmittingContact) return;
+            isSubmittingContact = true;
             
             const submitBtn = contactForm.querySelector('button[type="submit"]');
             const btnText = submitBtn.querySelector('.btn-text');
@@ -131,8 +156,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const successMsg = document.getElementById('contactSuccess');
 
             // Reset states
-            errorMsg.style.display = 'none';
-            successMsg.style.display = 'none';
+            if (errorMsg) errorMsg.style.display = 'none';
+            if (successMsg) successMsg.style.display = 'none';
             
             // Loading state
             submitBtn.disabled = true;
@@ -151,16 +176,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 // Success state
                 contactForm.reset();
-                successMsg.style.display = 'flex';
-                
-                // Optional: Scroll to success message
-                successMsg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
+                showContactToast('Message sent successfully.');
             } catch (error) {
                 console.error('Error submitting contact message:', error);
-                errorMsg.textContent = 'Failed to send message. Please try again later.';
-                errorMsg.style.display = 'block';
+                if (errorMsg) {
+                    errorMsg.textContent = 'Failed to send message. Please try again later.';
+                    errorMsg.style.display = 'block';
+                }
             } finally {
+                isSubmittingContact = false;
                 // Reset button state
                 submitBtn.disabled = false;
                 if (btnText) btnText.style.opacity = '1';

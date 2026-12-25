@@ -1188,3 +1188,44 @@ input:checked + .toggle-slider:before {
 /* ============================================================
    END OF GLOBAL THEME SYSTEM
    ============================================================ */
+
+
+/* === Public Website Mobile Responsiveness (360px / 390px / 768px) — Preserves Desktop UI === */
+@media (max-width: 768px) {
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    img, video, iframe, canvas, svg {
+        max-width: 100%;
+    }
+    .container, .section-inner, .hero-inner, .footer-inner, .top-bar-inner, .header-inner {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+    }
+    .top-bar, .top-bar-inner, .top-bar-left, .top-bar-right, .header-inner, .navbar {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        max-width: 100% !important;
+    }
+    .hero-content, .hero-text, .hero-title, .hero-subtitle {
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow-wrap: anywhere;
+    }
+    .grid, .grid-2, .grid-3, .courses-grid, .features-grid, .faculty-grid, .contact-grid, .footer-grid, .stats-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .table-wrap, table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    input, select, textarea, button {
+        max-width: 100%;
+    }
+}

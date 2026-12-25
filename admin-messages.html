@@ -19,6 +19,18 @@
             gap: 2rem;
             height: calc(100vh - 200px);
         }
+        @media (max-width: 768px) {
+            .inbox-container { grid-template-columns: 1fr; height: auto; gap: 1rem; }
+            .inbox-container.mobile-detail-open .message-list { display: none; }
+            .inbox-container:not(.mobile-detail-open) .message-detail { display: none; }
+            .inbox-container.mobile-detail-open .message-detail { width: 100%; min-height: calc(100dvh - 120px); overflow-y: auto; }
+            .mobile-reply-modal-trigger { display: none !important; }
+            .mobile-inline-reply { display: block !important; }
+            #replyModal > div { width: calc(100vw - 24px) !important; max-width: 100% !important; max-height: 90dvh; overflow-y: auto; }
+        }
+        .mobile-inline-reply { display: none; margin-top: 12px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+        .mobile-back-btn { display: none; margin-bottom: 10px; }
+        @media (max-width: 768px) { .mobile-back-btn { display: inline-flex; align-items: center; gap: 6px; } }
 
         .message-list {
             background: var(--color-card-bg);
@@ -264,7 +276,9 @@ import { adminCache } from './js/adminCache.js';
             const dateStr = escapeHtml(m.created_at ? new Date(m.created_at).toLocaleString() : '—');
             const kEsc = escapeHtml(msgKey(m));
 
+            document.querySelector('.inbox-container')?.classList.add('mobile-detail-open');
             messageDetail.innerHTML = `
+                <button type="button" class="btn small mobile-back-btn" onclick="document.querySelector('.inbox-container')?.classList.remove('mobile-detail-open')"><i class="fas fa-arrow-left"></i> Back to Inbox</button>
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
                     <div>
                         <h2 style="margin: 0 0 5px;">${sender}</h2>
@@ -278,7 +292,7 @@ import { adminCache } from './js/adminCache.js';
                 <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--line); padding: 1.5rem; border-radius: 12px; min-height: 160px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;">${body}</div>
 
                 <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                    ${emailRaw ? `<button class="btn primary" type="button" onclick="openReplyModal('${kEsc}')"><i class="fas fa-reply"></i> Reply</button>` : ''}
+                    ${emailRaw ? `<button class="btn primary mobile-reply-modal-trigger" type="button" onclick="openReplyModal('${kEsc}')"><i class="fas fa-reply"></i> Reply</button>` : ''}
                     <button class="btn danger" type="button" onclick="deleteMsg('${kEsc}')">
                         <i class="fas fa-trash"></i> Delete
                     </button>
@@ -286,6 +300,13 @@ import { adminCache } from './js/adminCache.js';
                         <i class="fas fa-check-circle"></i> ${m.status === 'resolved' ? 'Resolved' : 'Mark as Resolved'}
                     </button>
                 </div>
+                ${emailRaw ? `
+                <div class="mobile-inline-reply">
+                    <div style="font-size:0.85rem;font-weight:600;color:var(--cyan);margin-bottom:8px;">Reply to ${sender}</div>
+                    <input id="mobileReplySubject" type="text" value="Re: RN-TECH Inquiry" placeholder="Subject" style="width:100%;margin-bottom:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(15,23,42,0.7);color:#f8fafc;" />
+                    <textarea id="mobileReplyBody" rows="4" placeholder="Write your reply..." style="width:100%;margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(15,23,42,0.7);color:#f8fafc;resize:vertical;"></textarea>
+                    <button id="mobileSendReplyBtn" type="button" class="btn primary" style="width:100%;" onclick="sendMobileReply('${kEsc}')"><i class="fas fa-paper-plane"></i> Send Reply</button>
+                </div>` : ''}
             `;
         };
 
@@ -348,12 +369,9 @@ import { adminCache } from './js/adminCache.js';
         const closeReply = () => { document.getElementById('replyModal').style.display = 'none'; activeReplyMsg = null; };
         document.getElementById('closeReplyModal')?.addEventListener('click', closeReply);
         document.getElementById('cancelReplyBtn')?.addEventListener('click', closeReply);
-        document.getElementById('sendReplyBtn')?.addEventListener('click', async () => {
-            if (!activeReplyMsg) return;
-            const subject = document.getElementById('replySubject').value.trim();
-            const replyText = document.getElementById('replyBody').value.trim();
-            if (!replyText) { alert('Please enter a reply message.'); return; }
-            const btn = document.getElementById('sendReplyBtn');
+        async function sendInquiryReplyRequest(m, subject, replyText, btn) {
+            if (!m) return false;
+            if (!replyText) { alert('Please enter a reply message.'); return false; }
             btn.disabled = true;
             btn.textContent = 'Sending...';
             try {
@@ -378,22 +396,42 @@ import { adminCache } from './js/adminCache.js';
                         'Authorization': `Bearer ${accessToken}`,
                         ...(client?.supabaseKey ? { 'apikey': client.supabaseKey } : {})
                     },
-                    body: JSON.stringify({ id: activeReplyMsg.id, subject, replyText })
+                    body: JSON.stringify({ id: m.id, subject, replyText })
                 });
                 const fnJson = await fnRes.json().catch(() => ({}));
                 if (!fnRes.ok) throw new Error(fnJson.error || `HTTP ${fnRes.status}`);
-                activeReplyMsg.status = 'resolved';
+                m.status = 'resolved';
                 adminCache.write(window.__RN_ADMIN_UID, 'messages_list', messages);
                 adminCache.invalidate(window.__RN_ADMIN_UID, 'dashboard_summary');
-                const k = msgKey(activeReplyMsg);
-                closeReply();
-                window.viewMessage(k);
+                return true;
             } catch (err) {
                 console.error('Reply send failed:', err);
                 alert('Failed to send reply. Please check Edge Function deployment.');
+                return false;
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Send Reply';
+            }
+        }
+        window.sendMobileReply = async (key) => {
+            const m = messages.find(x => msgKey(x) === key || String(x.id) === String(key));
+            const subject = document.getElementById('mobileReplySubject')?.value.trim() || 'Re: RN-TECH Inquiry';
+            const replyText = document.getElementById('mobileReplyBody')?.value.trim() || '';
+            const btn = document.getElementById('mobileSendReplyBtn');
+            if (!m || !btn) return;
+            const ok = await sendInquiryReplyRequest(m, subject, replyText, btn);
+            if (ok) window.viewMessage(msgKey(m));
+        };
+        document.getElementById('sendReplyBtn')?.addEventListener('click', async () => {
+            if (!activeReplyMsg) return;
+            const subject = document.getElementById('replySubject').value.trim();
+            const replyText = document.getElementById('replyBody').value.trim();
+            const btn = document.getElementById('sendReplyBtn');
+            const ok = await sendInquiryReplyRequest(activeReplyMsg, subject, replyText, btn);
+            if (ok) {
+                const k = msgKey(activeReplyMsg);
+                closeReply();
+                window.viewMessage(k);
             }
         });
         window.markResolved = async (key) => {
