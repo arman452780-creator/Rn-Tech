@@ -5,6 +5,7 @@ import { getSupabase } from './supabase-client.js';
 import { imageService } from './imageService.js';
 import { pdfService } from './pdfService.js';
 import { courseStatusService, COURSE_STATUS, parseCalendarDate, diffCalendarDays, getDaysInMonth } from './courseStatusService.js';
+import { adminCache } from './adminCache.js';
 
 const tableBody = document.getElementById('studentTableBody');
 const searchInput = document.getElementById('searchInput');
@@ -53,6 +54,8 @@ async function init() {
         window.location.href = 'admin-login.html';
         return;
     }
+    adminCache.setSession(user.id);
+    window.__RN_ADMIN_UID = user.id;
 
     initStatusTooltipPopover();
     setupSummaryAndFilterListeners();
@@ -114,11 +117,22 @@ function checkHighlight() {
 }
 
 async function loadInitialData() {
+    const uid = window.__RN_ADMIN_UID;
+    const reqToken = adminCache.beginRequest(uid);
+    const cached = adminCache.read(uid, 'students_directory');
+    if (cached && Array.isArray(cached.students)) {
+        coursesList = cached.coursesList || [];
+        coursesLookup = courseStatusService.buildCoursesLookup(coursesList);
+        students = cached.students || [];
+        refreshLifecycleAndRender();
+    }
+
     try {
         const [coursesResult, studentsResult] = await Promise.allSettled([
             adminService.getAllCourses(),
             studentService.getAllStudents()
         ]);
+        if (!adminCache.isCurrent(reqToken)) return;
 
         if (coursesResult.status === 'fulfilled') {
             coursesList = coursesResult.value || [];
@@ -130,12 +144,15 @@ async function loadInitialData() {
         if (studentsResult.status === 'fulfilled') {
             students = studentsResult.value || [];
             refreshLifecycleAndRender();
+            adminCache.write(uid, 'students_directory', { coursesList, students }, reqToken);
         } else {
             throw studentsResult.reason;
         }
     } catch (err) {
         console.error('Students load failed:', err);
-        tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 3rem; color: #ff4d4d;">Error loading students. Please check the database.</td></tr>';
+        if (!cached) {
+            tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 3rem; color: #ff4d4d;">Error loading students. Please check the database.</td></tr>';
+        }
     }
 }
 
@@ -359,15 +376,15 @@ function renderInlineCourseProgress(lc) {
         : 'Valid registration date and course duration required';
 
     return `
-        <div class="inline-course-progress" title="${escapeHtml(titleAttr)}">
-            <div class="inline-progress-header">
+        <div class="inline-course-progress mini-progress" title="${escapeHtml(titleAttr)}">
+            <div class="inline-progress-header progress-caption">
                 <span class="inline-progress-label">Course Progress</span>
                 <span class="inline-progress-percent ${pctClass}">${escapeHtml(pctText)}</span>
             </div>
-            <div class="inline-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+            <div class="inline-progress-track progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
                 <div class="inline-progress-fill ${lc.progressClass}" style="width: ${pct}%;"></div>
             </div>
-            <div class="inline-progress-subtext">${subtextHtml}</div>
+            <div class="inline-progress-subtext progress-caption duration-lines">${subtextHtml}</div>
         </div>
     `;
 }
@@ -415,12 +432,12 @@ function renderStudents(precomputedEnriched = null) {
                 </div>
             </td>
             <td>
-                <div style="font-weight: 500;">${escapeHtml(s.student_name || 'N/A')}</div>
+                <div class="student-name" style="font-weight: 650;">${escapeHtml(s.student_name || 'N/A')}</div>
             </td>
             <td>${escapeHtml(s.student_id || 'N/A')}</td>
             <td>
                 <div class="course-cell-stack">
-                    <span style="font-size: 0.7rem; background: var(--color-accent-dim); color: var(--color-accent); padding: 4px 8px; border-radius: 10px; white-space: nowrap; display: inline-block;">
+                    <span class="course">
                         ${escapeHtml(s.course || 'N/A')}
                     </span>
                     ${renderInlineCourseProgress(lc)}
@@ -428,7 +445,7 @@ function renderStudents(precomputedEnriched = null) {
             </td>
             <td>${escapeHtml(s.mobile || 'N/A')}</td>
             <td>
-                <span class="status-badge status-badge-interactive ${lc.badgeClass}"
+                <span class="status-badge status-badge-interactive badge ${lc.badgeClass}"
                       data-student-id="${escapeHtml(s.id)}"
                       tabindex="0"
                       role="button"
@@ -437,15 +454,15 @@ function renderStudents(precomputedEnriched = null) {
                 </span>
             </td>
             <td>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn-icon" title="View Details" onclick="viewStudent(event, '${escapeHtml(s.id)}')" style="background: none; border: none; color: #00f2ff; cursor: pointer;">
-                        <i class="fas fa-eye"></i>
+                <div class="actions student-actions">
+                    <button class="btn btn-icon small" title="View Details" onclick="viewStudent(event, '${escapeHtml(s.id)}')" style="background: none; border: none; color: #00f2ff; cursor: pointer;">
+                        <i class="fas fa-eye"></i> View
                     </button>
-                    <button class="btn-icon" title="Edit Student" onclick="editStudent('${escapeHtml(s.id)}')" style="background: none; border: none; color: var(--color-accent); cursor: pointer;">
-                        <i class="fas fa-edit"></i>
+                    <button class="btn btn-icon small" title="Edit Student" onclick="editStudent('${escapeHtml(s.id)}')" style="background: none; border: none; color: var(--color-accent); cursor: pointer;">
+                        <i class="fas fa-edit"></i> Edit
                     </button>
-                    <button class="btn-icon" title="Delete Student" onclick="deleteStudent('${escapeHtml(s.id)}')" style="background: none; border: none; color: #ff4d4d; cursor: pointer;">
-                        <i class="fas fa-trash"></i>
+                    <button class="btn btn-icon small danger" title="Delete Student" onclick="deleteStudent('${escapeHtml(s.id)}')" style="background: none; border: none; color: #ff4d4d; cursor: pointer;">
+                        <i class="fas fa-trash"></i> Delete
                     </button>
                 </div>
             </td>
@@ -977,11 +994,15 @@ window.viewStudent = (event, id) => {
         document.body.appendChild(popup);
         activePopup = popup;
 
-        if (window.innerWidth > 768) {
-            const rect = event.currentTarget.getBoundingClientRect();
-            popup.style.top = (rect.bottom + window.scrollY + 8) + 'px';
-            popup.style.left = (rect.left + window.scrollX - (popup.offsetWidth / 2) + (rect.width / 2)) + 'px';
-        }
+        const rect = event.currentTarget.getBoundingClientRect();
+        const pw = popup.offsetWidth || 280;
+        const ph = popup.offsetHeight || 132;
+        const left = Math.max(8, Math.min(window.innerWidth - pw - 8, rect.right - pw));
+        const top = (rect.bottom + ph + 10 <= window.innerHeight)
+            ? rect.bottom + 6
+            : Math.max(8, rect.top - ph - 6);
+        popup.style.left = left + 'px';
+        popup.style.top = top + 'px';
 
         requestAnimationFrame(() => {
             popup.classList.add('active');

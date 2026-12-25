@@ -1,4 +1,5 @@
 import { courseService } from './courseService.js';
+import { publicCache } from './publicCache.js';
 import { getSubjectIconClass } from './courseCatalogData.js';
 import {
     registrationVerificationService,

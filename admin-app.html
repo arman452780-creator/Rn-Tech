@@ -16,11 +16,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Global Theme System -->
-    <link rel="stylesheet" href="global.css">
-
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="global.css">
     <link rel="stylesheet" href="admin-common.css">
+    <link rel="stylesheet" href="admin-v8.css">
 
     <!-- QRCode JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -84,6 +83,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="admin-v8-integration.css">
 </head>
 
 <body>
@@ -95,77 +95,16 @@
         <p style="margin-top: 1rem; color: rgba(255,255,255,0.5);">Verifying Authorization...</p>
     </div>
 
-    <aside class="sidebar">
-        <a href="index.html" class="logo">RN-TECH<span style="color: #00f2ff;">.</span> Admin</a>
-
-        <nav class="nav-menu">
-            <div class="nav-item">
-                <a href="admin-dashboard.html" class="nav-link">
-                    <i class="fas fa-home"></i> <span>Dashboard</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-students.html" class="nav-link">
-                    <i class="fas fa-user-graduate"></i> <span>Students</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-courses.html" class="nav-link">
-                    <i class="fas fa-book"></i> <span>Courses</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-notices.html" class="nav-link">
-                    <i class="fas fa-bullhorn"></i> <span>Notices</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-batches.html" class="nav-link">
-                    <i class="fas fa-calendar-alt"></i> <span>Upcoming Batches</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-gallery.html" class="nav-link">
-                    <i class="fas fa-images"></i> <span>Gallery</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-messages.html" class="nav-link">
-                    <i class="fas fa-envelope"></i> <span>Messages</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-app.html" class="nav-link active">
-                    <i class="fas fa-mobile-alt"></i> <span>App Updates</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="javascript:void(0)" data-open-pdf-design="1" class="nav-link" title="Customize PDF layout &amp; design for all students and public portal">
-                    <i class="fas fa-palette"></i> <span>PDF Design</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-attendance.html" class="nav-link">
-                    <i class="fas fa-user-check"></i> <span>Attendance Admin</span>
-                </a>
-            </div>
-        </nav>
-
-        <div class="logout-btn" id="logoutBtn">
-            <i class="fas fa-sign-out-alt"></i>
-        </div>
-    </aside>
-
-    <main class="main-content">
-        <header class="welcome-section" style="margin-bottom: 2rem;">
+    <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav active" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>App Updates</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
+        <header class="welcome-section page-heading" style="margin-bottom: 2rem;">
             <h1 class="welcome-title">App <span style="color: #00f2ff;">Management</span></h1>
             <p style="color: rgba(255, 255, 255, 0.5);">Manage the RN-TECH Android app releases and live website
                 download links.</p>
         </header>
 
-        <div class="app-management-grid">
+        <div class="app-management-grid split">
             <!-- Left Column: Sync & Management -->
-            <div class="admin-panel form-panel">
+            <div class="admin-panel form-panel panel content-card">
                 <div class="panel-header">
                     <h2><i class="fab fa-github"></i> GitHub Release Management</h2>
                 </div>
@@ -282,7 +221,7 @@
             </div>
 
             <!-- Right Column: Live Preview -->
-            <div class="admin-panel preview-panel">
+            <div class="admin-panel preview-panel panel content-card">
                 <div class="panel-header" style="display: flex; justify-content: space-between;">
                     <h2><i class="fas fa-eye"></i> Live Website Preview</h2>
 
@@ -341,10 +280,9 @@
                 </div>
             </div>
         </div>
-        </div>
 
         <!-- Version History -->
-        <section class="admin-panel" style="margin-top: 2rem; width: 100%; overflow: hidden;">
+        <section class="admin-panel panel content-card" style="margin-top: 1.2rem; width: 100%; overflow: hidden;">
             <div class="panel-header header-flex">
                 <h2><i class="fas fa-history"></i> Release History</h2>
                 <button class="btn btn-outline btn-sm" id="copyLinkBtn">
@@ -352,8 +290,8 @@
                 </button>
             </div>
 
-            <div class="table-responsive">
-                <table class="data-table">
+            <div class="table-responsive tablewrap">
+                <table class="data-table adm">
                     <thead>
                         <tr>
                             <th>Version</th>
@@ -374,13 +312,15 @@
             </div>
         </section>
 
-    </main>
+    </div></main></div>
+<script src="js/admin-v8-shell.js"></script>
 
     <!-- Toast Notification -->
     <div id="toast" class="rn-toast"></div>
 
     <script type="module">
         import { authService } from './js/auth-service.js';
+import { adminCache } from './js/adminCache.js';
         import { appService } from './js/app-service.js';
         import { downloadService } from './js/downloadService.js';
         import { providerFactory } from './js/providers/providerFactory.js';
@@ -401,6 +341,8 @@
                     window.location.href = 'admin-login.html';
                     return;
                 }
+            adminCache.setSession(user.id);
+            window.__RN_ADMIN_UID = user.id;
                 authOverlay.style.display = 'none';
                 initAppManagement();
             } catch (err) {
@@ -806,8 +748,16 @@
 
         async function loadHistory() {
             const tbody = document.getElementById('historyTableBody');
+            const uid = window.__RN_ADMIN_UID;
+            const reqToken = adminCache.beginRequest(uid);
+            const cached = adminCache.read(uid, 'app_release_history');
+            if (Array.isArray(cached) && cached.length > 0 && tbody) {
+                tbody.innerHTML = cached.map(item => `<tr><td>${item.version || ''}</td><td>${item.created_at ? new Date(item.created_at).toLocaleDateString() : ''}</td><td>GitHub Releases</td><td>${item.download_count ?? 0}</td><td>${item.file_size || ''}</td><td><span class="badge">${item.is_active ? 'Active' : 'Archived'}</span></td><td>—</td></tr>`).join('');
+            }
             try {
                 const history = await appService.getReleaseHistory();
+                if (!adminCache.isCurrent(reqToken)) return;
+                adminCache.write(uid, 'app_release_history', history || [], reqToken);
                 tbody.innerHTML = '';
 
                 // Add event listener for file input to show local preview

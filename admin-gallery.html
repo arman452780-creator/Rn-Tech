@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="global.css">
     <link rel="stylesheet" href="admin-common.css">
+    <link rel="stylesheet" href="admin-v8.css">
     <style>
         .gallery-grid {
             display: grid;
@@ -73,82 +74,34 @@
             background: var(--color-accent-dim);
         }
     </style>
+    <link rel="stylesheet" href="admin-v8-integration.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <a href="index.html" class="logo">RN-TECH<span style="color: #00f2ff;">.</span> Admin</a>
-        <nav class="nav-menu">
-            <div class="nav-item">
-                <a href="admin-dashboard.html" class="nav-link">
-                    <i class="fas fa-home"></i> <span>Dashboard</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-students.html" class="nav-link">
-                    <i class="fas fa-user-graduate"></i> <span>Students</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-courses.html" class="nav-link">
-                    <i class="fas fa-book"></i> <span>Courses</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-notices.html" class="nav-link">
-                    <i class="fas fa-bullhorn"></i> <span>Notices</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-gallery.html" class="nav-link active">
-                    <i class="fas fa-images"></i> <span>Gallery</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-messages.html" class="nav-link">
-                    <i class="fas fa-envelope"></i> <span>Messages</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-app.html" class="nav-link">
-                    <i class="fas fa-mobile-alt"></i> <span>App Updates</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="javascript:void(0)" data-open-pdf-design="1" class="nav-link" title="Customize PDF layout &amp; design for all students and public portal">
-                    <i class="fas fa-palette"></i> <span>PDF Design</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-attendance.html" class="nav-link">
-                    <i class="fas fa-user-check"></i> <span>Attendance Admin</span>
-                </a>
-            </div>
-        </nav>
-        <div class="logout-btn" id="logoutBtn">
-            <i class="fas fa-sign-out-alt"></i>
-        </div>
-    </aside>
-
-    <main class="main-content">
-        <header class="page-header">
+    <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav active" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>Gallery</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
+        <header class="page-header page-heading">
             <div>
                 <h1 class="page-title">Gallery</h1>
                 <p style="color: var(--color-text-dim); margin-top: 0.5rem;">Manage platform media and assets.</p>
             </div>
-            <button class="btn-primary" id="openUploadModal">
+            <button class="btn btn-primary primary" id="openUploadModal">
                 <i class="fas fa-upload"></i> Upload Media
             </button>
         </header>
 
-        <section class="gallery-grid" id="galleryGrid">
+        <section class="gallery-grid media-grid" id="galleryGrid">
             <!-- Skeleton Cards -->
             <div class="gallery-item skeleton"></div>
             <div class="gallery-item skeleton"></div>
             <div class="gallery-item skeleton"></div>
             <div class="gallery-item skeleton"></div>
         </section>
-    </main>
+    </div></main></div>
+<script src="js/admin-v8-shell.js"></script>
 
+    <dialog id="v8GalleryPreview" class="dialog v8-gallery-preview">
+        <div class="phead"><div><h2>Media preview</h2><p>Original uploaded media</p></div><button type="button" class="btn small" id="closeV8GalleryPreview" aria-label="Close">×</button></div>
+        <div id="v8GalleryPreviewBody" class="content-card"></div>
+    </dialog>
     <!-- Modal: Upload Media -->
     <div class="modal-overlay" id="uploadModal">
         <div class="modal-content">
@@ -178,7 +131,7 @@
                     </div>
                 </div>
                 <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                    <button type="submit" class="btn-primary" id="submitBtn" style="flex: 1;" disabled>Start Upload</button>
+                    <button type="submit" class="btn btn-primary primary" id="submitBtn" style="flex: 1;" disabled>Start Upload</button>
                     <button type="button" class="btn-outline modal-close-btn" style="flex: 1;">Cancel</button>
                 </div>
             </form>
@@ -189,6 +142,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="module">
         import { authService } from './js/auth-service.js';
+import { adminCache } from './js/adminCache.js';
         import { adminService } from './js/admin-service.js';
         import { getSupabase } from './js/supabase-client.js';
 
@@ -205,6 +159,8 @@
         async function init() {
             const user = await authService.getCurrentUser();
             if (!user) { window.location.href = 'admin-login.html'; return; }
+            adminCache.setSession(user.id);
+            window.__RN_ADMIN_UID = user.id;
             
             loadGallery();
             setupRealtime();
@@ -229,8 +185,18 @@
         });
 
         async function loadGallery() {
+            const uid = window.__RN_ADMIN_UID;
+            const reqToken = adminCache.beginRequest(uid);
+            const cached = adminCache.read(uid, 'gallery_list');
+            if (Array.isArray(cached)) {
+                mediaItems = cached;
+                renderGallery();
+            }
             try {
-                mediaItems = await adminService.getAllGallery();
+                const fresh = await adminService.getAllGallery();
+                if (!adminCache.isCurrent(reqToken)) return;
+                mediaItems = fresh || [];
+                adminCache.write(uid, 'gallery_list', mediaItems, reqToken);
                 renderGallery();
             } catch (err) {
                 console.error("Load failed:", err);
@@ -244,7 +210,7 @@
             }
 
             galleryGrid.innerHTML = mediaItems.map(m => `
-                <div class="gallery-item">
+                <div class="gallery-item panel media-card">
                     ${m.media_type === 'video' 
                         ? `<video src="${m.media_url}" muted loop onmouseover="this.play()" onmouseout="this.pause()"></video>` 
                         : `<img src="${m.media_url}" alt="Gallery Item" loading="lazy">`
@@ -254,11 +220,12 @@
                             HOMEPAGE SLIDER
                         </div>
                     ` : ''}
-                    <div class="gallery-overlay">
+                    <div class="gallery-overlay content-card">
                         <span style="font-size: 0.7rem; color: var(--color-accent); font-weight: 600; margin-bottom: 4px;">${m.category}</span>
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-size: 0.75rem; color: var(--color-text-dim);">${new Date(m.uploaded_at).toLocaleDateString()}</span>
-                            <div style="display: flex; gap: 8px;">
+                            <div class="actions" style="display: flex; gap: 8px;">
+                                <button type="button" class="btn small" data-v8-preview-media="${encodeURIComponent(m.id)}">Preview</button>
                                 <button onclick="toggleSliderStatus('${m.id}', ${m.show_in_slider})" title="${m.show_in_slider ? 'Remove from Slider' : 'Add to Slider'}" style="background: ${m.show_in_slider ? 'var(--color-accent)' : 'rgba(255,255,255,0.1)'}; border: none; color: ${m.show_in_slider ? '#000' : '#fff'}; width: 30px; height: 30px; border-radius: 8px; cursor: pointer;">
                                     <i class="fas fa-star"></i>
                                 </button>
@@ -272,6 +239,28 @@
             `).join('');
         }
 
+        // Read-only media preview wired to existing loaded media. No new data source or write.
+        const v8GalleryPreview = document.getElementById('v8GalleryPreview');
+        const v8GalleryPreviewBody = document.getElementById('v8GalleryPreviewBody');
+        function closeV8GalleryPreview() {
+            v8GalleryPreview?.close();
+            v8GalleryPreviewBody?.replaceChildren();
+        }
+        document.getElementById('closeV8GalleryPreview')?.addEventListener('click', closeV8GalleryPreview);
+        v8GalleryPreview?.addEventListener('close', () => v8GalleryPreviewBody?.replaceChildren());
+        galleryGrid.addEventListener('click', event => {
+            const trigger = event.target.closest('[data-v8-preview-media]');
+            if (!trigger || !v8GalleryPreview || !v8GalleryPreviewBody) return;
+            const item = mediaItems.find(m => String(m.id) === decodeURIComponent(trigger.dataset.v8PreviewMedia));
+            if (!item) return;
+            const element = document.createElement(item.media_type === 'video' ? 'video' : 'img');
+            element.src = item.media_url;
+            if (item.media_type === 'video') { element.controls = true; element.preload = 'metadata'; }
+            else element.alt = 'Uploaded gallery media';
+            element.className = 'v8-gallery-original';
+            v8GalleryPreviewBody.replaceChildren(element);
+            v8GalleryPreview.showModal();
+        });
         function setupRealtime() {
             const supabase = getSupabase();
             realtimeChannel = supabase.channel('gallery-db-changes').on('postgres_changes', { event: '*', schema: 'public', table: 'gallery' }, () => {

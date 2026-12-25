@@ -11,84 +11,28 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="global.css">
     <link rel="stylesheet" href="admin-common.css">
+    <link rel="stylesheet" href="admin-v8.css">
+    <link rel="stylesheet" href="admin-v8-integration.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <a href="index.html" class="logo">RN-TECH<span style="color: #00f2ff;">.</span> Admin</a>
-        <nav class="nav-menu">
-            <div class="nav-item">
-                <a href="admin-dashboard.html" class="nav-link">
-                    <i class="fas fa-home"></i> <span>Dashboard</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-students.html" class="nav-link">
-                    <i class="fas fa-user-graduate"></i> <span>Students</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-courses.html" class="nav-link">
-                    <i class="fas fa-book"></i> <span>Courses</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-notices.html" class="nav-link active">
-                    <i class="fas fa-bullhorn"></i> <span>Notices</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-batches.html" class="nav-link">
-                    <i class="fas fa-calendar-alt"></i> <span>Upcoming Batches</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-gallery.html" class="nav-link">
-                    <i class="fas fa-images"></i> <span>Gallery</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-messages.html" class="nav-link">
-                    <i class="fas fa-envelope"></i> <span>Messages</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-app.html" class="nav-link">
-                    <i class="fas fa-mobile-alt"></i> <span>App Updates</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="javascript:void(0)" data-open-pdf-design="1" class="nav-link" title="Customize PDF layout &amp; design for all students and public portal">
-                    <i class="fas fa-palette"></i> <span>PDF Design</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-attendance.html" class="nav-link">
-                    <i class="fas fa-user-check"></i> <span>Attendance Admin</span>
-                </a>
-            </div>
-        </nav>
-        <div class="logout-btn" id="logoutBtn">
-            <i class="fas fa-sign-out-alt"></i>
-        </div>
-    </aside>
-
-    <main class="main-content">
-        <header class="page-header">
+    <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav active" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>Notices</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
+        <header class="page-header page-heading">
             <div>
                 <h1 class="page-title">Notices</h1>
                 <p style="color: var(--color-text-dim); margin-top: 0.5rem;">Broadcast important announcements.</p>
             </div>
-            <button class="btn-primary" id="addNoticeBtn">
+            <button class="btn btn-primary primary" id="addNoticeBtn">
                 <i class="fas fa-plus"></i> Create Notice
             </button>
         </header>
 
-        <section id="noticesList" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <section class="notice-list" id="noticesList" style="display: flex; flex-direction: column; gap: 1.5rem;">
             <!-- Skeleton items -->
             <div class="glass-card skeleton" style="height: 120px;"></div>
             <div class="glass-card skeleton" style="height: 120px;"></div>
         </section>
-    </main>
+    </div></main></div>
+<script src="js/admin-v8-shell.js"></script>
 
     <!-- Modal: Create/Edit Notice -->
     <div class="modal-overlay" id="noticeModal">
@@ -129,7 +73,7 @@
                     </div>
                 </div>
                 <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                    <button type="submit" class="btn-primary" style="flex: 1;">Save & Broadcast</button>
+                    <button type="submit" class="btn btn-primary primary" style="flex: 1;">Save & Broadcast</button>
                     <button type="button" class="btn-outline modal-close-btn" style="flex: 1;">Cancel</button>
                 </div>
             </form>
@@ -140,6 +84,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="module">
         import { authService } from './js/auth-service.js';
+import { adminCache } from './js/adminCache.js';
         import { adminService } from './js/admin-service.js';
         import { getSupabase } from './js/supabase-client.js';
         import CONFIG from './js/config.js';
@@ -154,6 +99,8 @@
         async function init() {
             const user = await authService.getCurrentUser();
             if (!user) { window.location.href = 'admin-login.html'; return; }
+            adminCache.setSession(user.id);
+            window.__RN_ADMIN_UID = user.id;
             
             const projectID = CONFIG.SUPABASE_URL.split('.')[0].split('//')[1];
             console.log("ACTIVE SUPABASE PROJECT:");
@@ -197,12 +144,18 @@
         });
 
         async function loadNotices() {
-            console.log("Connecting to notices table...");
+            const uid = window.__RN_ADMIN_UID;
+            const reqToken = adminCache.beginRequest(uid);
+            const cached = adminCache.read(uid, 'notices_list');
+            if (Array.isArray(cached)) {
+                notices = cached;
+                renderNotices();
+            }
             try {
-                notices = await adminService.getAllNotices();
-                console.log("All Notices:", notices);
-                const publishedNotices = notices.filter(n => n.published);
-                console.log("Published Notices:", publishedNotices);
+                const fresh = await adminService.getAllNotices();
+                if (!adminCache.isCurrent(reqToken)) return;
+                notices = fresh || [];
+                adminCache.write(uid, 'notices_list', notices, reqToken);
                 renderNotices();
             } catch (err) {
                 console.error("Load failed:", err);
@@ -211,7 +164,7 @@
 
         function renderNotices() {
             if (notices.length === 0) {
-                noticesList.innerHTML = '<div style="text-align: center; padding: 5rem; color: var(--color-text-dim); opacity: 0.5;">No notices found. All broadcasted announcements will appear here.</div>';
+                noticesList.innerHTML = '<div class="panel empty"><div class="empty-icon"><svg><use href="#notice"/></svg></div><h2>No notices published</h2><p>All broadcasted announcements will appear here.</p></div>';
                 return;
             }
 
@@ -231,7 +184,7 @@
                 }
 
                 return `
-                    <div class="glass-card" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 2rem; border-left: ${n.pinned ? '4px solid var(--color-accent)' : '1px solid var(--color-border)'};">
+                    <div class="glass-card panel content-card" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 2rem; border-left: ${n.pinned ? '4px solid var(--color-accent)' : '1px solid var(--color-border)'};">
                         <div style="flex: 1;">
                             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 0.5rem;">
                                 ${n.pinned ? '<i class="fas fa-thumbtack" style="color: var(--color-accent); font-size: 0.8rem;"></i>' : ''}

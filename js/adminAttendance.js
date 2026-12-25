@@ -1,3 +1,4 @@
+import { adminCache } from './adminCache.js';
 import {
     isFirebaseConfigured,
     signInWithGoogle,
@@ -234,6 +235,10 @@ function renderPaginationFooter(container, total, page, pageSize, onPageChange, 
 }
 
 function closeStudentsRoster() {
+    const rosterModal = document.getElementById('instituteRosterModal');
+    if (rosterModal) { rosterModal.classList.remove('active'); rosterModal.style.display = 'none'; }
+    const rosterSearch = document.getElementById('studentSearchInput');
+    if (rosterSearch) rosterSearch.value = '';
     activeStudentInstituteId = null;
     studentRosterRequestSeq++;
     cachedStudents = [];
@@ -289,6 +294,14 @@ async function loadStudentsForInstitute(instituteId) {
         return;
     }
     activeStudentInstituteId = instituteId;
+    const allScope = document.getElementById('rosterSearchAll');
+    if (allScope) allScope.checked = false;
+    const rosterModal = document.getElementById('instituteRosterModal');
+    const rosterSub = document.getElementById('rosterModalSubtitle');
+    const currentInstitute = cachedInstitutes.find(inst => inst.id === instituteId);
+    if (rosterSub) rosterSub.textContent = currentInstitute?.name || 'Students by Institute';
+    if (rosterModal) { rosterModal.classList.add('active'); rosterModal.style.display = 'flex'; }
+    if (studentSearchInput) studentSearchInput.value = '';
     const reqId = ++studentRosterRequestSeq;
 
     renderStudentInstituteTabs(cachedInstitutes);
@@ -368,32 +381,25 @@ async function refreshTeachersList() {
             `).join('');
 
             return `
-                <div style="width: 100%; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem 0.9rem; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                        <div style="font-weight: 600; color: #f8fafc;">${escapeHtml(t.name || 'Unnamed Teacher')}</div>
+                <div class="listrow v8-teacher-row" data-teacher-row="${escapeHtml(t.id)}">
+                    <div><strong>${escapeHtml(t.name || 'Unnamed Teacher')}</strong><small>${escapeHtml(instLabel)}</small></div>
+                    <div class="actions"><button class="btn small" type="button" data-manage-teacher="${escapeHtml(t.id)}">${isAssigned ? 'Manage' : 'Assign'}</button></div>
+                    <dialog class="dialog v8-teacher-dialog" data-teacher-dialog="${escapeHtml(t.id)}" aria-label="${isAssigned ? 'Manage' : 'Assign'} Teacher">
+                        <div class="phead"><div><h2>${isAssigned ? 'Manage' : 'Assign'} Teacher</h2><p>${escapeHtml(t.name || 'Unnamed Teacher')}</p></div><button type="button" class="btn small" data-close-teacher-dialog aria-label="Close">×</button></div>
+                        <div class="field"><label>Current institute</label><p class="subtle">${escapeHtml(instLabel)}</p></div>
                         ${isAssigned ? `
-                        <div class="att-remove-wrap">
-                            <button type="button" class="att-remove-reveal" data-remove-teacher="${escapeHtml(t.id)}" data-teacher-name="${escapeHtml(t.name || 'Unnamed Teacher')}" data-inst-label="${escapeHtml(instLabel)}">Remove</button>
-                            <button type="button" class="att-trash-btn" data-reveal-remove="${escapeHtml(t.id)}" aria-label="Remove ${escapeHtml(t.name || 'Teacher')} from ${escapeHtml(instLabel)}" title="Remove from institute">
-                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
-                            </button>
+                        <div class="listrow"><span>Manage teacher access</span>
+                            <div class="att-remove-wrap">
+                                <button type="button" class="att-trash-btn btn small danger" data-reveal-remove="${escapeHtml(t.id)}" aria-label="Remove from institute" title="Remove from institute"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                                <button type="button" class="att-remove-reveal btn small danger" data-remove-teacher="${escapeHtml(t.id)}" data-teacher-name="${escapeHtml(t.name || 'Unnamed Teacher')}" data-inst-label="${escapeHtml(instLabel)}">Remove</button>
+                            </div>
                         </div>
                         ` : ''}
-                    </div>
-                    <div>
-                        <span class="att-pill" style="margin-top: 0; ${isAssigned ? '' : 'background: rgba(148,163,184,0.12); color: #94a3b8; border-color: rgba(148,163,184,0.28);'}">${escapeHtml(instLabel)}</span>
-                    </div>
-                    ${isAssigned ? '' : `
-                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 2px;">
-                        <select class="form-control" data-teacher-select="${escapeHtml(t.id)}" style="padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: #0b1623; color: #f8fafc; font-size: 0.82rem;">
-                            <option value="">Select institute...</option>
-                            ${optionsHtml}
-                        </select>
-                        <button type="button" class="btn btn-primary btn-sm" data-assign-teacher="${escapeHtml(t.id)}" style="padding: 0.42rem 0.85rem; font-size: 0.82rem;">
-                            Assign
-                        </button>
-                    </div>
-                    `}
+                        <div class="field"><label>Select institute</label>
+                            <select class="form-control" data-teacher-select="${escapeHtml(t.id)}"><option value="">Select institute...</option>${optionsHtml}</select>
+                        </div>
+                        <div class="actions"><button type="button" class="btn btn-primary primary" data-assign-teacher="${escapeHtml(t.id)}" data-current-institute="${escapeHtml(t.instituteId || '')}">Assign</button></div>
+                    </dialog>
                 </div>
             `;
         }).join('');
@@ -408,13 +414,23 @@ async function refreshTeachersList() {
         );
 
         enhanceSelectsIn(teachersListEl);
+        teachersListEl.querySelectorAll('[data-manage-teacher]').forEach(btn => {
+            btn.addEventListener('click', () => btn.closest('[data-teacher-row]')?.querySelector('dialog')?.showModal());
+        });
+        teachersListEl.querySelectorAll('[data-close-teacher-dialog]').forEach(btn => {
+            btn.addEventListener('click', () => btn.closest('dialog')?.close());
+        });
+        teachersListEl.querySelectorAll('dialog[data-teacher-dialog]').forEach(d => {
+            d.addEventListener('click', e => { if (e.target === d) d.close(); });
+        });
+
 
         teachersListEl.querySelectorAll('[data-assign-teacher]').forEach((btn) => {
             btn.addEventListener('click', async () => {
                 const teacherId = btn.getAttribute('data-assign-teacher');
                 const selectEl = teachersListEl.querySelector(`[data-teacher-select="${teacherId}"]`);
                 const instituteId = selectEl ? selectEl.value : '';
-                if (!instituteId) return;
+                if (!instituteId || instituteId === btn.dataset.currentInstitute) return;
                 const idleText = btn.textContent;
                 btn.disabled = true;
                 btn.textContent = 'Saving...';
@@ -445,6 +461,7 @@ async function refreshTeachersList() {
                 const tName = btn.getAttribute('data-teacher-name') || 'this Teacher';
                 const instLbl = btn.getAttribute('data-inst-label') || 'their institute';
                 if (!removeTeacherModal || !removeTeacherModalText) return;
+                btn.closest('dialog')?.close();
                 pendingRemoveTeacherId = teacherId;
                 removeTeacherModalText.textContent = `Remove ${tName} from ${instLbl}? This only removes the institute assignment; their Auth account, profile, and history remain intact.`;
                 removeTeacherModal.style.display = 'flex';
@@ -605,9 +622,17 @@ init();
 // Outside-click closing for Students by Institute roster
 document.addEventListener('click', (e) => {
     if (!activeStudentInstituteId || !studentsByInstituteCard) return;
-    if (!studentsByInstituteCard.contains(e.target) && document.contains(e.target)) {
+    if (!studentsByInstituteCard.contains(e.target) && !document.getElementById('instituteRosterModal')?.contains(e.target) && document.contains(e.target)) {
         closeStudentsRoster();
     }
+});
+
+document.getElementById('closeInstituteRosterModal')?.addEventListener('click', closeStudentsRoster);
+document.getElementById('instituteRosterModal')?.addEventListener('click', e => {
+    if (e.target.id === 'instituteRosterModal') closeStudentsRoster();
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && activeStudentInstituteId && document.getElementById('instituteRosterModal')?.classList.contains('active')) closeStudentsRoster();
 });
 
 // Confirmation modal for Remove from institute
@@ -665,6 +690,21 @@ function enhanceSelectsIn(root) {
         const menu = document.createElement('div');
         menu.className = 'att-cselect-menu';
         menu.setAttribute('role', 'listbox');
+        const search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'v8-institute-option-search';
+        search.placeholder = 'Type to search institutes…';
+        search.setAttribute('aria-label', 'Search institutes');
+        search.addEventListener('click', e => e.stopPropagation());
+        const optionList = document.createElement('div');
+        optionList.className = 'assign-dropdown v8-option-list';
+        menu.append(search, optionList);
+        search.addEventListener('input', () => {
+            const q = search.value.trim().toLowerCase();
+            optionList.querySelectorAll('button').forEach(item => {
+                item.hidden = !item.textContent.toLowerCase().includes(q);
+            });
+        });
 
         const syncLabel = () => {
             const opt = sel.options[sel.selectedIndex] || sel.options[0];
@@ -689,7 +729,7 @@ function enhanceSelectsIn(root) {
                 trigger.setAttribute('aria-expanded', 'false');
                 trigger.focus();
             });
-            menu.appendChild(item);
+            optionList.appendChild(item);
         });
 
         trigger.addEventListener('click', (e) => {
@@ -758,6 +798,8 @@ if (toggleAddInstituteBtn && addInstituteDrawer) {
     });
 }
 
+document.getElementById('rosterSearchAll')?.addEventListener('change', () => studentSearchInput?.dispatchEvent(new Event('input')));
+
 // Cross-institute Student Search (uses session cache + institute-scoped read-only queries)
 if (studentSearchInput) {
     studentSearchInput.addEventListener('input', async () => {
@@ -784,7 +826,11 @@ if (studentSearchInput) {
         let hadError = false;
         const groups = [];
 
-        await Promise.all(cachedInstitutes.map(async (inst) => {
+        const searchAll = document.getElementById('rosterSearchAll')?.checked === true;
+        const scopedInstitutes = !searchAll && activeStudentInstituteId
+            ? cachedInstitutes.filter(inst => inst.id === activeStudentInstituteId)
+            : cachedInstitutes;
+        await Promise.all(scopedInstitutes.map(async (inst) => {
             let roster = studentRosterCache.get(inst.id);
             if (!roster) {
                 try {
@@ -1493,3 +1539,12 @@ if (openManageCoursesBtn && manageInstCoursesModal) {
         }
     });
 })();
+
+// Dual-auth scoped cache helper (requires both Supabase & Firebase Central Admin uid)
+export function getAttendanceCacheScope(firebaseUid) {
+    const supaUid = window.__RN_ADMIN_UID;
+    if (!supaUid || !firebaseUid) return null;
+    const dualUid = `${supaUid}:${firebaseUid}`;
+    adminCache.setSession(dualUid);
+    return dualUid;
+}

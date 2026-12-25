@@ -1,3 +1,4 @@
+import { publicCache } from './publicCache.js';
 import { dbService } from './db-service.js';
 import { authService } from './auth-service.js';
 import { getSupabase } from './supabase-client.js';

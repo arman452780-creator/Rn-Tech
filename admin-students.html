@@ -11,112 +11,48 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="global.css">
     <link rel="stylesheet" href="admin-common.css">
+    <link rel="stylesheet" href="admin-v8.css">
+    <link rel="stylesheet" href="admin-v8-integration.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <a href="index.html" class="logo">RN-TECH<span style="color: #00f2ff;">.</span> Admin</a>
-        <nav class="nav-menu">
-            <div class="nav-item">
-                <a href="admin-dashboard.html" class="nav-link">
-                    <i class="fas fa-home"></i> <span>Dashboard</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-students.html" class="nav-link active">
-                    <i class="fas fa-user-graduate"></i> <span>Students</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-courses.html" class="nav-link">
-                    <i class="fas fa-book"></i> <span>Courses</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-notices.html" class="nav-link">
-                    <i class="fas fa-bullhorn"></i> <span>Notices</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-gallery.html" class="nav-link">
-                    <i class="fas fa-images"></i> <span>Gallery</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-messages.html" class="nav-link">
-                    <i class="fas fa-envelope"></i> <span>Messages</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-app.html" class="nav-link">
-                    <i class="fas fa-mobile-alt"></i> <span>App Updates</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="javascript:void(0)" id="openPdfDesignBtn" class="nav-link" title="Customize PDF layout &amp; design for all students and public portal">
-                    <i class="fas fa-palette"></i> <span>PDF Design</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-attendance.html" class="nav-link">
-                    <i class="fas fa-user-check"></i> <span>Attendance Admin</span>
-                </a>
-            </div>
-        </nav>
-        <div class="logout-btn" id="logoutBtn">
-            <i class="fas fa-sign-out-alt"></i>
-        </div>
-    </aside>
-
-    <main class="main-content">
-        <header class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav active" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>Students</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
+        <header class="page-header page-heading" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
             <div>
                 <h1 class="page-title">Students</h1>
                 <p style="color: var(--rn-text-muted); margin-top: 0.5rem; font-size: 0.95rem;">Student Details & Management.</p>
             </div>
-            
-            <div class="students-toolbar-controls">
-                <div class="students-search-box">
-                    <i class="fas fa-search" style="color: var(--rn-text-muted); font-size: 0.85rem; flex-shrink: 0;"></i>
-                    <input type="text" id="searchInput" placeholder="Search students...">
-                </div>
-                
-                <div class="total-students-pill">
-                    <span style="color: var(--rn-text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Total:</span>
-                    <span id="totalStudentsCount" style="color: var(--rn-color-primary); font-size: 1.1rem; font-weight: 700;">0</span>
-                </div>
-            </div>
         </header>
 
-        <section class="status-summary-bar" id="statusSummaryBar" aria-label="Student status summary counters">
-            <button type="button" class="status-summary-chip active" data-status-filter="ALL">
+        <section class="status-summary-bar status-strip" id="statusSummaryBar" aria-label="Student status summary counters">
+            <button type="button" class="status-summary-chip status-card active" data-status-filter="ALL">
                 <span class="summary-chip-label">Total Students</span>
                 <span class="summary-chip-value" id="countAll">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-active" data-status-filter="ACTIVE">
+            <button type="button" class="status-summary-chip status-card chip-active" data-status-filter="ACTIVE">
                 <span class="summary-chip-label"><span class="chip-dot"></span>Active</span>
                 <span class="summary-chip-value" id="countActive">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-ending-soon" data-status-filter="ENDING_SOON">
+            <button type="button" class="status-summary-chip status-card chip-ending-soon" data-status-filter="ENDING_SOON">
                 <span class="summary-chip-label"><span class="chip-dot"></span>Ending Soon</span>
                 <span class="summary-chip-value" id="countEndingSoon">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-completed" data-status-filter="COMPLETED">
+            <button type="button" class="status-summary-chip status-card chip-completed" data-status-filter="COMPLETED">
                 <span class="summary-chip-label"><span class="chip-dot"></span>Completed</span>
                 <span class="summary-chip-value" id="countCompleted">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-upcoming" data-status-filter="UPCOMING">
+            <button type="button" class="status-summary-chip status-card chip-upcoming" data-status-filter="UPCOMING">
                 <span class="summary-chip-label"><span class="chip-dot"></span>Upcoming</span>
                 <span class="summary-chip-value" id="countUpcoming">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-on-hold" data-status-filter="ON_HOLD">
+            <button type="button" class="status-summary-chip status-card chip-on-hold" data-status-filter="ON_HOLD">
                 <span class="summary-chip-label"><span class="chip-dot"></span>On Hold</span>
                 <span class="summary-chip-value" id="countOnHold">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-cancelled" data-status-filter="CANCELLED">
+            <button type="button" class="status-summary-chip status-card chip-cancelled" data-status-filter="CANCELLED">
                 <span class="summary-chip-label"><span class="chip-dot"></span>Cancelled</span>
                 <span class="summary-chip-value" id="countCancelled">0</span>
             </button>
-            <button type="button" class="status-summary-chip chip-incomplete" data-status-filter="DATA_INCOMPLETE">
+            <button type="button" class="status-summary-chip status-card chip-incomplete" data-status-filter="DATA_INCOMPLETE">
                 <span class="summary-chip-label"><span class="chip-dot"></span>Data Incomplete</span>
                 <span class="summary-chip-value" id="countDataIncomplete">0</span>
             </button>
@@ -126,9 +62,20 @@
             <div class="status-distribution-bar" id="statusDistributionBar"></div>
         </div>
 
-        <section class="glass-card" style="padding: 0; overflow: hidden;">
-            <div class="hide-scrollbar" style="overflow-x: auto; width: 100%;">
-                <table class="data-table" style="min-width: 800px;">
+        <section class="glass-card panel" style="padding: 0; overflow: hidden;">
+<div class="phead"><div><h2>Student directory</h2><p>Student details, enrolment and course progress</p></div><div class="students-toolbar-controls actions">
+                <div class="students-search-box search">
+                    <i class="fas fa-search" style="color: var(--rn-text-muted); font-size: 0.85rem; flex-shrink: 0;"></i>
+                    <input type="text" id="searchInput" placeholder="Search students...">
+                </div>
+                
+                <div class="total-students-pill">
+                    <span style="color: var(--rn-text-muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Total:</span>
+                    <span id="totalStudentsCount" style="color: var(--rn-color-primary); font-size: 1.1rem; font-weight: 700;">0</span>
+                </div>
+            </div></div>
+            <div class="hide-scrollbar tablewrap" style="overflow-x: auto; width: 100%;">
+                <table class="data-table adm student-table" style="min-width: 900px;">
                 <thead>
                     <tr>
                         <th>Photo</th>
@@ -150,14 +97,15 @@
                 </table>
             </div>
         </section>
-    </main>
+    </div></main></div>
+<script src="js/admin-v8-shell.js"></script>
 
     <!-- Modal: Student Profile Viewer -->
     <div class="modal-overlay" id="studentProfileModal" style="opacity: 0; visibility: hidden; transition: all 0.3s ease;">
         <div class="modal-content" style="max-width: 800px; padding: 2.5rem; max-height: 90vh; overflow-y: auto;">
             <button class="modal-close" id="closeProfileModal" style="background: none; border: none; color: #fff; font-size: 1.5rem; position: absolute; top: 1.5rem; right: 1.5rem; cursor: pointer;"><i class="fas fa-times"></i></button>
             
-            <div style="display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2.5rem;">
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2.5rem; padding-top: 1.25rem; padding-right: 2.75rem;">
                 <div style="position: relative;">
                     <div id="profPhotoContainer" style="width: 100px; height: 100px; border-radius: 8px; background: var(--color-accent); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: #000; font-weight: bold; flex-shrink: 0; overflow: hidden; border: 2px solid var(--color-glass-border); transition: filter 0.2s ease;">
                         <img id="profPhotoImg" src="" alt="Student Photo" style="width: 100%; height: 100%; object-fit: cover; display: none;">
@@ -176,7 +124,7 @@
                     <p style="margin: 5px 0 0; color: var(--color-text-dim);"><span id="profRegNo">RNT20260000</span> • <span id="profStudentId">RNTS260000</span></p>
                     <span id="profStatus" class="status-badge status-active" style="margin-top: 0.5rem; display: inline-block;">Active</span>
                 </div>
-                <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+                <div style="margin-left: auto; margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <button id="downloadPhotoBtn" class="btn btn-outline" style="border-color: rgba(255,255,255,0.2); color: #fff; padding: 0.5rem 1rem; display: none;"><i class="fas fa-download"></i> Photo</button>
                     <button id="toggleEditBtn" class="btn btn-outline" style="border-color: var(--color-accent); color: var(--color-accent); padding: 0.5rem 1rem;"><i class="fas fa-edit"></i> Edit</button>
                 </div>
@@ -271,13 +219,13 @@
                         </div>
                     </div>
                     <div class="admin-override-actions">
-                        <button type="button" id="btnPlaceOnHold" class="btn-status-action btn-action-hold">
+                        <button type="button" id="btnPlaceOnHold" class="btn btn-status-action btn-action-hold hold-action">
                             <i class="fas fa-pause-circle"></i> Place On Hold
                         </button>
                         <button type="button" id="btnResumeCourse" class="btn-status-action btn-action-resume" style="display: none;">
                             <i class="fas fa-play-circle"></i> Resume Course
                         </button>
-                        <button type="button" id="btnCancelAdmission" class="btn-status-action btn-action-cancel">
+                        <button type="button" id="btnCancelAdmission" class="btn btn-status-action btn-action-cancel danger cancel-admission-action">
                             <i class="fas fa-ban"></i> Cancel Admission
                         </button>
                         <button type="button" id="btnRestoreAdmission" class="btn-status-action btn-action-restore" style="display: none;">

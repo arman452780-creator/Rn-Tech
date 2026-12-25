@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy | RN-TECH Computer Academy</title>
+    <link rel="icon" href="Favicon.jpg" type="image/jpeg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="global.css">
+    <style>
+        body {
+            margin: 0;
+            background: #0a1020;
+            color: #f1f5fc;
+            font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+            line-height: 1.65;
+        }
+        .policy-wrap {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px 64px;
+        }
+        .policy-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+        .brand-link {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #f1f5fc;
+            text-decoration: none;
+        }
+        .brand-link span { color: #62e5e8; }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: 1px solid #3a4f6b;
+            background: #1b2a42;
+            color: #dbe6fa;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .back-btn:hover { border-color: #62e5e8; color: #62e5e8; }
+        .policy-card {
+            background: #111b2e;
+            border: 1px solid #24334c;
+            border-radius: 16px;
+            padding: 32px 28px;
+        }
+        .policy-card h1 {
+            margin: 0 0 8px;
+            font-size: clamp(1.8rem, 3vw, 2.3rem);
+            letter-spacing: -0.5px;
+        }
+        .policy-meta {
+            color: #9eaec6;
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+        }
+        .policy-card h2 {
+            color: #62e5e8;
+            font-size: 1.15rem;
+            margin: 26px 0 8px;
+        }
+        .policy-card p, .policy-card li {
+            color: #cfd9ea;
+            font-size: 0.98rem;
+        }
+        .policy-card ul {
+            padding-left: 20px;
+            margin: 8px 0 14px;
+        }
+    </style>
+</head>
+<body>
+    <main class="policy-wrap">
+        <div class="policy-top">
+            <a href="index.html" class="brand-link">RN-TECH<span>.</span></a>
+            <a href="index.html" class="back-btn">&larr; Back to Home</a>
+        </div>
+
+        <article class="policy-card">
+            <h1>Privacy Policy</h1>
+            <p class="policy-meta">RN-TECH Computer Academy &middot; Effective Date: 25 December 2026</p>
+
+            <p>This Privacy Policy explains how RN-TECH Computer Academy collects, stores, and uses information submitted through the contact and inquiry form on <strong>https://rntechraiyam.com</strong>.</p>
+
+            <h2>1. Information We Collect</h2>
+            <p>When you submit an inquiry through our website contact form, we collect only the details you provide:</p>
+            <ul>
+                <li><strong>Name</strong></li>
+                <li><strong>Email address</strong></li>
+                <li><strong>Message / inquiry text</strong></li>
+            </ul>
+
+            <h2>2. How We Use Your Information</h2>
+            <p>We use your inquiry data solely to:</p>
+            <ul>
+                <li>Receive and review your question or support request.</li>
+                <li>Reply to you regarding courses, admissions, or academy information.</li>
+            </ul>
+            <p>We do not sell, rent, or share your contact form data with third parties for marketing or advertising.</p>
+
+            <h2>3. Storage &amp; Authorized Access</h2>
+            <p>Contact form submissions are stored securely in our Supabase database (<code>contact_messages</code>) with Row-Level Security enabled. Public visitors can only submit new inquiries; only verified RN-TECH administrators can view, update status, or delete inquiries in the Admin Portal.</p>
+
+            <h2>4. Email Notifications &amp; Replies (Gmail API)</h2>
+            <p>To respond promptly, RN-TECH uses (or is configuring) a send-only Gmail API integration (<code>gmail.send</code> scope) via server-side Supabase Edge Functions to:</p>
+            <ul>
+                <li>Send an automated notification email to the authorized RN-TECH administrator when a new inquiry is submitted.</li>
+                <li>Send direct replies from the RN-TECH administrator's Gmail address to the email address you provided.</li>
+            </ul>
+            <p>This integration is strictly send-only and does not read, scan, or access your personal Gmail inbox.</p>
+
+            <h2>5. Data Retention &amp; Deletion Requests</h2>
+            <p>We retain contact inquiries only for as long as needed to respond to and resolve your request. You may request deletion of your inquiry at any time by contacting RN-TECH Computer Academy through our website or official contact details.</p>
+        </article>
+    </main>
+</body>
+</html>

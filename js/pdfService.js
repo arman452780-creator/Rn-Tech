@@ -2114,7 +2114,7 @@ NOTIFY pgrst, 'reload schema';`;
                     Edits made here apply only to this student's preview, print, and PDF download (database records remain unchanged).
                 </div>
 
-                <details class="pdf-section" open>
+                <details class="pdf-section">
                     <summary class="pdf-section-summary">Admission Details <span>&#9662;</span></summary>
                     <div class="pdf-section-grid">
                         <div class="pdf-field">
@@ -2147,7 +2147,7 @@ NOTIFY pgrst, 'reload schema';`;
                     </div>
                 </details>
 
-                <details class="pdf-section" open>
+                <details class="pdf-section">
                     <summary class="pdf-section-summary">Student Details <span>&#9662;</span></summary>
                     <div class="pdf-section-grid">
                         <div class="pdf-field full">
@@ -2197,7 +2197,7 @@ NOTIFY pgrst, 'reload schema';`;
                     </div>
                 </details>
 
-                <details class="pdf-section" open>
+                <details class="pdf-section">
                     <summary class="pdf-section-summary">Course Details <span>&#9662;</span></summary>
                     <div class="pdf-section-grid">
                         <div class="pdf-field full">

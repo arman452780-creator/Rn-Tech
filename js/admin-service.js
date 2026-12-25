@@ -269,57 +269,81 @@ export const adminService = {
     async getAllMessages() {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
-        const { data, error } = await supabase
-            .from('messages')
-            .select('*')
-            .order('created_at', { ascending: false });
-        if (error) {
-            // Fallback to contact_messages
-            const { data: cData, error: cError } = await supabase
-                .from('contact_messages')
-                .select('*')
-                .order('created_at', { ascending: false });
-            if (cError) throw cError;
-            return cData;
+
+        const [contactRes, legacyRes] = await Promise.allSettled([
+            supabase.from('contact_messages').select('*').order('created_at', { ascending: false }),
+            supabase.from('messages').select('*').order('created_at', { ascending: false })
+        ]);
+
+        const merged = [];
+        const seen = new Set();
+
+        const pushRows = (rows, sourceTable) => {
+            if (!Array.isArray(rows)) return;
+            for (const row of rows) {
+                const key = `${sourceTable}:${row.id}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                merged.push({ ...row, _sourceTable: sourceTable });
+            }
+        };
+
+        if (contactRes.status === 'fulfilled' && !contactRes.value.error) {
+            pushRows(contactRes.value.data, 'contact_messages');
         }
-        return data;
+        if (legacyRes.status === 'fulfilled' && !legacyRes.value.error) {
+            pushRows(legacyRes.value.data, 'messages');
+        }
+
+        if (
+            (contactRes.status === 'rejected' || contactRes.value?.error) &&
+            (legacyRes.status === 'rejected' || legacyRes.value?.error)
+        ) {
+            throw contactRes.value?.error || legacyRes.value?.error || new Error('Failed to load messages');
+        }
+
+        merged.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        return merged;
     },
 
-    async updateMessageStatus(id, status) {
+    async updateMessageStatus(id, status, sourceTable = null) {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
-        const { data, error } = await supabase
-            .from('messages')
-            .update({ status })
-            .eq('id', id)
-            .select();
-        
-        if (error) {
-            const { data: cData, error: cError } = await supabase
-                .from('contact_messages')
+        const tables = sourceTable ? [sourceTable] : ['contact_messages', 'messages'];
+        let lastError = null;
+        for (const table of tables) {
+            const { data, error } = await supabase
+                .from(table)
                 .update({ status })
                 .eq('id', id)
                 .select();
-            if (cError) throw cError;
-            return cData[0];
+            if (!error && Array.isArray(data) && data.length > 0) {
+                return { ...data[0], _sourceTable: table };
+            }
+            if (error) lastError = error;
         }
-        return data[0];
+        if (lastError) throw lastError;
+        return null;
     },
 
-    async deleteMessage(id) {
+    async deleteMessage(id, sourceTable = null) {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
-        const { error } = await supabase
-            .from('messages')
-            .delete()
-            .eq('id', id);
-        if (error) {
-            const { error: cError } = await supabase
-                .from('contact_messages')
+        const tables = sourceTable ? [sourceTable] : ['contact_messages', 'messages'];
+        let lastError = null;
+        for (const table of tables) {
+            const { data, error } = await supabase
+                .from(table)
                 .delete()
-                .eq('id', id);
-            if (cError) throw cError;
+                .eq('id', id)
+                .select('id');
+            if (!error && Array.isArray(data) && data.length > 0) {
+                return true;
+            }
+            if (error) lastError = error;
         }
+        if (lastError) throw lastError;
+        return false;
     },
 
     // --- Gallery ---

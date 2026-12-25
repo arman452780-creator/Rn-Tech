@@ -2,6 +2,7 @@
 import { getSupabase } from './supabase-client.js';
 import { pdfService } from './pdfService.js';
 import { studentService, CACHE_KEYS } from './studentService.js';
+import { adminCache } from './adminCache.js';
 
 const supabase = getSupabase();
 
@@ -68,9 +69,10 @@ export const recentApplicationsWidget = {
 
     loadCache() {
         try {
-            const cached = localStorage.getItem(this.state.cacheKey);
-            if (cached) {
-                this.state.students = JSON.parse(cached);
+            const uid = window.__RN_ADMIN_UID;
+            const cached = adminCache.read(uid, 'recent_students');
+            if (Array.isArray(cached) && cached.length > 0) {
+                this.state.students = cached;
                 this.renderCards();
             }
         } catch (e) {
@@ -80,7 +82,8 @@ export const recentApplicationsWidget = {
 
     saveCache() {
         try {
-            localStorage.setItem(this.state.cacheKey, JSON.stringify(this.state.students));
+            const uid = window.__RN_ADMIN_UID;
+            adminCache.write(uid, 'recent_students', this.state.students);
         } catch (e) {
             console.error('Failed to save cache', e);
         }
@@ -254,50 +257,25 @@ export const recentApplicationsWidget = {
     renderSkeleton() {
         const container = document.getElementById(this.containerId);
         if (!container) return;
-        
-        let html = '';
-        for (let i = 0; i < 3; i++) {
-            html += `
-                <div class="app-card-premium skeleton">
-                    <div class="skeleton-avatar"></div>
-                    <div class="skeleton-content">
-                        <div class="skeleton-line" style="width: 60%"></div>
-                        <div class="skeleton-line" style="width: 40%"></div>
-                    </div>
-                </div>
-            `;
-        }
-        container.innerHTML = html;
+        container.innerHTML = `<div class="tablewrap"><table class="adm"><thead><tr><th>Student</th><th>Course</th><th>Admission</th><th>Action</th></tr></thead><tbody>${[1,2,3].map(() => `<tr><td colspan="4"><div class="skeleton" style="height:36px"></div></td></tr>`).join('')}</tbody></table></div>`;
     },
 
     renderError() {
         const container = document.getElementById(this.containerId);
         if (!container) return;
-        
         if (this.state.students.length > 0) {
-            // Has cache, silently fail or show subtle indicator
             this.renderCards();
             return;
         }
-
-        container.innerHTML = `
-            <div class="empty-state">
-                <i class="fas fa-exclamation-triangle" style="font-size: 2.5rem; color: #ff4d4d; margin-bottom: 1rem;"></i>
-                <p>Unable to load recent admissions.</p>
-                <button class="btn btn-outline btn-sm" onclick="recentApplicationsWidget.fetchData()">Retry</button>
-            </div>
-        `;
+        container.innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)"><p>Unable to load recent admissions.</p><button class="btn small" type="button" onclick="recentApplicationsWidget.fetchData()">Retry</button></div>`;
     },
 
     renderEmpty() {
         const container = document.getElementById(this.containerId);
         if (!container) return;
-        container.innerHTML = `
-            <div class="empty-state">
-                <i class="fas fa-user-graduate" style="font-size: 2.5rem; color: var(--color-text-dim); margin-bottom: 1rem;"></i>
-                <p>No Recent Admissions Yet</p>
-            </div>
-        `;
+        container.innerHTML = `<div class="tablewrap"><table class="adm"><thead><tr><th>Student</th><th>Course</th><th>Admission</th><th>Action</th></tr></thead><tbody><tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">No matching admissions</td></tr></tbody></table></div>`;
+        const countEl = document.getElementById('recentCount');
+        if (countEl) countEl.textContent = 'Showing 0 recent admissions';
     },
 
     renderCards(hasMore = false) {
@@ -309,75 +287,58 @@ export const recentApplicationsWidget = {
             return;
         }
 
-        let html = '';
-        this.state.students.forEach((student, index) => {
-            const timeAgo = this.formatTimeAgo(student.created_at);
-            const badge = this.getBadgeType(student.created_at);
-            const badgeHtml = badge === 'NEW' 
-                ? `<span class="badge-new-glow">NEW</span>` 
-                : (badge === 'RECENT' ? `<span class="badge-recent">RECENT</span>` : '');
+        const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let rowsHtml = '';
+        this.state.students.forEach((student) => {
+            const admDate = student.created_at
+                ? new Date(student.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                : (student.admission_date || '—');
+            const name = student.student_name || 'Student';
+            const initials = name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || 'S';
+            const avatarContent = student.profile_photo_url
+                ? `<span class="avatar" style="overflow:hidden;padding:0"><img src="${escHtml(student.profile_photo_url)}" alt="" style="width:100%;height:100%;object-fit:cover"></span>`
+                : `<span class="avatar">${escHtml(initials)}</span>`;
 
-            const photoUrl = student.profile_photo_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(student.student_name) + '&background=0d8abc&color=fff';
-
-            // Animation style for initial load
-            const animationStyle = `animation: slideDownFadeIn 0.4s ease forwards ${index * 0.1}s; opacity: 0;`;
-
-            html += `
-                <div class="app-card-premium" style="${animationStyle}">
-                    <div class="app-card-left">
-                        <div class="student-avatar" style="background-image: url('${photoUrl}')"></div>
-                        <div class="student-info">
-                            <h4>${student.student_name} ${badgeHtml}</h4>
-                            <p class="student-meta">
-                                <span>${student.registration_no || student.student_id}</span> • 
-                                <span style="color: var(--color-accent)">${student.course}</span> • 
-                                <span>${student.district || 'N/A'}</span>
-                            </p>
-                            <span class="time-ago">${timeAgo}</span>
-                        </div>
-                    </div>
-                    <div class="app-card-right">
-                        <div class="three-dots-menu">
-                            <button class="three-dots-btn" onclick="recentApplicationsWidget.toggleMenu('${student.student_id}')">
-                                <i class="fas fa-ellipsis-v"></i>
-                            </button>
-                            <div class="menu-dropdown" id="menu-${student.student_id}">
-                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.viewStudent('${student.student_id}')"><i class="fas fa-eye"></i> View Student</a>
-                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.previewPDF('${student.student_id}')"><i class="fas fa-file-pdf"></i> Preview Registration Form</a>
-                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.downloadPDF('${student.student_id}')"><i class="fas fa-download"></i> Download Registration PDF</a>
-                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.printPDF('${student.student_id}')"><i class="fas fa-print"></i> Print Registration PDF</a>
-                                <div class="menu-divider"></div>
-                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-rupee-sign"></i> Fee Details <span>Coming Soon</span></a>
-                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-calendar-check"></i> Attendance <span>Coming Soon</span></a>
-                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-id-card"></i> ID Card <span>Coming Soon</span></a>
-                                <a href="javascript:void(0)" class="disabled"><i class="fas fa-certificate"></i> Certificate <span>Coming Soon</span></a>
+            rowsHtml += `
+                <tr>
+                    <td>
+                        <div class="student">
+                            ${avatarContent}
+                            <div>
+                                <b>${escHtml(name)}</b>
+                                <small>${escHtml(student.registration_no || student.student_id || '')}</small>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </td>
+                    <td><span class="course">${escHtml(student.course || '—')}</span></td>
+                    <td class="city">${escHtml(admDate)}</td>
+                    <td>
+                        <div class="three-dots-menu" style="position:relative;display:inline-block">
+                            <button class="more" type="button" onclick="recentApplicationsWidget.toggleMenu('${escHtml(student.student_id)}')" aria-label="View admission">⋯</button>
+                            <div class="menu-dropdown" id="menu-${escHtml(student.student_id)}">
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.viewStudent('${escHtml(student.student_id)}')"><i class="fas fa-eye"></i> View Student</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.previewPDF('${escHtml(student.student_id)}')"><i class="fas fa-file-pdf"></i> Preview Registration Form</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.downloadPDF('${escHtml(student.student_id)}')"><i class="fas fa-download"></i> Download Registration PDF</a>
+                                <a href="javascript:void(0)" onclick="recentApplicationsWidget.printPDF('${escHtml(student.student_id)}')"><i class="fas fa-print"></i> Print Registration PDF</a>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
             `;
         });
 
-        if (hasMore) {
-            html += `
-                <div style="text-align: center; margin-top: 1rem;">
-                    <button class="btn btn-outline btn-sm" onclick="recentApplicationsWidget.viewAll()">View More</button>
-                </div>
-            `;
+        container.innerHTML = `<div class="tablewrap"><table class="adm"><thead><tr><th>Student</th><th>Course</th><th>Admission</th><th>Action</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+        const countEl = document.getElementById('recentCount');
+        if (countEl) countEl.textContent = `Showing ${this.state.students.length} recent admissions`;
+
+        if (!this._outsideClickBound) {
+            this._outsideClickBound = true;
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.three-dots-menu')) {
+                    document.querySelectorAll('.menu-dropdown.show').forEach(m => m.classList.remove('show'));
+                }
+            });
         }
-
-        container.innerHTML = html;
-        
-        // Close menus when clicking outside
-        document.addEventListener('click', (e) => {
-            if (!e.target.closest('.three-dots-menu')) {
-                document.querySelectorAll('.menu-dropdown.show').forEach(m => {
-                    m.classList.remove('show');
-                    const card = m.closest('.app-card-premium');
-                    if(card) card.style.zIndex = '1';
-                });
-            }
-        });
     },
 
     toggleMenu(id) {

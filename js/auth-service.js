@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase-client.js';
+import { adminCache } from './adminCache.js';
 
 const supabase = getSupabase();
 
@@ -27,6 +28,7 @@ export const authService = {
     },
 
     async signOut() {
+        adminCache.clearSession();
         console.log("Logout Clicked");
         try {
             const { error } = await supabase.auth.signOut();

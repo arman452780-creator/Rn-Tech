@@ -46,30 +46,17 @@ export const dashboardService = {
                 pendingCount = appCount || 0;
             }
 
-            // Get new messages
+            // Get new messages (merge contact_messages + legacy messages)
             let messageCount = 0;
-            const { count: msgCount, error: msgError } = await supabase
-                .from('messages')
-                .select('*', { count: 'exact', head: true })
-                .eq('status', 'unread');
-            
-            if (msgError) {
-                // Try total count if status filter fails
-                const { count: totalMsgCount } = await supabase
-                    .from('messages')
-                    .select('*', { count: 'exact', head: true });
-                
-                if (!totalMsgCount) {
-                    // Try contact_messages table
-                    const { count: cMsgCount } = await supabase
-                        .from('contact_messages')
-                        .select('*', { count: 'exact', head: true });
-                    messageCount = cMsgCount || 0;
-                } else {
-                    messageCount = totalMsgCount || 0;
-                }
-            } else {
-                messageCount = msgCount || 0;
+            const [cUnread, mUnread] = await Promise.allSettled([
+                supabase.from('contact_messages').select('*', { count: 'exact', head: true }).eq('status', 'unread'),
+                supabase.from('messages').select('*', { count: 'exact', head: true }).eq('status', 'unread')
+            ]);
+            if (cUnread.status === 'fulfilled' && !cUnread.value.error) {
+                messageCount += cUnread.value.count || 0;
+            }
+            if (mUnread.status === 'fulfilled' && !mUnread.value.error) {
+                messageCount += mUnread.value.count || 0;
             }
 
             console.log("Dashboard Stats Loaded");

@@ -11,76 +11,24 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="global.css">
     <link rel="stylesheet" href="admin-common.css">
+    <link rel="stylesheet" href="admin-v8.css">
+    <link rel="stylesheet" href="admin-v8-integration.css">
 </head>
 <body>
-    <aside class="sidebar">
-        <a href="index.html" class="logo">RN-TECH<span style="color: #00f2ff;">.</span> Admin</a>
-        <nav class="nav-menu">
-            <div class="nav-item">
-                <a href="admin-dashboard.html" class="nav-link">
-                    <i class="fas fa-home"></i> <span>Dashboard</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-students.html" class="nav-link">
-                    <i class="fas fa-user-graduate"></i> <span>Students</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-courses.html" class="nav-link active">
-                    <i class="fas fa-book"></i> <span>Courses</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-notices.html" class="nav-link">
-                    <i class="fas fa-bullhorn"></i> <span>Notices</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-gallery.html" class="nav-link">
-                    <i class="fas fa-images"></i> <span>Gallery</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-messages.html" class="nav-link">
-                    <i class="fas fa-envelope"></i> <span>Messages</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-app.html" class="nav-link">
-                    <i class="fas fa-mobile-alt"></i> <span>App Updates</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="javascript:void(0)" data-open-pdf-design="1" class="nav-link" title="Customize PDF layout &amp; design for all students and public portal">
-                    <i class="fas fa-palette"></i> <span>PDF Design</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="admin-attendance.html" class="nav-link">
-                    <i class="fas fa-user-check"></i> <span>Attendance Admin</span>
-                </a>
-            </div>
-        </nav>
-        <div class="logout-btn" id="logoutBtn">
-            <i class="fas fa-sign-out-alt"></i>
-        </div>
-    </aside>
-
-    <main class="main-content">
-        <header class="page-header">
+    <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav active" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>Courses</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
+        <header class="page-header page-heading">
             <div>
                 <h1 class="page-title">Courses</h1>
                 <p style="color: var(--color-text-dim); margin-top: 0.5rem;">Create and manage educational programs.</p>
             </div>
-            <div class="courses-header-actions">
-                <button class="btn-primary" id="importCoursesBtn" style="background-color: var(--color-accent);">
+            <div class="courses-header-actions actions">
+                <button class="btn btn-primary primary" id="importCoursesBtn" style="background-color: var(--color-accent);">
                     <i class="fas fa-download"></i> Import Courses
                 </button>
-                <button type="button" class="btn-verification-code" id="verificationCodeBtn">
+                <button type="button" class="btn btn-verification-code" id="verificationCodeBtn">
                     <i class="fas fa-shield-alt"></i> Verification Code
                 </button>
-                <button class="btn-primary" id="addCourseBtn">
+                <button class="btn btn-primary primary" id="addCourseBtn">
                     <i class="fas fa-plus"></i> Add Course
                 </button>
             </div>
@@ -88,13 +36,14 @@
 
         <div id="unmatchedStudentsBanner" class="glass-card" style="display: none; margin-bottom: 1.5rem; padding: 0.9rem 1.25rem; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08);"></div>
 
-        <section id="courseGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 2rem;">
+        <section id="courseGrid" class="cards3">
             <!-- Skeleton Cards -->
             <div class="glass-card skeleton" style="height: 250px;"></div>
             <div class="glass-card skeleton" style="height: 250px;"></div>
             <div class="glass-card skeleton" style="height: 250px;"></div>
         </section>
-    </main>
+    </div></main></div>
+<script src="js/admin-v8-shell.js"></script>
 
     <!-- Modal: Add/Edit Course -->
     <div class="modal-overlay" id="courseModal">
@@ -154,7 +103,7 @@
                     <label class="input-label" style="margin-bottom: 0; cursor: pointer;" for="courseActive">Active Course</label>
                 </div>
                 <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                    <button type="submit" class="btn-primary" style="flex: 1;">Save Course</button>
+                    <button type="submit" class="btn btn-primary primary" style="flex: 1;">Save Course</button>
                     <button type="button" class="btn-outline modal-close-btn" style="flex: 1;">Cancel</button>
                 </div>
             </form>
@@ -197,7 +146,7 @@
 
             <div style="display: flex; gap: 1rem;">
                 <button type="button" class="btn-outline" id="cancelImportModalBtn" style="flex: 1; justify-content: center;">Cancel</button>
-                <button type="button" class="btn-primary" id="confirmImportCoursesBtn" style="flex: 1; justify-content: center;">
+                <button type="button" class="btn btn-primary primary" id="confirmImportCoursesBtn" style="flex: 1; justify-content: center;">
                     <i class="fas fa-download"></i> Import Courses
                 </button>
             </div>
@@ -214,8 +163,8 @@
             </p>
             <div style="display: flex; gap: 1rem;">
                 <button type="button" class="btn-outline" id="cancelDeleteCourseBtn" style="flex: 1; justify-content: center;">Cancel</button>
-                <button type="button" class="btn-primary" id="deactivateInsteadBtn" style="display: none; flex: 1; background: #f59e0b; border-color: #f59e0b; color: #000; justify-content: center;">Deactivate Instead</button>
-                <button type="button" class="btn-primary" id="confirmDeleteCourseBtn" style="flex: 1; background: #ff4d4d; border-color: #ff4d4d; color: #fff; justify-content: center;">Delete</button>
+                <button type="button" class="btn btn-primary primary" id="deactivateInsteadBtn" style="display: none; flex: 1; background: #f59e0b; border-color: #f59e0b; color: #000; justify-content: center;">Deactivate Instead</button>
+                <button type="button" class="btn btn-primary primary" id="confirmDeleteCourseBtn" style="flex: 1; background: #ff4d4d; border-color: #ff4d4d; color: #fff; justify-content: center;">Delete</button>
             </div>
         </div>
     </div>
@@ -355,7 +304,7 @@
 
                         <div class="verif-edit-actions">
                             <button type="button" class="btn-outline" id="cancelUpdateCodeBtn">Cancel</button>
-                            <button type="submit" class="btn-primary" id="saveNewCodeBtn">
+                            <button type="submit" class="btn btn-primary primary" id="saveNewCodeBtn">
                                 <i class="fas fa-save" aria-hidden="true"></i> <span>Save New Code</span>
                             </button>
                         </div>
@@ -388,6 +337,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="module">
         import { authService } from './js/auth-service.js';
+import { adminCache } from './js/adminCache.js';
         import { adminService } from './js/admin-service.js';
         import { studentService } from './js/studentService.js';
         import { courseStatusService, COURSE_STATUS } from './js/courseStatusService.js';
@@ -585,6 +535,8 @@
             try {
                 const user = await authService.getCurrentUser();
                 if (!user) { window.location.href = 'admin-login.html'; return; }
+            adminCache.setSession(user.id);
+            window.__RN_ADMIN_UID = user.id;
 
                 unsubscribeCrossTabSync = studentService.subscribeToCrossTabSync(() => {
                     refreshStudentCountsOnly();
@@ -666,7 +618,16 @@
         }
 
         async function loadCourses() {
-            renderLoadingSkeletons();
+            const uid = window.__RN_ADMIN_UID;
+            const reqToken = adminCache.beginRequest(uid);
+            const cached = adminCache.read(uid, 'courses_directory');
+            if (cached && Array.isArray(cached.courses)) {
+                courses = cached.courses;
+                students = cached.students || [];
+                renderCourses();
+            } else {
+                renderLoadingSkeletons();
+            }
             const banner = document.getElementById('unmatchedStudentsBanner');
             if (banner) banner.style.display = 'none';
 
@@ -693,6 +654,7 @@
 
                 await syncLegacyCourseInstructors(courses);
                 renderCourses();
+                adminCache.write(uid, 'courses_directory', { courses, students }, reqToken);
             } catch (err) {
                 logSupabaseError('Courses load failed', err);
                 renderErrorState(err);
@@ -702,7 +664,7 @@
         function renderCourseStatsBlock(stats) {
             if (studentLoadFailed) {
                 return `
-                    <div class="course-stats-box">
+                    <div class="course-stats-box students-count">
                         <div class="course-stats-header">
                             <div style="font-size: 0.82rem; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
                                 <i class="fas fa-exclamation-triangle"></i>
@@ -743,14 +705,14 @@
                 : '<span class="course-stat-mini">No enrolled students</span>';
 
             return `
-                <div class="course-stats-box">
+                <div class="course-stats-box students-count">
                     <div class="course-stats-header">
                         <div style="font-size: 0.82rem; color: var(--color-text-dim);">
                             <i class="fas fa-users"></i> <strong style="color: #fff;">${total}</strong> ${total === 1 ? 'Student' : 'Students'}
                         </div>
                     </div>
                     <div class="status-distribution-bar" style="height: 5px;" title="Course student status distribution">${segmentsHtml}</div>
-                    <div class="course-stats-chips">${chipsHtml}</div>
+                    <div class="course-stats-chips chiprow">${chipsHtml}</div>
                 </div>
             `;
         }
@@ -910,24 +872,16 @@
                 <article class="course-flip-card" data-course-id="${escapeHtml(c.id)}">
                     <div class="course-flip-inner">
                         <!-- Front Face: Clean Course Overview -->
-                        <div class="course-card-face course-card-front" aria-hidden="false">
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.15rem; gap: 0.75rem;">
-                                <div>
-                                    <span style="font-size: 0.7rem; color: var(--color-accent); text-transform: uppercase; letter-spacing: 1px;">${escapeHtml(duration)}</span>
-                                    <h3 style="margin: 5px 0 0; font-size: 1.3rem;">${escapeHtml(name)}</h3>
-                                    ${category ? `<span style="display: inline-block; margin-top: 6px; font-size: 0.72rem; color: var(--color-text-dim); background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 6px;">${escapeHtml(category)}</span>` : ''}
-                                </div>
-                                <span style="padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; white-space: nowrap; background: ${isActive ? 'rgba(40,167,69,0.1)' : 'rgba(255,77,77,0.1)'}; color: ${isActive ? '#28a745' : '#ff4d4d'};">
-                                    ${isActive ? 'Active' : 'Inactive'}
-                                </span>
+                        <div class="course-card-face course-card-front panel course-card" aria-hidden="false">
+                            <div class="course-top">
+                                <span class="course">${escapeHtml(duration)}</span>
+                                <span class="badge ${isActive ? '' : 'gray'}">${isActive ? 'Active' : 'Inactive'}</span>
                             </div>
-
-                            <div style="margin-bottom: 1.15rem;">
-                                <p style="color: var(--color-text-dim); font-size: 0.9rem; margin-bottom: 0.4rem;"><i class="fas fa-rupee-sign" style="width: 20px;"></i> Fee: ${escapeHtml(feeDisplay)}</p>
-                                <p style="color: var(--color-text-dim); font-size: 0.9rem; margin-bottom: 0;"><i class="fas fa-user-tie" style="width: 20px;"></i> ${escapeHtml(instructorDisplay)}</p>
-                            </div>
-
-                            <button type="button" class="btn-view-subjects" data-flip-action="open" aria-expanded="false">
+                            <h2>${escapeHtml(name)}</h2>
+                            ${category ? `<span class="subtle">${escapeHtml(category)}</span>` : ''}
+                            <div class="line"><span>Course fee</span><strong>${escapeHtml(feeDisplay)}</strong></div>
+                            <div class="line"><span>Instructor</span><strong>${escapeHtml(instructorDisplay)}</strong></div>
+                            <button type="button" class="btn btn-view-subjects" data-flip-action="open" aria-expanded="false">
                                 <i class="fas fa-book-open" aria-hidden="true"></i>
                                 <span>View Subjects</span>
                                 <span class="subject-count-pill">${subjectCount}</span>
@@ -944,7 +898,7 @@
                         </div>
 
                         <!-- Back Face: Course Curriculum -->
-                        <div class="course-card-face course-card-back" aria-hidden="true">
+                        <div class="course-card-face course-card-back panel course-card" aria-hidden="true">
                             <div class="curriculum-header">
                                 <div style="min-width: 0;">
                                     <span class="curriculum-eyebrow">Course Curriculum</span>
@@ -953,12 +907,12 @@
                                 <span class="curriculum-count-badge">${subjectCount} ${subjectCount === 1 ? 'Subject' : 'Subjects'}</span>
                             </div>
 
-                            <div class="curriculum-list">
+                            <div class="curriculum-list subject-list">
                                 ${renderCurriculumRows(subjects)}
                             </div>
 
                             <div class="curriculum-footer">
-                                <button type="button" class="btn-back-to-details" data-flip-action="close" tabindex="-1">
+                                <button type="button" class="btn btn-back-to-details" data-flip-action="close" tabindex="-1">
                                     <i class="fas fa-arrow-left" aria-hidden="true"></i>
                                     <span>Back to Course Details</span>
                                 </button>

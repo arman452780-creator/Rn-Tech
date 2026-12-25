@@ -1,3 +1,4 @@
+import { publicCache } from './publicCache.js';
 import { appService } from './app-service.js';
 import { getSupabase } from './supabase-client.js';
 import { appScreenshotService } from './appScreenshotService.js';
@@ -14,7 +15,7 @@ export async function initAppDownloadSection() {
     const loadLatestRelease = async () => {
         try {
             console.log("Fetching latest app release...");
-            currentRelease = await appService.getLatestRelease();
+            currentRelease = (publicCache.read('public_app_release') || await appService.getLatestRelease().then(d => { if (d) publicCache.write('public_app_release', d); return d; }));
 
             if (currentRelease) {
                 // Apply dynamic variables
