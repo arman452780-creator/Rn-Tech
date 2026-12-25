@@ -117,6 +117,20 @@
             </div>
         </section>
     </div></main></div>
+<div id="deleteMsgModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(6,10,20,0.78); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:16px;">
+    <div style="width:100%; max-width:400px; background:rgba(15,23,42,0.96); border:1px solid rgba(255,255,255,0.12); border-radius:16px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,0.55); color:#f8fafc;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+            <span style="width:34px; height:34px; border-radius:10px; background:rgba(239,68,68,0.15); color:#f87171; display:inline-flex; align-items:center; justify-content:center;"><i class="fas fa-trash"></i></span>
+            <h3 style="margin:0; font-size:1.05rem; font-weight:600;">Delete Message</h3>
+        </div>
+        <p style="margin:0 0 8px; font-size:0.9rem; color:#cbd5e1; line-height:1.5;">Delete this message permanently?</p>
+        <p id="deleteMsgSender" style="margin:0 0 18px; font-size:0.85rem; color:#38bdf8; font-weight:500; overflow-wrap:anywhere;"></p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button id="cancelDeleteMsgBtn" type="button" class="btn">Cancel</button>
+            <button id="confirmDeleteMsgBtn" type="button" class="btn danger" style="background:#dc2626; border-color:#ef4444; color:#fff;">Delete</button>
+        </div>
+    </div>
+</div>
 <script src="js/admin-v8-shell.js"></script>
 
     <!-- Scripts -->
@@ -264,7 +278,7 @@ import { adminCache } from './js/adminCache.js';
                 <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--line); padding: 1.5rem; border-radius: 12px; min-height: 160px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;">${body}</div>
 
                 <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-                    ${emailRaw ? `<button class="btn primary" type="button" onclick="window.location.href='mailto:${encodeURIComponent(emailRaw)}'"><i class="fas fa-reply"></i> Reply via Email</button>` : ''}
+                    ${emailRaw ? `<button class="btn primary" type="button" onclick="openReplyModal('${kEsc}')"><i class="fas fa-reply"></i> Reply</button>` : ''}
                     <button class="btn danger" type="button" onclick="deleteMsg('${kEsc}')">
                         <i class="fas fa-trash"></i> Delete
                     </button>
@@ -275,23 +289,113 @@ import { adminCache } from './js/adminCache.js';
             `;
         };
 
-        window.deleteMsg = async (key) => {
+        let pendingDeleteMsg = null;
+        const deleteMsgModal = document.getElementById('deleteMsgModal');
+        const deleteMsgSenderEl = document.getElementById('deleteMsgSender');
+        const confirmDeleteMsgBtn = document.getElementById('confirmDeleteMsgBtn');
+        const closeDeleteModal = () => {
+            if (deleteMsgModal) deleteMsgModal.style.display = 'none';
+            pendingDeleteMsg = null;
+        };
+        document.getElementById('cancelDeleteMsgBtn')?.addEventListener('click', closeDeleteModal);
+        deleteMsgModal?.addEventListener('click', (e) => {
+            if (e.target === deleteMsgModal) closeDeleteModal();
+        });
+        confirmDeleteMsgBtn?.addEventListener('click', async () => {
+            const m = pendingDeleteMsg;
+            if (!m) return;
+            confirmDeleteMsgBtn.disabled = true;
+            confirmDeleteMsgBtn.textContent = 'Deleting...';
+            try {
+                await adminService.deleteMessage(m.id, m._sourceTable || null);
+                messages = messages.filter(x => msgKey(x) !== msgKey(m));
+                adminCache.write(window.__RN_ADMIN_UID, 'messages_list', messages);
+                adminCache.invalidate(window.__RN_ADMIN_UID, 'dashboard_summary');
+                closeDeleteModal();
+                renderMessageList();
+                messageDetail.innerHTML = '<div class="empty-state"><h3>Message Deleted</h3></div>';
+            } catch (err) {
+                alert("Delete failed");
+            } finally {
+                confirmDeleteMsgBtn.disabled = false;
+                confirmDeleteMsgBtn.textContent = 'Delete';
+            }
+        });
+
+        window.deleteMsg = (key) => {
             const m = messages.find(x => msgKey(x) === key || String(x.id) === String(key));
             if (!m) return;
-            if (confirm("Delete this message permanently?")) {
-                try {
-                    await adminService.deleteMessage(m.id, m._sourceTable || null);
-                    messages = messages.filter(x => msgKey(x) !== msgKey(m));
-                    adminCache.write(window.__RN_ADMIN_UID, 'messages_list', messages);
-                    adminCache.invalidate(window.__RN_ADMIN_UID, 'dashboard_summary');
-                    renderMessageList();
-                    messageDetail.innerHTML = '<div class="empty-state"><h3>Message Deleted</h3></div>';
-                } catch (err) {
-                    alert("Delete failed");
-                }
+            pendingDeleteMsg = m;
+            if (deleteMsgSenderEl) {
+                const name = m.sender_name || m.name || 'Unknown';
+                const email = m.sender_email || m.email || '';
+                deleteMsgSenderEl.textContent = email ? `${name} (${email})` : name;
             }
+            if (deleteMsgModal) deleteMsgModal.style.display = 'flex';
         };
 
+        
+        let activeReplyMsg = null;
+        window.openReplyModal = (key) => {
+            const m = messages.find(x => msgKey(x) === key || String(x.id) === String(key));
+            if (!m) return;
+            activeReplyMsg = m;
+            document.getElementById('replyModalTo').textContent = 'To: ' + (m.sender_email || m.email || '');
+            document.getElementById('replySubject').value = 'Re: RN-TECH Inquiry';
+            document.getElementById('replyBody').value = '';
+            document.getElementById('replyModal').style.display = 'flex';
+        };
+        const closeReply = () => { document.getElementById('replyModal').style.display = 'none'; activeReplyMsg = null; };
+        document.getElementById('closeReplyModal')?.addEventListener('click', closeReply);
+        document.getElementById('cancelReplyBtn')?.addEventListener('click', closeReply);
+        document.getElementById('sendReplyBtn')?.addEventListener('click', async () => {
+            if (!activeReplyMsg) return;
+            const subject = document.getElementById('replySubject').value.trim();
+            const replyText = document.getElementById('replyBody').value.trim();
+            if (!replyText) { alert('Please enter a reply message.'); return; }
+            const btn = document.getElementById('sendReplyBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            try {
+                const client = (typeof supabaseClient !== 'undefined' && supabaseClient) || window.supabaseClient;
+                let accessToken = null;
+                if (client?.auth?.getSession) {
+                    const { data: sessionData } = await client.auth.getSession();
+                    accessToken = sessionData?.session?.access_token || null;
+                }
+                if (!accessToken) {
+                    try {
+                        const raw = localStorage.getItem('sb-ukqhjqytfsuxycunwrfc-auth-token');
+                        if (raw) accessToken = JSON.parse(raw)?.access_token || null;
+                    } catch (_) {}
+                }
+                if (!accessToken) throw new Error('Not authenticated');
+                const fnUrl = `${client?.supabaseUrl || 'https://ukqhjqytfsuxycunwrfc.supabase.co'}/functions/v1/send-inquiry-reply`;
+                const fnRes = await fetch(fnUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${accessToken}`,
+                        ...(client?.supabaseKey ? { 'apikey': client.supabaseKey } : {})
+                    },
+                    body: JSON.stringify({ id: activeReplyMsg.id, subject, replyText })
+                });
+                const fnJson = await fnRes.json().catch(() => ({}));
+                if (!fnRes.ok) throw new Error(fnJson.error || `HTTP ${fnRes.status}`);
+                activeReplyMsg.status = 'resolved';
+                adminCache.write(window.__RN_ADMIN_UID, 'messages_list', messages);
+                adminCache.invalidate(window.__RN_ADMIN_UID, 'dashboard_summary');
+                const k = msgKey(activeReplyMsg);
+                closeReply();
+                window.viewMessage(k);
+            } catch (err) {
+                console.error('Reply send failed:', err);
+                alert('Failed to send reply. Please check Edge Function deployment.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send Reply';
+            }
+        });
         window.markResolved = async (key) => {
             const m = messages.find(x => msgKey(x) === key || String(x.id) === String(key));
             if (!m) return;
@@ -327,6 +431,20 @@ import { adminCache } from './js/adminCache.js';
 
         init();
     </script>
+
+    <div id="replyModal" class="modal-overlay" style="display: none; position: fixed; inset: 0; z-index: 1960; background: rgba(3, 7, 17, 0.76); backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 16px;">
+        <div class="modal-content" style="width: min(520px, calc(100% - 24px)); padding: 24px; position: relative;">
+            <button type="button" id="closeReplyModal" aria-label="Close" style="position: absolute; top: 12px; right: 14px; background: transparent; border: none; color: #b0c0d8; font-size: 1.4rem; cursor: pointer;">&times;</button>
+            <h3 style="margin: 0 0 6px;">Reply to Inquiry</h3>
+            <p id="replyModalTo" style="margin: 0 0 14px; font-size: 0.85rem; color: var(--cyan);"></p>
+            <div class="field"><label for="replySubject">Subject</label><input type="text" id="replySubject" value="Re: RN-TECH Inquiry"></div>
+            <div class="field"><label for="replyBody">Message</label><textarea id="replyBody" rows="5" placeholder="Write your reply..."></textarea></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                <button type="button" class="btn" id="cancelReplyBtn">Cancel</button>
+                <button type="button" class="btn primary" id="sendReplyBtn">Send Reply</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
 
