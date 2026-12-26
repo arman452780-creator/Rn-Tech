@@ -49,9 +49,21 @@ async function loadLiveBilling(){
  try{
   const api=await ensureFb();
   api.subscribeAttendanceAuth(async(user)=>{
-   if(!user)return;
+   if(!user){
+    const rowsEl=$('#payRows');
+    if(rowsEl){
+     rowsEl.innerHTML='<div class="demo-box" style="text-align:center;padding:24px;"><p style="margin:0 0 12px;">Sign in with your Central Admin Google account to load live institute billing.</p><button id="centralAdminGoogleSignIn" type="button" class="btn primary">Sign in with Google</button></div>';
+     const btnEl=$('#centralAdminGoogleSignIn');
+     if(btnEl)btnEl.onclick=async()=>{try{await api.signInCentralAdmin();}catch(e){toast4(e.message||'Sign-in failed',true);}};
+    }
+    return;
+   }
    const access=await api.verifyCentralAdminAccess(user.uid);
-   if(!access||!access.authorized)return;
+   if(!access||!access.authorized){
+    const rowsEl=$('#payRows');
+    if(rowsEl)rowsEl.innerHTML='<div class="demo-box" style="text-align:center;padding:24px;color:#fb919b;">Central Admin authorization required.</div>';
+    return;
+   }
    try{
     const data=await api.listInstituteBillingData();
     institutes=data.institutes||[];
