@@ -81,8 +81,17 @@ body {
 }
 @media (max-width: 720px) {
     .main { margin-left: 0 !important; }
-    .sidebar { width: 265px !important; transform: translateX(-100%) !important; }
-    .sidebar.open { transform: none !important; }
+    .sidebar {
+        width: 265px !important;
+        transform: translateX(-100%) !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    .sidebar.open {
+        transform: none !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+    }
 }
 
 /* Page headers & buttons */
