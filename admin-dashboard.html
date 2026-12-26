@@ -81,6 +81,7 @@
     <!-- Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="admin-v8-integration.css">
+<style>.acadflow-dashboard-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.acadflow-dashboard-counts a{padding:14px;display:grid;gap:8px;text-decoration:none;color:inherit}.acadflow-dashboard-counts strong{font-size:24px}.acadflow-dashboard-counts small{color:var(--muted)}@media(max-width:720px){.acadflow-dashboard-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 </head>
 <body>
     <!-- Protection Overlay -->
@@ -145,6 +146,17 @@
                     </div>
                 </section>
 
+                                <!-- AcadFlow Institute Payments: UI-only overview; live metrics require wiring. -->
+                <section class="panel content-card" style="margin:18px 0 20px" aria-label="Institute payment overview">
+                    <div class="page-heading"><div><h2>Institute Payment Overview</h2><p class="subtle">Subscription collection · live data not connected</p></div><div class="actions"><a class="btn primary" href="admin-institute-payments.html">View Institute Payments</a></div></div>
+                    <div class="acadflow-dashboard-counts">
+                        <a class="panel" href="admin-institute-payments.html?status=Received"><small>Received</small><strong style="color:#47dda9">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Due%20Soon"><small>Due Soon</small><strong style="color:#ffcf6c">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Overdue"><small>Overdue</small><strong style="color:#ff899c">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Upcoming"><small>Upcoming</small><strong style="color:#6996ff">—</strong></a>
+                    </div>
+                    <p class="subtle">Payment overview will populate after AntiGravity connects institute billing.</p>
+                </section>
                 <section class="grid">
                     <article class="metric">
                         <div class="metric-title"><span>Total Students</span><span class="metric-icon"><svg><use href="#students"/></svg></span></div>

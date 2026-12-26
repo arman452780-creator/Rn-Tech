@@ -113,6 +113,7 @@ async function refreshInstitutesList() {
                     <button type="button" class="dn-showname" data-open-display-name="${escapeHtml(inst.id)}">Display Name</button>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <a class="btn small" href="admin-institute-payments.html?institute=${encodeURIComponent(inst.id)}">Payments</a>
                     <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
                     <button type="button" class="btn btn-outline btn-sm" data-toggle-join-code="${escapeHtml(inst.id)}" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;">Show Join Code</button>
                     <span data-join-code-value="${escapeHtml(inst.id)}" style="display: none; font-family: monospace; font-size: 0.82rem; color: #00f2ff; padding: 0.2rem 0.45rem; border-radius: 6px; background: rgba(0, 242, 255, 0.08);"></span>
@@ -383,7 +384,7 @@ async function refreshTeachersList() {
             return `
                 <div class="listrow v8-teacher-row" data-teacher-row="${escapeHtml(t.id)}">
                     <div><strong>${escapeHtml(t.name || 'Unnamed Teacher')}</strong><small>${escapeHtml(instLabel)}</small></div>
-                    <div class="actions"><button class="btn small" type="button" data-manage-teacher="${escapeHtml(t.id)}">${isAssigned ? 'Manage' : 'Assign'}</button></div>
+                    <div class="actions"><button class="btn small" type="button" data-teacher-details="${escapeHtml(t.id)}">Details</button><button class="btn small" type="button" data-manage-teacher="${escapeHtml(t.id)}">${isAssigned ? 'Manage' : 'Assign'}</button></div>
                     <dialog class="dialog v8-teacher-dialog" data-teacher-dialog="${escapeHtml(t.id)}" aria-label="${isAssigned ? 'Manage' : 'Assign'} Teacher">
                         <div class="phead"><div><h2>${isAssigned ? 'Manage' : 'Assign'} Teacher</h2><p>${escapeHtml(t.name || 'Unnamed Teacher')}</p></div><button type="button" class="btn small" data-close-teacher-dialog aria-label="Close">×</button></div>
                         <div class="field"><label>Current institute</label><p class="subtle">${escapeHtml(instLabel)}</p></div>
@@ -414,6 +415,25 @@ async function refreshTeachersList() {
         );
 
         enhanceSelectsIn(teachersListEl);
+        teachersListEl.querySelectorAll('[data-teacher-details]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const teacher = pageItems.find(item => item.id === btn.dataset.teacherDetails);
+                if (!teacher) return;
+                const institute = teacher.instituteId ? instMap.get(teacher.instituteId) : null;
+                const stamp = teacher.createdAt;
+                const joined = stamp?.toDate ? stamp.toDate() : null;
+                const dateText = joined && Number.isFinite(joined.getTime()) ? joined.toLocaleDateString('en-GB', { day:'numeric',month:'short',year:'numeric' }) : 'Not available';
+                const dlg = document.createElement('dialog');
+                dlg.className = 'dialog';
+                dlg.setAttribute('aria-label','Teacher Details');
+                dlg.style.cssText = 'width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto';
+                dlg.innerHTML = `<div class="phead"><div><h2>Teacher Details</h2><p>${escapeHtml(teacher.name || 'Unnamed Teacher')}</p></div><button type="button" class="btn small" aria-label="Close">×</button></div><div class="listrow"><span>Assigned institute</span><b>${escapeHtml(institute?.name || 'Unassigned')}</b></div><div class="listrow"><span>Directory joining date</span><b>${escapeHtml(dateText)}</b></div><div class="listrow"><span>Assigned date</span><b>Not available</b></div><div class="listrow"><span>Days assigned</span><b>Not available</b></div><p class="subtle">Assignment date will appear after the existing assignment timestamp is mapped. No date is guessed or saved.</p>`;
+                dlg.querySelector('button').onclick=()=>dlg.close();
+                dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+                dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+                document.body.append(dlg);dlg.showModal();
+            });
+        });
         teachersListEl.querySelectorAll('[data-manage-teacher]').forEach(btn => {
             btn.addEventListener('click', () => btn.closest('[data-teacher-row]')?.querySelector('dialog')?.showModal());
         });
@@ -917,6 +937,7 @@ if (instituteSearchInput) {
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                     <button type="button" class="btn btn-outline btn-sm" data-edit-inst-name="${escapeHtml(inst.id)}" data-inst-name="${escapeHtml(inst.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit Name</button>
+                    <a class="btn small" href="admin-institute-payments.html?institute=${encodeURIComponent(inst.id)}">Payments</a>
                     <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
                 </div>
             </div>
@@ -975,6 +996,7 @@ function renderInstitutesFooter() {
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                     <button type="button" class="btn btn-outline btn-sm" data-edit-inst-name="${escapeHtml(inst.id)}" data-inst-name="${escapeHtml(inst.name)}" style="padding: 0.28rem 0.65rem; font-size: 0.76rem;">Edit Name</button>
+                    <a class="btn small" href="admin-institute-payments.html?institute=${encodeURIComponent(inst.id)}">Payments</a>
                     <span class="att-pill" style="margin-top: 0;">${inst.active === false ? 'Inactive' : 'Active'}</span>
                 </div>
             </div>

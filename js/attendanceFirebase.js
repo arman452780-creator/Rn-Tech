@@ -8,7 +8,9 @@ import {
     GoogleAuthProvider,
     signInWithPopup,
     signOut,
-    onAuthStateChanged
+    onAuthStateChanged,
+    connectAuthEmulator,
+    signInWithEmailAndPassword
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
     getFirestore,
@@ -23,7 +25,8 @@ import {
     where,
     orderBy,
     runTransaction,
-    serverTimestamp
+    serverTimestamp,
+    connectFirestoreEmulator
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 export const ATTENDANCE_FIREBASE_CONFIG = {
@@ -60,6 +63,16 @@ function ensureInitialized() {
         firebaseApp = existing || initializeApp(ATTENDANCE_FIREBASE_CONFIG, 'attendance-admin');
         firebaseAuth = getAuth(firebaseApp);
         firebaseDb = getFirestore(firebaseApp);
+        const isLocal = typeof location !== 'undefined' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+        const hasParam = typeof location.search === 'string' && new URLSearchParams(location.search).get('emulator') === '1';
+        if (isLocal && hasParam && typeof sessionStorage !== 'undefined') {
+            sessionStorage.setItem('rnUseFirebaseEmulator', '1');
+        }
+        const useEmu = isLocal && (hasParam || (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('rnUseFirebaseEmulator') === '1'));
+        if (useEmu) {
+            connectAuthEmulator(firebaseAuth, 'http://127.0.0.1:9099', { disableWarnings: true });
+            connectFirestoreEmulator(firebaseDb, '127.0.0.1', 8080);
+        }
     }
     return { app: firebaseApp, auth: firebaseAuth, db: firebaseDb };
 }
@@ -595,4 +608,268 @@ export async function unassignTeacherFromInstitute(teacherUid) {
             tx.update(userRef, { instituteId: null, updatedAt: serverTimestamp() });
         }
     });
+}
+
+// ============================================================================
+// INSTITUTE BILLING, RECEIPTS, SUSPENSION & PDF DESIGNER SETTINGS (SPARK SAFE)
+// ============================================================================
+
+function toIsoDateOnly(ts) {
+    if (!ts) return null;
+    try {
+        const d = typeof ts.toDate === 'function' ? ts.toDate() : (ts instanceof Date ? ts : new Date(ts));
+        if (isNaN(d.getTime())) return null;
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+    } catch (_) {
+        return null;
+    }
+}
+
+export async function listInstituteBillingData() {
+    const { db } = ensureInitialized();
+    const [instSnap, dirSnap, assignSnap, billSnap] = await Promise.all([
+        getDocs(collection(db, 'institutes')),
+        getDocs(collection(db, 'teacher_directory')),
+        getDocs(collection(db, 'teacher_assignments')),
+        getDocs(collection(db, 'institute_billing'))
+    ]);
+
+    const assignmentsByUid = new Map();
+    const firstAssignByInst = new Map();
+    assignSnap.forEach(d => {
+        const data = d.data() || {};
+        assignmentsByUid.set(d.id, data);
+        const instId = data.instituteId;
+        const assignedIso = toIsoDateOnly(data.updatedAt || data.createdAt);
+        if (instId && assignedIso) {
+            const prev = firstAssignByInst.get(instId);
+            if (!prev || assignedIso < prev) firstAssignByInst.set(instId, assignedIso);
+        }
+    });
+
+    const dirByUid = new Map();
+    dirSnap.forEach(d => dirByUid.set(d.id, { id: d.id, ...d.data() }));
+
+    const teachers = [];
+    dirByUid.forEach((t, uid) => {
+        const assign = assignmentsByUid.get(uid);
+        teachers.push({
+            id: uid,
+            name: t.name || t.displayName || t.email || 'Teacher',
+            email: t.email || '',
+            instituteId: assign?.instituteId || t.instituteId || '',
+            joined: toIsoDateOnly(t.createdAt),
+            assigned: toIsoDateOnly(assign?.updatedAt || assign?.createdAt)
+        });
+    });
+
+    const billingByInst = new Map();
+    billSnap.forEach(d => billingByInst.set(d.id, { id: d.id, ...d.data() }));
+
+    const institutes = [];
+    instSnap.forEach(d => {
+        const data = d.data() || {};
+        const instId = d.id;
+        const b = billingByInst.get(instId) || {};
+        const assignedCount = teachers.filter(t => t.instituteId === instId).length;
+        const activatedOn = b.activatedOn || firstAssignByInst.get(instId) || null;
+        institutes.push({
+            id: instId,
+            name: data.name || 'Unnamed Institute',
+            code: data.code || instId.slice(0, 6).toUpperCase(),
+            active: data.active !== false && (assignedCount > 0 || !!activatedOn),
+            registeredOn: toIsoDateOnly(data.createdAt),
+            billingSuspended: data.billingSuspended === true || b.suspended === true,
+            billing: {
+                rate: Number(b.rate || 0),
+                dueDay: b.dueDay || null,
+                registeredOn: toIsoDateOnly(data.createdAt),
+                activatedOn,
+                active: data.active !== false && (assignedCount > 0 || !!activatedOn),
+                suspended: data.billingSuspended === true || b.suspended === true,
+                annual: !!b.annual,
+                pendingAnnual: !!b.pendingAnnual,
+                months: b.months || {},
+                events: Array.isArray(b.events) ? b.events : [],
+                adminContact: b.adminContact || ''
+            }
+        });
+    });
+
+    return { institutes, teachers };
+}
+
+export async function saveInstituteBillingConfig(instituteId, { rate, planType, dueDay, adminContact = '' }) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId) throw new Error('Institute ID is required.');
+    const { db, auth } = ensureInitialized();
+    const billRef = doc(db, 'institute_billing', cleanId);
+    const nowIso = toIsoDateOnly(new Date());
+
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(billRef);
+        const prev = snap.exists() ? snap.data() : {};
+        const events = Array.isArray(prev.events) ? [...prev.events] : [];
+        events.unshift({
+            date: nowIso,
+            action: 'Billing configured',
+            reason: `${planType === 'yearly' ? 'Yearly' : 'Monthly'} plan · ₹${Number(rate || 0)}`,
+            by: auth.currentUser?.email || auth.currentUser?.uid || 'Admin'
+        });
+        tx.set(billRef, {
+            ...prev,
+            rate: Number(rate || 0),
+            annual: planType === 'yearly',
+            pendingAnnual: planType === 'yearly',
+            dueDay: Number(dueDay || 10),
+            adminContact: String(adminContact || prev.adminContact || ''),
+            events: events.slice(0, 100),
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+    });
+}
+
+export async function markInstitutePaymentReceived(instituteId, { month, amount, note = '', isAnnualFull = false }) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId || !month) throw new Error('Institute ID and month are required.');
+    const { db, auth } = ensureInitialized();
+    const billRef = doc(db, 'institute_billing', cleanId);
+    const nowIso = toIsoDateOnly(new Date());
+
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(billRef);
+        const prev = snap.exists() ? snap.data() : {};
+        const months = { ...(prev.months || {}) };
+        if (months[month]?.paid && !isAnnualFull) {
+            throw new Error(`Payment for ${month} is already marked as received.`);
+        }
+        months[month] = {
+            amount: Number(amount || 0),
+            paid: true,
+            received: nowIso,
+            note: String(note || (isAnnualFull ? 'Annual full payment' : 'Payment received'))
+        };
+        const events = Array.isArray(prev.events) ? [...prev.events] : [];
+        events.unshift({
+            date: nowIso,
+            action: isAnnualFull ? 'Annual full payment received' : `Payment received (${month})`,
+            reason: `₹${Number(amount || 0)}${note ? ' · ' + note : ''}`,
+            by: auth.currentUser?.email || auth.currentUser?.uid || 'Admin'
+        });
+        tx.set(billRef, {
+            ...prev,
+            months,
+            events: events.slice(0, 100),
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+    });
+}
+
+export async function recordInstitutePaymentCorrection(instituteId, { month, amount, paid, reason }) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId || !month || !reason) throw new Error('Institute ID, month, and correction reason are required.');
+    const { db, auth } = ensureInitialized();
+    const billRef = doc(db, 'institute_billing', cleanId);
+    const nowIso = toIsoDateOnly(new Date());
+
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(billRef);
+        const prev = snap.exists() ? snap.data() : {};
+        const months = { ...(prev.months || {}) };
+        months[month] = {
+            amount: Number(amount || 0),
+            paid: Boolean(paid),
+            received: paid ? (months[month]?.received || nowIso) : null,
+            note: String(reason)
+        };
+        const events = Array.isArray(prev.events) ? [...prev.events] : [];
+        events.unshift({
+            date: nowIso,
+            action: `Payment correction (${month})`,
+            reason: String(reason),
+            by: auth.currentUser?.email || auth.currentUser?.uid || 'Admin'
+        });
+        tx.set(billRef, {
+            ...prev,
+            months,
+            events: events.slice(0, 100),
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+    });
+}
+
+export async function setInstituteSuspension(instituteId, { suspended, reason = '', adminContact = '' }) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId) throw new Error('Institute ID is required.');
+    const { db, auth } = ensureInitialized();
+    const billRef = doc(db, 'institute_billing', cleanId);
+    const instRef = doc(db, 'institutes', cleanId);
+    const notifRef = doc(collection(db, 'institutes', cleanId, 'notifications'));
+    const nowIso = toIsoDateOnly(new Date());
+
+    await runTransaction(db, async (tx) => {
+        const [billSnap, instSnap] = await Promise.all([tx.get(billRef), tx.get(instRef)]);
+        const prev = billSnap.exists() ? billSnap.data() : {};
+        const events = Array.isArray(prev.events) ? [...prev.events] : [];
+        events.unshift({
+            date: nowIso,
+            action: suspended ? 'Service suspended' : 'Service resumed',
+            reason: String(reason || (suspended ? 'Manual suspension by Admin' : 'Manual resume by Admin')),
+            by: auth.currentUser?.email || auth.currentUser?.uid || 'Admin'
+        });
+        tx.set(billRef, {
+            ...prev,
+            suspended: Boolean(suspended),
+            adminContact: String(adminContact || prev.adminContact || ''),
+            events: events.slice(0, 100),
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        if (instSnap.exists()) {
+            tx.update(instRef, {
+                billingSuspended: Boolean(suspended),
+                billingSuspendedReason: suspended ? String(reason || 'Contact AcadFlow Admin') : '',
+                billingAdminContact: String(adminContact || prev.adminContact || ''),
+                updatedAt: serverTimestamp()
+            });
+        }
+
+        tx.set(notifRef, {
+            type: suspended ? 'billing_suspended' : 'billing_resumed',
+            title: suspended ? 'Institute Service Suspended' : 'Institute Service Resumed',
+            message: suspended
+                ? `Service suspended. ${reason ? 'Reason: ' + reason + '. ' : ''}Contact AcadFlow Admin${adminContact ? ' (' + adminContact + ')' : ''}.`
+                : 'Institute service has been resumed by AcadFlow Admin.',
+            targetRole: 'teacher',
+            createdAt: serverTimestamp()
+        });
+    });
+}
+
+export async function getPdfDesignerSettings() {
+    const { db } = ensureInitialized();
+    const snap = await getDoc(doc(db, 'central_admin_settings', 'pdf_designer'));
+    return snap.exists() ? snap.data() : null;
+}
+
+export async function savePdfDesignerSettings(settings) {
+    const { db } = ensureInitialized();
+    await setDoc(doc(db, 'central_admin_settings', 'pdf_designer'), {
+        ...settings,
+        updatedAt: serverTimestamp()
+    }, { merge: true });
+}
+
+export async function signInAttendanceEmulator(email, password) {
+    const isLocal = typeof location !== 'undefined' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+    const useEmu = isLocal && (new URLSearchParams(location.search).get('emulator') === '1' || (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('rnUseFirebaseEmulator') === '1'));
+    if (!useEmu) throw new Error('Emulator sign-in is only available on localhost with ?emulator=1.');
+    const { auth, db } = ensureInitialized();
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const adminSnap = await getDoc(doc(db, 'central_admins', cred.user.uid));
+    if (!adminSnap.exists()) {
+        await signOut(auth);
+        throw new Error('This emulator account is not a Central Admin.');
+    }
+    return cred.user;
 }

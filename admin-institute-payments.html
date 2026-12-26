@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Institute Payments | RN-TECH</title>
+    <link rel="icon" href="Favicon.jpg" type="image/jpeg">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS (V8) -->
+    <link rel="stylesheet" href="admin-v8.css">
+    <style>
+        /* Dashboard specific overrides if any */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 20px;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 242, 255, 0.3);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #00f2ff;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+        }
+
+        /* Access Protection Overlay */
+        #authOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #05050a;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        .status-pending { background: rgba(255, 193, 7, 0.1); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.2); }
+        .status-approved { background: rgba(40, 167, 69, 0.1); color: #28a745; border: 1px solid rgba(40, 167, 69, 0.2); }
+        .status-rejected { background: rgba(220, 53, 69, 0.1); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.2); }
+    </style>
+    
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="admin-v8-integration.css">
+    <link rel="stylesheet" href="acadflow-institute-payments.css">
+</head>
+<body>
+    <!-- Protection Overlay -->
+    <div id="authOverlay">
+        <div class="spinner" style="width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.1); border-top-color: #00f2ff; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <p style="margin-top: 1rem; color: rgba(255,255,255,0.5);">Verifying Authorization...</p>
+    </div>
+
+    <div class="app">
+        <div class="shade" id="shade"></div>
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brandmark">RN</div>
+                <div><b>RN-TECH</b><small>Admin workspace</small></div>
+            </div>
+            <div class="nav-body">
+                <div class="nav-label">OVERVIEW</div>
+                <a href="admin-dashboard.html" class="nav"><svg><use href="#dash"/></svg>Dashboard</a>
+                <div class="nav-label">ACADEMIC</div>
+                <a href="admin-students.html" class="nav"><svg><use href="#students"/></svg>Students</a>
+                <a href="admin-courses.html" class="nav"><svg><use href="#book"/></svg>Courses</a>
+                <a href="admin-batches.html" class="nav"><svg><use href="#cal"/></svg>Upcoming Batches</a>
+                <div class="nav-label">COMMUNICATION</div>
+                <a href="admin-notices.html" class="nav"><svg><use href="#notice"/></svg>Notices</a>
+                <a href="admin-gallery.html" class="nav"><svg><use href="#image"/></svg>Gallery</a>
+                <a href="admin-messages.html" class="nav"><svg><use href="#message"/></svg>Messages</a>
+                <div class="nav-label">MANAGEMENT</div>
+                <a href="admin-app.html" class="nav"><svg><use href="#phone"/></svg>App Updates</a>
+                <a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a>
+                <a href="admin-attendance.html" class="nav"><svg><use href="#shield"/></svg>Attendance Admin</a>
+            </div>
+            <div class="account">
+                <div class="account-row">
+                    <div class="avatar">A</div>
+                    <div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div>
+                </div>
+                <button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="top">
+                <div class="crumb">
+                    <button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button>
+                    <span>Admin portal /</span><strong>Institute Payments</strong>
+                </div>
+                <div class="top-right">
+                    <div class="date" id="topDate"></div>
+                </div>
+            </header>
+
+            
+<div class="content acadflow-payments" id="acadflowPaymentsContent" aria-live="polite"></div>
+</main></div>
+<dialog class="dialog" id="dialog"><button class="modal-x" id="modalX" aria-label="Close popup">×</button><h2 id="dialogTitle"></h2><p id="dialogText"></p><div class="dialog-form" id="dialogForm" hidden></div><div class="actions modal-bottom"><button class="btn" id="close">Close</button><button class="btn primary" id="dialogSave" hidden>Save demo</button></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script src="js/admin-v8-shell.js"></script>
+<script type="module">
+import { authService } from './js/auth-service.js';
+const overlay=document.getElementById('authOverlay');
+const isLocal = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+const hasEmuParam = new URLSearchParams(location.search).get('emulator') === '1';
+if (isLocal && hasEmuParam) sessionStorage.setItem('rnUseFirebaseEmulator', '1');
+const useEmu = isLocal && (hasEmuParam || sessionStorage.getItem('rnUseFirebaseEmulator') === '1');
+
+if (useEmu) {
+ overlay.innerHTML = `<div style="max-width:360px;width:90%;background:#111b2e;border:1px solid #24334c;border-radius:16px;padding:24px;color:#f1f5f9;">
+  <h3 style="margin:0 0 8px;">Emulator Admin Login</h3>
+  <p style="margin:0 0 14px;font-size:13px;color:#9eaec6;">Localhost-only Firebase Auth Emulator sign-in.</p>
+  <input id="emuEmail" type="email" value="admin@acadflow.test" style="width:100%;margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid #3a4f6b;background:#0e1728;color:#fff;">
+  <input id="emuPass" type="password" value="Password123!" style="width:100%;margin-bottom:12px;padding:10px;border-radius:8px;border:1px solid #3a4f6b;background:#0e1728;color:#fff;">
+  <div id="emuErr" style="color:#fb919b;font-size:12px;margin-bottom:10px;display:none;"></div>
+  <button id="emuLoginBtn" type="button" class="btn primary" style="width:100%;">Sign in to Emulator</button>
+ </div>`;
+ const { signInAttendanceEmulator } = await import('./js/attendanceFirebase.js');
+ document.getElementById('emuLoginBtn').addEventListener('click', async () => {
+  const errEl = document.getElementById('emuErr');
+  errEl.style.display = 'none';
+  try {
+   const u = await signInAttendanceEmulator(document.getElementById('emuEmail').value.trim(), document.getElementById('emuPass').value);
+   document.getElementById('sidebarAdminName').textContent = u.email || 'Central Admin';
+   await import('./js/acadflow-institute-payments.js?v=3');
+   overlay.style.display = 'none';
+  } catch (e) {
+   errEl.textContent = e.message || 'Emulator login failed';
+   errEl.style.display = 'block';
+  }
+ });
+} else {
+ try {
+  const user=await authService.getCurrentUser();
+  if(!user){location.replace('admin-login.html');}
+  else {
+   document.getElementById('sidebarAdminName').textContent=user.user_metadata?.full_name || user.user_metadata?.name || 'Admin';
+   await import('./js/acadflow-institute-payments.js?v=3');
+   overlay.style.display='none';
+  }
+ } catch(error){ console.error('Institute Payments UI unavailable',error); overlay.querySelector('p').textContent='Unable to open Institute Payments. Check your admin session.'; }
+}
+document.getElementById('logoutBtn').addEventListener('click',async()=>{try{await authService.signOut()} finally {location.replace('admin-login.html')}});
+</script>
+</body></html>

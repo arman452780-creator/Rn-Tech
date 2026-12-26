@@ -22,6 +22,20 @@
         document.body.prepend(sprite);
     }
 
+    // Institute Payments: new navigation entry, without changing the existing drawer.
+    const attendanceLink = document.querySelector('#sidebar a[href="admin-attendance.html"]');
+    if (attendanceLink && !document.querySelector('#sidebar a[href="admin-institute-payments.html"]')) {
+        const link = document.createElement('a');
+        link.href = 'admin-institute-payments.html';
+        link.className = 'nav';
+        link.innerHTML = '<svg><use href="#pdf"/></svg>Institute Payments';
+        if (location.pathname.split('/').pop() === 'admin-institute-payments.html') {
+            link.classList.add('active');
+            link.setAttribute('aria-current','page');
+        }
+        attendanceLink.after(link);
+    }
+
     const scrollActiveNavIntoView = () => {
         const navBody = document.querySelector('#sidebar .nav-body');
         if (!navBody) return;
