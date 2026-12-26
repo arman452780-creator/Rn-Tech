@@ -226,7 +226,7 @@ export async function initAppDownloadSection() {
     await loadLatestRelease();
 
     // Setup Download Buttons
-    const downloadBtns = document.querySelectorAll('.download-apk-btn');
+    const downloadBtns = document.querySelectorAll('.download-apk-btn, #download-apk-btn');
     downloadBtns.forEach(btn => {
         btn.addEventListener('click', async (e) => {
             e.preventDefault();

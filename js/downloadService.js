@@ -28,16 +28,36 @@ export const downloadService = {
                 throw new Error("No active release found or missing download link.");
             }
 
+            let downloadUrl = release.direct_download_link;
+            const ghMatch = downloadUrl.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/releases\/(?:download\/([^/]+)\/|tag\/([^/?#]+)|latest)/i);
+            if (ghMatch) {
+                const [, owner, repo, dlTag, tagName] = ghMatch;
+                const resolvedTag = dlTag || tagName;
+                const apiEndpoint = resolvedTag
+                    ? `https://api.github.com/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(resolvedTag)}`
+                    : `https://api.github.com/repos/${owner}/${repo}/releases/latest`;
+                const apiRes = await fetch(apiEndpoint, {
+                    headers: { 'Accept': 'application/vnd.github.v3+json' }
+                });
+                if (apiRes.ok) {
+                    const relData = await apiRes.json();
+                    const apkAsset = (relData.assets || []).find(a => a.name && a.name.toLowerCase().endsWith('.apk'));
+                    if (apkAsset && apkAsset.browser_download_url) {
+                        downloadUrl = apkAsset.browser_download_url;
+                    }
+                }
+            }
+
             // 4. Smooth UX delay
             await new Promise(resolve => setTimeout(resolve, 800)); 
             
             if (release.provider === 'Play Store') {
                 this._updateButtonState(btnElement, "Redirecting to Play Store...", "fa-external-link-alt");
-                window.open(release.direct_download_link, '_blank');
+                window.open(downloadUrl, '_blank');
                 this._showToast("Opening Play Store...", "success");
             } else {
                 this._updateButtonState(btnElement, "Starting Download...", "fa-download");
-                this._attemptDirectDownload(release.direct_download_link);
+                this._attemptDirectDownload(downloadUrl);
             }
 
         } catch (error) {
@@ -63,25 +83,14 @@ export const downloadService = {
      * This forces the native browser download manager to handle the file.
      */
     _forceBrowserDownload(url) {
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        
-        iframe.onload = () => {
-            console.log("Sub-frame loaded. Check download state.");
-            if (document.body.contains(iframe)) {
-                document.body.removeChild(iframe);
-            }
-        };
-        
-        iframe.src = url;
-        document.body.appendChild(iframe);
-
-        // Cleanup iframe after a long delay to prevent memory leaks
-        setTimeout(() => {
-            if (document.body.contains(iframe)) {
-                document.body.removeChild(iframe);
-            }
-        }, 120000);
+        const a = document.createElement('a');
+        a.href = url;
+        a.setAttribute('download', '');
+        a.rel = 'noopener noreferrer';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
     },
 
     handleDownloadFallback(url) {
