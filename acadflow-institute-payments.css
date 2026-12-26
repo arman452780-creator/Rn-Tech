@@ -62,3 +62,38 @@
 .acadflow-payments .page-heading{gap:12px;flex-wrap:wrap}
 .acadflow-payments .search{min-width:0}
 @media(max-width:540px){.acadflow-payments .payrow .paybadge{white-space:normal}.acadflow-payments .payfilters .search{min-width:0;width:100%}.acadflow-payments .paymonth{max-width:100%}.acadflow-payments .design-actions>*{flex:1}.acadflow-payments .brand-asset{display:flex;flex-wrap:wrap}.acadflow-payments .payactions{flex-wrap:wrap}}
+
+#advCount {
+    width: 100%;
+    background: #0e1728;
+    color: #f1f5fc;
+    border: 1px solid #3a4f6b;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    color-scheme: dark;
+    cursor: pointer;
+}
+#advCount:focus {
+    outline: 2px solid var(--cyan, #62e5e8);
+    outline-offset: 2px;
+}
+#advCount option {
+    background: #0e1728;
+    color: #f1f5fc;
+    padding: 8px 12px;
+}
+#advCount option:checked,
+#advCount option:hover {
+    background: rgba(98, 229, 232, 0.18);
+    color: #62e5e8;
+}
+
+.payrow > div:nth-child(3),
+.payrow > div:nth-child(4) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}

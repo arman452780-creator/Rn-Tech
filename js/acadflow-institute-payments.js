@@ -39,6 +39,7 @@ const monthName=v=>new Date(v+'-01T12:00:00').toLocaleDateString('en-IN',{month:
 const daysSince=v=>v?Math.max(0,Math.floor((Date.parse(DEMO_DATE)-Date.parse(v))/86400000)):null;
 const dateLabel=v=>v?fmtDate(v)+' · '+daysSince(v)+' days ago':'Not available';
 let billing={};
+let billingLoading=true;
 let fbApi=null;
 async function ensureFb(){
  if(fbApi)return fbApi;
@@ -46,10 +47,21 @@ async function ensureFb(){
  return fbApi;
 }
 async function loadLiveBilling(){
+ const timeoutId=setTimeout(()=>{
+  if(billingLoading){
+   billingLoading=false;
+   const rowsEl=$('#payRows');
+   if(rowsEl)rowsEl.innerHTML='<div class="demo-box" style="text-align:center;padding:24px;color:#fb919b;"><p style="margin:0 0 12px;">Timed out waiting for Firebase session or billing data.</p><button id="retryBillingBtn" type="button" class="btn primary">Retry</button></div>';
+   const rBtn=$('#retryBillingBtn');
+   if(rBtn)rBtn.onclick=()=>{billingLoading=true;paymentRows();loadLiveBilling();};
+  }
+ },12000);
  try{
   const api=await ensureFb();
   api.subscribeAttendanceAuth(async(user)=>{
+   clearTimeout(timeoutId);
    if(!user){
+    billingLoading=false;
     const rowsEl=$('#payRows');
     if(rowsEl){
      rowsEl.innerHTML='<div class="demo-box" style="text-align:center;padding:24px;"><p style="margin:0 0 12px;">Sign in with your Central Admin Google account to load live institute billing.</p><button id="centralAdminGoogleSignIn" type="button" class="btn primary">Sign in with Google</button></div>';
@@ -60,22 +72,27 @@ async function loadLiveBilling(){
    }
    const access=await api.verifyCentralAdminAccess(user.uid);
    if(!access||!access.authorized){
+    billingLoading=false;
     const rowsEl=$('#payRows');
     if(rowsEl)rowsEl.innerHTML='<div class="demo-box" style="text-align:center;padding:24px;color:#fb919b;">Central Admin authorization required.</div>';
     return;
    }
    try{
     const data=await api.listInstituteBillingData();
+    billingLoading=false;
     institutes=data.institutes||[];
     teachers=data.teachers||[];
     billing={};
     for(const inst of institutes){
      billing[inst.code]=inst.billing;
     }
-    if(paymentView==='payment'){content.innerHTML=paymentPage();initPayment();}
+    if(paymentView==='register'){content.innerHTML=paymentPage();initPayment();}
    }catch(err){
+    billingLoading=false;
     console.error('Failed to load live billing:',err);
     toast4('Failed to load live billing data: '+(err.message||err),true);
+    const rowsEl=$('#payRows');
+    if(rowsEl)rowsEl.innerHTML='<div class="demo-box" style="text-align:center;padding:24px;color:#fb919b;">Failed to load live billing data: '+esc(err.message||err)+'</div>';
    }
   });
  }catch(err){
@@ -97,18 +114,20 @@ function navigate(p){
 }
 function paymentPage(){
  const entries=institutes.map(i=>[i,getBill(i)]).filter(([i,b])=>b.rate>0||b.months[selectedMonth]?.amount>0);
+ const monthlyBilling=entries.reduce((n,[i,b])=>n+(b.active?(getMonth(b,selectedMonth).amount||b.rate||0):0),0);
  const received=entries.reduce((n,[i,b])=>n+(getMonth(b,selectedMonth).paid?getMonth(b,selectedMonth).amount:0),0);
  const due=entries.reduce((n,[i,b])=>n+(!getMonth(b,selectedMonth).paid?getMonth(b,selectedMonth).amount:0),0);
  return heading('Institute Payments','Manage AcadFlow institute subscriptions and monthly collection.',btn('Attendance Admin','pay-back'))+paymentNav()+
- '<div class="paystats"><article class="panel"><small>Monthly billing</small><strong>'+money(received+due)+'</strong><span>'+monthName(selectedMonth)+'</span></article><article class="panel"><small>Received</small><strong class="paygreen">'+money(received)+'</strong><span>Manually confirmed</span></article><article class="panel"><small>Pending</small><strong class="payyellow">'+money(due)+'</strong><span>Outstanding this month</span></article><article class="panel"><small>Suspended institutes</small><strong class="payred">'+institutes.filter(i=>getBill(i).suspended).length+'</strong><span>Manual service control</span></article></div>'+
+ '<div class="paystats"><article class="panel"><small>Monthly billing</small><strong>'+money(monthlyBilling)+'</strong><span>'+monthName(selectedMonth)+'</span></article><article class="panel"><small>Received</small><strong class="paygreen">'+money(received)+'</strong><span>Manually confirmed</span></article><article class="panel"><small>Pending</small><strong class="payyellow">'+money(due)+'</strong><span>Outstanding this month</span></article><article class="panel"><small>Suspended institutes</small><strong class="payred">'+institutes.filter(i=>getBill(i).suspended).length+'</strong><span>Manual service control</span></article></div>'+
  '<section class="panel content-card"><div class="page-heading"><div><h2>Monthly payment register</h2><p class="subtle">One record per institute and billing month</p></div><div class="actions"><label class="paymonth">Billing month <input type="month" id="billMonth" value="'+selectedMonth+'" max="'+shiftMonth(DEMO_MONTH,12)+'"></label></div></div><div class="payfilters">'+searchBox('paySearch','Search institute or code…')+'</div>'+tabMarkup()+'<div class="payfilters-extra" style="display:none"></div><div id="payRows"></div></section>';
 }
 function paymentRows(){
+ if(billingLoading){$('#payRows').innerHTML='<div class="demo-box" style="text-align:center;padding:24px;">Loading institutes...</div>';return;}
  const items=sortedPayments(institutes.filter(i=>{
  const b=getBill(i),r=getMonth(b,selectedMonth),p=paymentStatus(r,b,selectedMonth);
  return (i.name+' '+i.code).toLowerCase().includes(paySearch.toLowerCase())&&(paymentFilter==='All'||paymentFilter===p||paymentFilter==='Suspended'&&b.suspended)
  }),selectedMonth);
- $('#payRows').innerHTML=items.length?items.map(i=>{const b=getBill(i),r=getMonth(b,selectedMonth),tc=teachers.filter(t=>t.institute===i.name).length,a=annualSummary(b),isAnnual=!!a,fullyPaid=isAnnual&&a.balance<.005;return '<div class="payrow"><div class="payname"><strong>'+esc(i.name)+'</strong><small>'+esc(i.code)+' · '+tc+' assigned teacher'+(tc===1?'':'s')+(b.annual||b.pendingAnnual?' · Yearly plan':' · Monthly plan')+'</small>'+(fullyPaid?'<div class="cycle-label paygreen"><b>12/12 months paid · Full year</b></div><div class="cycle-track"><i class="cycle-paid" style="width:100%"></i></div>':cycleProgress(b,r,selectedMonth))+'</div><div class="'+(isAnnual?'pay-annual-values':'')+'">'+(isAnnual?'<div class="annual-value-main"><small>Annual total</small><b>'+money(a.total)+'</b></div><div class="annual-value-breakdown"><div><span>Monthly fee</span><strong>'+money(r.amount)+'</strong></div><div><span>Received</span><strong class="paygreen">'+money(a.received)+'</strong></div><div><span>Balance</span><strong class="'+(fullyPaid?'paygreen':'payyellow')+'">'+money(a.balance)+'</strong></div></div>':'<small>Monthly amount</small><b>'+money(r.amount||(!b.active?0:b.rate))+'</b>')+'</div><div><small>Payment</small>'+(fullyPaid?'<span class="paybadge green">Fully Paid</span>':payBadge(r,b))+'</div><div><small>Service</small>'+serviceBadge(b)+'</div><div class="payactions">'+btn(r.amount?(r.paid?'View receipt':'Mark as Received'):(b.rate||b.pendingAnnual?'Configure':'Set monthly fee'),r.paid?'pay-receipt':r.amount?'pay-receive':'pay-rate','small '+(r.paid?'':'primary'),i.code)+btn('Details','pay-history','small',i.code)+btn('View Report','pay-receipt','small',i.code)+'</div></div>'}).join(''):'<div class="demo-box">No matching institutes.</div>';
+ $('#payRows').innerHTML=items.length?items.map(i=>{const b=getBill(i),r=getMonth(b,selectedMonth),tc=teachers.filter(t=>t.instituteId===i.id).length,a=annualSummary(b),isAnnual=!!a,fullyPaid=isAnnual&&a.balance<.005;return '<div class="payrow"><div class="payname"><strong>'+esc(i.name)+'</strong><small>'+esc(i.code)+' · '+tc+' assigned teacher'+(tc===1?'':'s')+(b.annual||b.pendingAnnual?' · Yearly plan':' · Monthly plan')+'</small>'+(fullyPaid?'<div class="cycle-label paygreen"><b>12/12 months paid · Full year</b></div><div class="cycle-track"><i class="cycle-paid" style="width:100%"></i></div>':cycleProgress(b,r,selectedMonth))+'</div><div class="'+(isAnnual?'pay-annual-values':'')+'">'+(isAnnual?'<div class="annual-value-main"><small>Annual total</small><b>'+money(a.total)+'</b></div><div class="annual-value-breakdown"><div><span>Monthly fee</span><strong>'+money(b.annual?.monthly||Math.round((a.total/12)*100)/100)+'</strong></div><div><span>Received</span><strong class="paygreen">'+money(a.received)+'</strong></div><div><span>Balance</span><strong class="'+(fullyPaid?'paygreen':'payyellow')+'">'+money(a.balance)+'</strong></div></div>':'<small>Monthly amount</small><b>'+money(r.amount||(!b.active?0:b.rate))+'</b>')+'</div><div><small>Payment</small>'+(fullyPaid?'<span class="paybadge green">Fully Paid</span>':payBadge(r,b))+'</div><div><small>Service</small>'+serviceBadge(b)+'</div><div class="payactions">'+btn(r.amount?(r.paid?'View receipt':'Mark as Received'):(b.rate||b.pendingAnnual?'Configure':'Set monthly fee'),r.paid?'pay-receipt':r.amount?'pay-receive':'pay-rate','small '+(r.paid?'':'primary'),i.code)+btn('Details','pay-history','small',i.code)+btn('View Report','pay-receipt','small',i.code)+'</div></div>'}).join(''):'<div class="demo-box">No matching institutes.</div>';
 }
 function initPayment(){
  $('#paySearch input') // the search element itself is an input
@@ -119,30 +138,30 @@ function initPayment(){
 }
 function paymentRefresh(){navigate('Institute Payments')}
 function openPaymentDetails(i){
- const b=getBill(i),r=getMonth(b,selectedMonth),ts=teachers.filter(t=>t.institute===i.name);
+ const b=getBill(i),r=getMonth(b,selectedMonth),ts=teachers.filter(t=>t.instituteId===i.id);
  const history=[...new Set([...Object.keys(b.months),selectedMonth])].filter(m=>getMonth(b,m).amount>0).sort().reverse().map(m=>{let row=getMonth(b,m);return '<div class="payhistory"><div><b>'+monthName(m)+'</b><small>'+ (row.received?'Received '+fmtDate(row.received):dueDate(b,m)?'Due '+fmtDate(dueDate(b,m)):'Not received')+'</small></div><b>'+money(row.amount)+'</b>'+payBadge(row,b,m)+'</div>'}).join('');
- customDialog('Institute Payment Details',i.name+' · '+i.code,'<div class="paydetails"><div class="listrow"><div><strong>Service status</strong><small>'+ts.length+' teachers · all linked students</small></div>'+serviceBadge(b)+'</div><div class="listrow"><div><strong>Monthly subscription</strong><small>Demo amount for '+monthName(selectedMonth)+'</small></div><strong>'+money(r.amount)+'</strong></div>'+activationDetails(b)+cycleProgress(b,r,selectedMonth)+annualCards(b)+'<div class="paybuttons">'+btn(b.annual||b.pendingAnnual?'Edit yearly plan':'Set monthly fee','pay-rate','small',i.code)+btn('Set yearly plan','pay-annual','small',i.code)+(b.annual&&annualSummary(b).balance>.005?btn('Receive Full Annual Payment','pay-full-annual','primary',i.code):'')+btn('View Receipt','pay-receipt','small',i.code)+(r.amount&&!r.paid?btn('Mark as Received','pay-receive','primary',i.code):r.paid?btn('Correct payment record','pay-correct','small',i.code):'')+(b.active||b.suspended?btn(b.suspended?'Resume Service':'Suspend Service','pay-suspend',b.suspended?'primary':'danger',i.code):'')+'</div><h3>Payment history</h3>'+history+'<h3>Assigned teachers</h3>'+(ts.map(t=>'<div class="listrow"><div><b>'+esc(t.name)+'</b><small>Assigned: '+dateLabel(t.assigned)+'</small></div>'+serviceBadge(b)+btn('Details','pay-teacher','small',teachers.indexOf(t))+'</div>').join('')||'<p class="subtle">No assigned teachers</p>')+'<h3>Service activity</h3>'+(b.events.slice().reverse().map(e=>'<div class="listrow"><div><b>'+esc(e.action)+'</b><small>'+esc(e.reason)+'</small></div><small>'+fmtDate(e.date)+'</small></div>').join('')||'<p class="subtle">No changes yet</p>')+'</div>',null,{large:true,closeLabel:'Close'});
+ customDialog('Institute Payment Details',i.name+' · '+i.code,'<div class="paydetails"><div class="listrow"><div><strong>Service status</strong><small>'+ts.length+' teachers · all linked students</small></div>'+serviceBadge(b)+'</div><div class="listrow"><div><strong>Monthly subscription</strong><small>'+(r.amount?monthName(selectedMonth)+' installment':(b.rate&&b.activatedOn?'Configured monthly fee · first due '+monthName(firstDueMonth(b)):'Configured monthly fee'))+'</small></div><strong>'+money(r.amount||b.rate||0)+'</strong></div>'+activationDetails(b)+cycleProgress(b,r,selectedMonth)+annualCards(b)+'<div class="paybuttons">'+btn(b.annual||b.pendingAnnual?'Edit Monthly Plan':'Set monthly fee','pay-rate','small',i.code)+btn('Set yearly plan','pay-annual','small',i.code)+(b.active&&b.rate>0&&!b.annual?btn('Advance Payment','pay-advance','small primary',i.code):'')+(b.annual&&annualSummary(b).balance>.005?btn('Receive Full Annual Payment','pay-full-annual','primary',i.code):'')+btn('View Receipt','pay-receipt','small',i.code)+(r.amount&&!r.paid?btn('Mark as Received','pay-receive','primary',i.code):r.paid?btn('Correct payment record','pay-correct','small',i.code):'')+(b.active||b.suspended?btn(b.suspended?'Resume Service':'Suspend Service','pay-suspend',b.suspended?'primary':'danger',i.code):'')+'</div><h3>Payment history</h3>'+history+'<h3>Assigned teachers</h3>'+(ts.map(t=>'<div class="listrow"><div><b>'+esc(t.name)+'</b><small>Assigned: '+dateLabel(t.assigned)+'</small></div>'+serviceBadge(b)+btn('Details','pay-teacher','small',teachers.indexOf(t))+'</div>').join('')||'<p class="subtle">No assigned teachers</p>')+'<h3>Service activity</h3>'+(b.events.slice().reverse().map(e=>'<div class="listrow"><div><b>'+esc(e.action)+'</b><small>'+esc(e.reason)+'</small></div><small>'+fmtDate(e.date)+'</small></div>').join('')||'<p class="subtle">No changes yet</p>')+'</div>',null,{large:true,closeLabel:'Close'});
 }
 function reopen(fn){if(dialog.open)dialog.close();fn()}
 function inputRate(i){
- const b=getBill(i),r=getMonth(b,selectedMonth);if(b.annual?.months.includes(selectedMonth)){annualConfig(i);return}
- reopen(()=>customDialog('Set monthly subscription',i.name+' · '+monthName(selectedMonth),'<div class="field"><label for="newRate">Monthly charge (₹)</label><div class="amount-spin"><input id="newRate" type="number" min="1" step="1" inputmode="numeric" value="'+esc(r.amount||b.rate||'')+'"><div class="spin-buttons"><button type="button" data-act="pay-step-up" aria-label="Increase monthly charge"><svg viewBox="0 0 16 10"><path d="M3 7l5-5 5 5"/></svg></button><button type="button" data-act="pay-step-down" aria-label="Decrease monthly charge"><svg viewBox="0 0 16 10"><path d="M3 3l5 5 5-5"/></svg></button></div></div></div>'+activationDetails(b)+'<p class="subtle">Billing starts only after first teacher assignment, with first payment due one month later. Received records remain unchanged.</p>',()=>{let a=Number($('#newRate').value);if(!Number.isFinite(a)||a<=0){toast4('Enter a positive monthly amount',true);return false}b.rate=a;if(b.active&&b.activatedOn&&selectedMonth>=firstDueMonth(b)&&!r.paid)setMonth(b,selectedMonth,{...r,amount:a});paymentRefresh();toast4('Demo monthly fee updated')},{saveLabel:'Save monthly fee'}));
+ const b=getBill(i),r=getMonth(b,selectedMonth);if(Array.isArray(b.annual?.months)&&b.annual.months.includes(selectedMonth)){annualConfig(i);return}
+ reopen(()=>customDialog('Set monthly subscription',i.name+' · '+monthName(selectedMonth),'<div class="field"><label for="newRate">Monthly charge (₹)</label><div class="amount-spin"><input id="newRate" type="number" min="1" step="1" inputmode="numeric" value="'+esc(r.amount||b.rate||'')+'"><div class="spin-buttons"><button type="button" data-act="pay-step-up" aria-label="Increase monthly charge"><svg viewBox="0 0 16 10"><path d="M3 7l5-5 5 5"/></svg></button><button type="button" data-act="pay-step-down" aria-label="Decrease monthly charge"><svg viewBox="0 0 16 10"><path d="M3 3l5 5 5-5"/></svg></button></div></div></div>'+activationDetails(b)+'<p class="subtle">Billing starts only after first teacher assignment, with first payment due one month later. Received records remain unchanged.</p>',async()=>{let a=Number($('#newRate').value);if(!Number.isFinite(a)||a<=0){toast4('Enter a positive monthly amount',true);return false}try{const api=await ensureFb();await api.saveInstituteBillingConfig(i.id,{rate:a,planType:'monthly',dueDay:b.dueDay||10,adminContact:b.adminContact||''});const data=await api.listInstituteBillingData();institutes=data.institutes||[];teachers=data.teachers||[];billing={};for(const inst of institutes)billing[inst.code]=inst.billing;paymentRefresh();toast4('Monthly fee saved');}catch(err){toast4('Failed to save monthly fee: '+(err.message||err),true);return false;}},{saveLabel:'Save monthly fee'}));
 }
 function markReceived(i){
  const b=getBill(i),r=getMonth(b,selectedMonth);if(r.paid)return;
- reopen(()=>customDialog('Mark as Received',i.name+' · '+monthName(selectedMonth),'<div class="listrow"><span>Amount received</span><strong>'+money(r.amount)+'</strong></div>'+control('Received date','receivedDate',DEMO_DATE,'date')+area('Payment reference / note (optional)','receivedNote','')+'<p class="subtle">Manual confirmation only. This does not collect a real payment or automatically resume service.</p>',()=>{const d=$('#receivedDate').value;if(!d||d>DEMO_DATE){toast4('Choose a valid received date',true);return false}setMonth(b,selectedMonth,{...r,paid:true,received:d,note:$('#receivedNote').value.trim()});paymentRefresh();toast4('Payment marked as received (demo)')},{saveLabel:'Confirm received'}));
+ reopen(()=>customDialog('Mark as Received',i.name+' · '+monthName(selectedMonth),'<div class="listrow"><span>Amount received</span><strong>'+money(r.amount)+'</strong></div>'+control('Received date','receivedDate',DEMO_DATE,'date')+area('Payment reference / note (optional)','receivedNote','')+'<p class="subtle">Manual confirmation only. This does not collect a real payment or automatically resume service.</p>',async()=>{const d=$('#receivedDate').value;if(!d||d>DEMO_DATE){toast4('Choose a valid received date',true);return false}try{const api=await ensureFb();await api.markInstitutePaymentReceived(i.id,{month:selectedMonth,amount:r.amount,note:$('#receivedNote').value.trim()});const data=await api.listInstituteBillingData();institutes=data.institutes||[];teachers=data.teachers||[];billing={};for(const inst of institutes)billing[inst.code]=inst.billing;paymentRefresh();toast4('Payment marked as received');}catch(err){toast4('Failed to mark received: '+(err.message||err),true);return false;}},{saveLabel:'Confirm received'}));
 }
 function correctPayment(i){
  const b=getBill(i),r=getMonth(b,selectedMonth);
- reopen(()=>customDialog('Correct payment record',i.name+' · '+monthName(selectedMonth),'<p>Change this record back to Pending only if the earlier confirmation was incorrect.</p>'+area('Reason','correctReason',''),()=>{let reason=$('#correctReason').value.trim();if(!reason){toast4('Enter a reason',true);return false}b.events.push({date:DEMO_DATE,action:'Receipt corrected · '+monthName(selectedMonth),reason});setMonth(b,selectedMonth,{...r,paid:false,received:null,note:''});paymentRefresh();toast4('Demo record corrected')},{saveLabel:'Mark pending'}));
+ reopen(()=>customDialog('Correct payment record',i.name+' · '+monthName(selectedMonth),'<p>Change this record back to Pending only if the earlier confirmation was incorrect.</p>'+area('Reason','correctReason',''),async()=>{let reason=$('#correctReason').value.trim();if(!reason){toast4('Enter a reason',true);return false}try{const api=await ensureFb();await api.recordInstitutePaymentCorrection(i.id,{month:selectedMonth,amount:r.amount,paid:false,reason});const data=await api.listInstituteBillingData();institutes=data.institutes||[];teachers=data.teachers||[];billing={};for(const inst of institutes)billing[inst.code]=inst.billing;paymentRefresh();toast4('Payment record corrected');}catch(err){toast4('Failed to correct record: '+(err.message||err),true);return false;}},{saveLabel:'Mark pending'}));
 }
 function changeService(i){
- const b=getBill(i),suspending=!b.suspended,verb=suspending?'Suspend':'Resume',count=teachers.filter(t=>t.institute===i.name).length;
- reopen(()=>customDialog(verb+' institute service?',i.name,'<div class="demo-box">'+(suspending?'All '+count+' assigned teachers and all students in this institute would temporarily lose access. No account, attendance or fee records are deleted. Other institutes remain unaffected.':'All linked teachers and students would regain access. Previous payment and academic records remain unchanged.')+'</div>'+area('Reason (required)','serviceReason',suspending?'Monthly subscription pending':'Payment received'),()=>{let v=$('#serviceReason').value.trim();if(!v){toast4('Please provide a reason',true);return false}b.suspended=suspending;b.events.push({date:DEMO_DATE,action:'Service '+(suspending?'suspended':'resumed'),reason:v});paymentRefresh();toast4('Demo service '+(suspending?'suspended':'resumed'))},{saveLabel:verb+' service'}));
+ const b=getBill(i),suspending=!b.suspended,verb=suspending?'Suspend':'Resume',count=teachers.filter(t=>t.instituteId===i.id).length;
+ reopen(()=>customDialog(verb+' institute service?',i.name,'<div class="demo-box">'+(suspending?'All '+count+' assigned teachers and all students in this institute would temporarily lose access. No account, attendance or fee records are deleted. Other institutes remain unaffected.':'All linked teachers and students would regain access. Previous payment and academic records remain unchanged.')+'</div>'+area('Reason (required)','serviceReason',suspending?'Monthly subscription pending':'Payment received'),async()=>{let v=$('#serviceReason').value.trim();if(!v){toast4('Please provide a reason',true);return false}try{const api=await ensureFb();await api.setInstituteSuspension(i.id,{suspended:suspending,reason:v,adminContact:b.adminContact||'+91 7050289929'});const data=await api.listInstituteBillingData();institutes=data.institutes||[];teachers=data.teachers||[];billing={};for(const inst of institutes)billing[inst.code]=inst.billing;paymentRefresh();toast4('Service '+(suspending?'suspended':'resumed'));}catch(err){toast4('Failed to update service: '+(err.message||err),true);return false;}},{saveLabel:verb+' service'}));
 }
 function teacherDetails(t){
- const i=institutes.find(i=>i.name===t.institute),b=i?getBill(i):null;
- reopen(()=>customDialog('Teacher Details',t.name,'<div class="paydetails"><div class="listrow"><span>Assigned institute</span><b>'+esc(t.institute||'Unassigned')+'</b></div><div class="listrow"><span>Joining date</span><div><b>'+fmtDate(t.joined)+'</b><small>'+ (t.joined?daysSince(t.joined)+' days since joining':'Date unavailable')+'</small></div></div><div class="listrow"><span>Assigned date</span><div><b>'+fmtDate(t.assigned)+'</b><small>'+ (t.assigned?daysSince(t.assigned)+' days assigned':'Date unavailable')+'</small></div></div><div class="listrow"><span>Institute service access</span>'+(b?serviceBadge(b):'<span class="paybadge gray">Unassigned</span>')+'</div><p class="subtle">Demo dates simulate existing Firebase timestamps; duration is calculated for display, not stored separately.</p>'+(i?btn('Institute Payment Details','pay-history','small',i.code):'')+'</div>',null,{closeLabel:'Close'}));
+ const i=institutes.find(x=>x.id===t.instituteId),b=i?getBill(i):null;
+ reopen(()=>customDialog('Teacher Details',t.name,'<div class="paydetails"><div class="listrow"><span>Assigned institute</span><b>'+esc(i?.name||'Unassigned')+'</b></div><div class="listrow"><span>Joining date</span><div><b>'+fmtDate(t.joined)+'</b><small>'+ (t.joined?daysSince(t.joined)+' days since joining':'Date unavailable')+'</small></div></div><div class="listrow"><span>Assigned date</span><div><b>'+fmtDate(t.assigned)+'</b><small>'+ (t.assigned?daysSince(t.assigned)+' days assigned':'Date unavailable')+'</small></div></div><div class="listrow"><span>Institute service access</span>'+(b?serviceBadge(b):'<span class="paybadge gray">Unassigned</span>')+'</div><p class="subtle">Demo dates simulate existing Firebase timestamps; duration is calculated for display, not stored separately.</p>'+(i?btn('Institute Payment Details','pay-history','small',i.code):'')+'</div>',null,{closeLabel:'Close'}));
 }
 document.addEventListener('click',e=>{
  const k=e.target.closest('[data-act]');if(!k||!k.dataset.act.startsWith('pay-'))return;
@@ -160,6 +179,7 @@ document.addEventListener('click',e=>{
  else if(i&&a==='pay-brand'){if(dialog.open)dialog.close();designerInstitute=i.code;paymentView='design';navigate('Institute Payments');}
  else if(i&&a==='pay-rate')inputRate(i);
  else if(i&&a==='pay-annual')annualConfig(i);
+ else if(i&&a==='pay-advance')advancePayment(i);
  else if(i&&a==='pay-full-annual')receiveAnnual(i);
  else if(i&&a==='pay-receive')markReceived(i);
  else if(i&&a==='pay-suspend')changeService(i);
@@ -275,7 +295,7 @@ function createStatementPdf({name,code,rows,asOf,annual,fullAnnualReceipt=null,b
  rect(0,0,595,842,bg);rect(0,0,595,96,header);rect(0,94,595,3,accent);
  out+='q '+ls+' 0 0 '+ls+' '+(29+(80-ls)/2)+' '+(754+(80-ls)/2)+' cm /Logo Do Q\n';if(renderSvg)svg+='<image x="'+(29+(80-ls)/2)+'" y="'+(842-754-(80-ls)/2-ls)+'" width="'+ls+'" height="'+ls+'" href="data:image/jpeg;base64,'+(brand.logo||PAYMENT_LOGO)+'"/>';
  const title=String(brand.title||'Institute Payment Statement').toUpperCase(),words=title.split(' ');let first='',second='';for(const w of words){if(!second&&(first+' '+w).trim().length<=26)first=(first+' '+w).trim();else second=(second+' '+w).trim()}if(!first){first=title.slice(0,26);second=title.slice(26)}const fit=(v,width,max,body=false)=>Math.min(max,Math.max(7,width/Math.max(1,measure(v,1,true,body?font:headerFont))/(body?detailScale:1)));text(first,122,42,fit(first,295,headingSize),true,rgbHex(brand.headingColor,'#1f2023'));if(second)text(second,122,63,fit(second,295,headingSize),true,accent);
- text('DEMO SAMPLE',435,39,10,true,accent);text('Issued '+asOf,435,56,10,false,contrast(header));
+ text(rows.some(r=>r.paid)?'PAYMENT RECEIPT':'BILLING STATEMENT',420,39,10,true,accent);text('Issued '+asOf,435,56,10,false,contrast(header));
  text('BILLED TO',36,118,8.5,true,[94,113,137]);text(name.length>35?name.slice(0,32)+'...':name,36,137,13,true);
  text('Institute code: '+code,36,153,10);text(annual?'Yearly plan: '+annual:'Monthly subscription ledger',36,168,9,false,[94,113,137]);
  text('ISSUED BY',392,118,8.5,true,[94,113,137]);text(brand.issuer,392,137,fit(brand.issuer,166,13,true),true,[31,32,35]);text(brand.designation,392,153,fit(brand.designation,166,10,true));text('Contact: '+brand.contact,392,168,fit('Contact: '+brand.contact,166,10,true));
@@ -306,10 +326,10 @@ function statementData(i){
  return {name:i.name,code:i.code,asOf:fmtDate(DEMO_DATE),brand:receiptBrand,fullAnnualReceipt:b.fullAnnualReceipt&&annualSummary(b)?.balance<.005&&b.fullAnnualReceipt.start===b.annual?.start?b.fullAnnualReceipt:null,annual:b.annual?monthName(b.annual.start)+' - '+monthName(b.annual.end):null,rows:months.map(m=>{let r=getMonth(b,m);return {label:monthName(m),amount:r.amount,paid:r.paid,received:r.received?fmtDate(r.received):null,status:paymentStatus(r,b,m),note:r.note||'',due:dueDate(b,m)?fmtDate(dueDate(b,m)):null}})};
 }
 function dueDate(b,m){return b.activatedOn&&m>=firstDueMonth(b)?anchorDate(b,m):null}
-function paymentStatus(r,b,m){if(r.paid)return 'Received';if(!r.amount)return !b.active?'Inactive':(b.rate||b.annual)&&b.activatedOn&&m<firstDueMonth(b)?'Upcoming':'Not configured';const d=dueDate(b,m);if(!d)return 'Pending';const days=(Date.parse(d)-Date.parse(DEMO_DATE))/86400000;return days<0?'Overdue':days<=7?'Due Soon':'Upcoming'}
+function paymentStatus(r,b,m){if(r.paid)return 'Received';if(!r.amount)return !b.active?'Inactive':(b.rate||b.annual)&&b.activatedOn&&m<firstDueMonth(b)?(getMonth(b,firstDueMonth(b)).paid?'Received':'Upcoming'):'Not configured';const d=dueDate(b,m);if(!d)return 'Pending';const days=(Date.parse(d)-Date.parse(DEMO_DATE))/86400000;return days<0?'Overdue':days<=7?'Due Soon':'Upcoming'}
 function statementView(i){
  const data=statementData(i),total=data.rows.reduce((a,r)=>a+r.amount,0),paid=data.rows.reduce((a,r)=>a+(r.paid?r.amount:0),0);
- reopen(()=>customDialog('View Receipt / Payment Statement',i.name+' · '+i.code,'<div class="receipt-brand receipt-v3"><img src="data:image/jpeg;base64,'+receiptBrand.logo+'" alt="Report logo"><div><strong>'+esc(receiptBrand.title)+'</strong><small>DEMO SAMPLE · '+esc(data.asOf)+'</small><small>Issued by '+esc(receiptBrand.issuer)+' · '+esc(receiptBrand.designation)+'</small><small>Contact: '+esc(receiptBrand.contact)+'</small></div></div>'+annualCards(getBill(i))+(data.fullAnnualReceipt?'<div class="demo-box"><b>Fully Paid</b> · One-time annual receipt '+money(data.fullAnnualReceipt.amount)+' on '+fmtDate(data.fullAnnualReceipt.date)+(data.fullAnnualReceipt.reference?' · '+esc(data.fullAnnualReceipt.reference):'')+'</div>':'')+'<div class="receipt-total"><div><small>'+(data.annual?'Annual total':'Total billed')+'</small><b>'+money(total)+'</b></div><div><small>Received</small><b class="paygreen">'+money(paid)+'</b></div><div><small>Outstanding</small><b class="payyellow">'+money(total-paid)+'</b></div></div><h3>Month-wise payment history</h3>'+data.rows.map(r=>'<div class="payhistory"><div><b>'+esc(r.label)+'</b><small>'+esc(r.received?'Received '+r.received:(r.due?'Due '+r.due:'Not received'))+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div><strong>'+money(r.amount)+'</strong><span class="paybadge '+(r.paid?'green':r.status==='Overdue'?'red':'yellow')+'">'+esc(r.status)+'</span></div>').join('') +receiptSignatureHtml()+'<p class="subtle">This demo statement is generated from the current simulated records. It is not proof of real payment.</p><div class="actions">'+btn('Design PDF','pay-brand','small',i.code)+btn('Download PDF','pay-download','primary',i.code)+'</div>',null,{large:true,closeLabel:'Close'}));
+ reopen(()=>customDialog('View Receipt / Payment Statement',i.name+' · '+i.code,'<div class="receipt-brand receipt-v3"><img src="data:image/jpeg;base64,'+receiptBrand.logo+'" alt="Report logo"><div><strong>'+esc(receiptBrand.title)+'</strong><small>Issued '+esc(data.asOf)+'</small><small>Issued by '+esc(receiptBrand.issuer)+' · '+esc(receiptBrand.designation)+'</small><small>Contact: '+esc(receiptBrand.contact)+'</small></div></div>'+annualCards(getBill(i))+(data.fullAnnualReceipt?'<div class="demo-box"><b>Fully Paid</b> · One-time annual receipt '+money(data.fullAnnualReceipt.amount)+' on '+fmtDate(data.fullAnnualReceipt.date)+(data.fullAnnualReceipt.reference?' · '+esc(data.fullAnnualReceipt.reference):'')+'</div>':'')+'<div class="receipt-total"><div><small>'+(data.annual?'Annual total':'Total billed')+'</small><b>'+money(total)+'</b></div><div><small>Received</small><b class="paygreen">'+money(paid)+'</b></div><div><small>Outstanding</small><b class="payyellow">'+money(total-paid)+'</b></div></div><h3>Month-wise payment history</h3>'+data.rows.map(r=>'<div class="payhistory"><div><b>'+esc(r.label)+'</b><small>'+esc(r.received?'Received '+r.received:(r.due?'Due '+r.due:'Not received'))+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</div><strong>'+money(r.amount)+'</strong><span class="paybadge '+(r.paid?'green':r.status==='Overdue'?'red':'yellow')+'">'+esc(r.status)+'</span></div>').join('') +receiptSignatureHtml()+'<div class="actions">'+btn('Design PDF','pay-brand','small',i.code)+btn('Download PDF','pay-download','primary',i.code)+'</div>',null,{large:true,closeLabel:'Close'}));
 }
 function downloadStatement(i){
  const blob=new Blob([createStatementPdf(statementData(i))],{type:'application/pdf'}),url=URL.createObjectURL(blob);
@@ -350,15 +370,44 @@ function applyFullAnnualPayment(b,date,reference){
  b.fullAnnualReceipt=receipt;b.events.push({date,action:'Annual balance fully received · '+money(receipt.amount),reason:receipt.reference||'One-time annual payment'});
  return true;
 }
+function advancePayment(i){
+ const b=getBill(i);if(!b.active||!b.rate||b.annual)return;
+ const startM=b.activatedOn?firstDueMonth(b):selectedMonth;
+ const upcoming=[];
+ for(let k=0;k<24&&upcoming.length<12;k++){
+  const m=shiftMonth(startM,k);
+  if(m>=selectedMonth&&!getMonth(b,m).paid)upcoming.push(m);
+ }
+ if(!upcoming.length){toast4('No upcoming unpaid months available.',true);return;}
+ reopen(()=>customDialog('Advance Payment',i.name,'<div class="field"><label for="advCount">Number of upcoming months</label><select id="advCount">'+upcoming.map((_,idx)=>'<option value="'+(idx+1)+'">'+(idx+1)+' month'+(idx===0?'':'s')+' ('+money((idx+1)*b.rate)+')</option>').join('')+'</select></div><div class="demo-box" id="advPreview"></div>'+control('Received date','advDate',DEMO_DATE,'date')+area('Payment reference / note (optional)','advNote',''),async()=>{
+  const cnt=Number($('#advCount').value||1),chosen=upcoming.slice(0,cnt),d=$('#advDate').value;
+  if(!d||d>DEMO_DATE){toast4('Choose a valid received date',true);return false;}
+  try{
+   const api=await ensureFb();
+   await api.recordAdvancePayment(i.id,{months:chosen,amountPerMonth:b.rate,receivedDate:d,note:$('#advNote').value.trim()});
+   const data=await api.listInstituteBillingData();
+   institutes=data.institutes||[];teachers=data.teachers||[];billing={};
+   for(const inst of institutes)billing[inst.code]=inst.billing;
+   paymentRefresh();
+   toast4('Advance payment recorded ('+chosen.length+' months)');
+  }catch(err){toast4('Advance payment failed: '+(err.message||err),true);return false;}
+ },{saveLabel:'Confirm advance payment'}));
+ const upd=()=>{const c=Number($('#advCount')?.value||1),ms=upcoming.slice(0,c);const p=$('#advPreview');if(p)p.innerHTML='<strong>Months:</strong> '+ms.map(monthName).join(', ')+'<br><strong>Total:</strong> '+money(c*b.rate);};
+ setTimeout(()=>{upd();$('#advCount')?.addEventListener('change',upd);},20);
+}
 function receiveAnnual(i){
  const b=getBill(i),a=annualSummary(b);if(!a||a.balance<.005){toast4('Annual plan is already fully paid');return}
  reopen(()=>customDialog('Receive Full Annual Payment',i.name+' · '+monthName(a.start)+' – '+monthName(a.end),'<div class="annual-cards"><div><small>Annual total</small><b>'+money(a.total)+'</b></div><div><small>Already received</small><b>'+money(a.received)+'</b></div><div><small>Receive now</small><b class="paygreen">'+money(a.balance)+'</b></div></div>'+control('Received date','fullReceivedDate',DEMO_DATE,'date')+area('Reference / note (optional)','fullReceivedNote','')+'<div class="demo-box">This records one payment for the remaining '+(12-a.paidMonths)+' installments. Existing paid months and dates will not be overwritten. Service suspension is unchanged.</div>',()=>{
  let d=$('#fullReceivedDate').value,ref=$('#fullReceivedNote').value.trim();if(!applyFullAnnualPayment(b,d,ref)){toast4('Enter a valid date, or verify the plan balance',true);return false}paymentRefresh();toast4('Annual payment fully received (demo)')},{saveLabel:'Confirm full payment'}));
 }
 
-function annualConfig(i){const b=getBill(i),a=b.annual,period=b.activatedOn?(a?.start||firstDueMonth(b)):null;
- reopen(()=>customDialog(a?'Edit yearly subscription':'Set yearly subscription',i.name,'<p class="subtle">Set the total for 12 months, calculated from the first teacher assignment. Existing confirmed receipts stay unchanged.</p>'+control('Annual total (₹)','annualAmount',a?.total||b.pendingAnnual||b.rate*12||'','number')+activationDetails(b)+'<div class="demo-box" id="annualEstimate"></div>',()=>{const amount=Number($('#annualAmount').value);if(!Number.isFinite(amount)||amount<=0){toast4('Enter a positive annual amount',true);return false}if(!b.activatedOn){b.pendingAnnual=amount;toast4('Yearly configuration saved; waiting for first teacher')}else{let err=applyAnnualPlan(b,amount,period,b.dueDay);if(err){toast4(err,true);return false}toast4('Yearly subscription saved (demo)')}paymentRefresh()},{saveLabel:'Save yearly plan'}));
- const update=()=>{const amount=Number($('#annualAmount').value);$('#annualEstimate').textContent=amount>0?(period?monthName(period)+' to '+monthName(annualMonths(period).at(-1)):'Starts upon first teacher assignment')+' · Estimated monthly installment '+money(amount/12):'Enter annual total.'};$('#annualAmount').oninput=update;update();
+function annualConfig(i){const b=getBill(i),a=b.annual;
+ let defaultStart=a?.start||(b.activatedOn?firstDueMonth(b):selectedMonth);
+ if(!a&&b.activatedOn){for(let k=0;k<24;k++){const c=shiftMonth(firstDueMonth(b),k);if(!getMonth(b,c).paid){defaultStart=c;break;}}}
+ const initTotal=a?.total||b.pendingAnnual||b.rate*12||'';
+ const initMonthly=initTotal?Math.round((Number(initTotal)/12)*100)/100:(b.rate||'');
+ reopen(()=>customDialog(a?'Edit yearly subscription':'Set yearly subscription',i.name,'<p class="subtle">Set the 12-month effective period from the starting month. Existing confirmed receipts stay unchanged.</p>'+control('Starting month','annualStart',defaultStart,'month')+control('Annual total (₹)','annualAmount',initTotal,'number')+control('Monthly installment (₹)','annualMonthly',initMonthly,'number')+activationDetails(b)+'<div class="demo-box" id="annualEstimate"></div>',async()=>{const startM=$('#annualStart').value||defaultStart,amount=Number($('#annualAmount').value),monthly=Number($('#annualMonthly').value);if(!Number.isFinite(amount)||amount<=0){toast4('Enter a positive annual amount',true);return false}if(!Number.isFinite(monthly)||monthly<=0||Math.abs(monthly*12-amount)>0.05){toast4('12 monthly installments must equal the annual total',true);return false}try{const api=await ensureFb();await api.saveInstituteBillingConfig(i.id,{rate:monthly,planType:'yearly',dueDay:b.dueDay||10,adminContact:b.adminContact||'',annualStart:startM,annualTotal:amount});const data=await api.listInstituteBillingData();institutes=data.institutes||[];teachers=data.teachers||[];billing={};for(const inst of institutes)billing[inst.code]=inst.billing;paymentRefresh();toast4('Yearly subscription saved');}catch(err){toast4('Failed to save yearly plan: '+(err.message||err),true);return false;}},{saveLabel:'Save yearly plan'}));
+ const update=()=>{const s=$('#annualStart')?.value||defaultStart,amount=Number($('#annualAmount').value),monthly=Number($('#annualMonthly').value);if(document.activeElement===$('#annualAmount')&&amount>0)$('#annualMonthly').value=Math.round((amount/12)*100)/100;else if(document.activeElement===$('#annualMonthly')&&monthly>0)$('#annualAmount').value=Math.round(monthly*12*100)/100;const curTotal=Number($('#annualAmount').value);$('#annualEstimate').textContent=curTotal>0?monthName(s)+' to '+monthName(shiftMonth(s,11))+' · Monthly installment '+money($('#annualMonthly').value||curTotal/12):'Enter annual total.'};$('#annualAmount').oninput=update;$('#annualMonthly').oninput=update;$('#annualStart').oninput=update;update();
 }
 function shiftMonth(m,n){let [y,v]=m.split('-').map(Number);return new Date(Date.UTC(y,v-1+n,1)).toISOString().slice(0,7)}
 function firstDueMonth(b){return b.activatedOn?shiftMonth(b.activatedOn.slice(0,7),1):null}
@@ -366,7 +415,7 @@ function anchorDate(b,m){if(!b.activatedOn)return null;let [y,n]=m.split('-').ma
 function nextDue(b,m){const first=firstDueMonth(b);return first?anchorDate(b,m<first?first:m):null}
 function syncInstituteActivation(){
  for(const i of institutes){
-  const b=getBill(i),hasTeacher=teachers.some(t=>t.institute===i.name);
+  const b=getBill(i),hasTeacher=teachers.some(t=>t.instituteId===i.id);
   b.active=hasTeacher;i.active=hasTeacher;
   if(hasTeacher&&!b.activatedOn){
    b.activatedOn=DEMO_DATE;b.dueDay=Number(DEMO_DATE.slice(-2));
@@ -380,7 +429,12 @@ function cycleProgress(b,r,m){
  if(!b.active||!b.activatedOn)return '<small class="cycle-label">Billing not started</small>';
  if(!b.rate&&!b.annual)return '<small class="cycle-label">Configure subscription</small>';
  if(b.annual&&m>b.annual.end)return '<small class="cycle-label">Annual term ended</small>';
- const due=nextDue(b,m);if(!due)return '';
+ let due=nextDue(b,m);if(!due)return '';
+ let dueM=due.slice(0,7);
+ for(let k=0;k<24;k++){
+  const candM=shiftMonth(dueM,k);
+  if(!getMonth(b,candM).paid){due=anchorDate(b,candM);break;}
+ }
  const prev=anchorDate(b,shiftMonth(due.slice(0,7),-1)),left=Math.round((Date.parse(due)-Date.parse(DEMO_DATE))/86400000),cycle=Math.max(1,(Date.parse(due)-Date.parse(prev))/86400000);
  const pct=Math.max(0,Math.min(100,(1-left/cycle)*100));
  return '<div class="cycle-label '+(left<0?'payred':left<=7?'payyellow':'')+'"><b>'+(left<0?Math.abs(left)+' days overdue':left===0?'Due today':left+' days left')+'</b><small>Due '+fmtDate(due)+'</small></div><div class="cycle-track"><i class="'+(left<0?'cycle-late':left<=7?'cycle-soon':'cycle-upcoming')+'" style="width:'+pct+'%"></i></div>';

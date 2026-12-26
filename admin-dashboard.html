@@ -148,14 +148,14 @@
 
                                 <!-- AcadFlow Institute Payments: UI-only overview; live metrics require wiring. -->
                 <section class="panel content-card" style="margin:18px 0 20px" aria-label="Institute payment overview">
-                    <div class="page-heading"><div><h2>Institute Payment Overview</h2><p class="subtle">Subscription collection · live data not connected</p></div><div class="actions"><a class="btn primary" href="admin-institute-payments.html">View Institute Payments</a></div></div>
+                    <div class="page-heading"><div><h2>Institute Payment Overview</h2><p class="subtle" id="payOvSubtitle">Subscription collection · live data</p></div><div class="actions"><a class="btn primary" href="admin-institute-payments.html">View Institute Payments</a></div></div>
                     <div class="acadflow-dashboard-counts">
-                        <a class="panel" href="admin-institute-payments.html?status=Received"><small>Received</small><strong style="color:#47dda9">—</strong></a>
-                        <a class="panel" href="admin-institute-payments.html?status=Due%20Soon"><small>Due Soon</small><strong style="color:#ffcf6c">—</strong></a>
-                        <a class="panel" href="admin-institute-payments.html?status=Overdue"><small>Overdue</small><strong style="color:#ff899c">—</strong></a>
-                        <a class="panel" href="admin-institute-payments.html?status=Upcoming"><small>Upcoming</small><strong style="color:#6996ff">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Received"><small>Received</small><strong id="payOvReceived" style="color:#47dda9">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Due%20Soon"><small>Due Soon</small><strong id="payOvDueSoon" style="color:#ffcf6c">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Overdue"><small>Overdue</small><strong id="payOvOverdue" style="color:#ff899c">—</strong></a>
+                        <a class="panel" href="admin-institute-payments.html?status=Upcoming"><small>Upcoming</small><strong id="payOvUpcoming" style="color:#6996ff">—</strong></a>
                     </div>
-                    <p class="subtle">Payment overview will populate after AntiGravity connects institute billing.</p>
+                    <p class="subtle" id="payOvNote">Sign in as Central Admin to view live institute billing.</p>
                 </section>
                 <section class="grid">
                     <article class="metric">
@@ -452,6 +452,59 @@
             }
         });
     </script>
+<script type="module">
+import { subscribeAttendanceAuth, verifyCentralAdminAccess, listInstituteBillingData } from './js/attendanceFirebase.js';
+(function initDashboardPaymentOverview() {
+    const todayIst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const curMonth = todayIst.slice(0, 7);
+    const shiftMonth = (ym, delta) => {
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+        return d.toISOString().slice(0, 7);
+    };
+    const firstDueMonth = (b) => b.activatedOn ? shiftMonth(b.activatedOn.slice(0, 7), 1) : '';
+    const dueDateFor = (b, m) => {
+        const day = b.dueDay || (b.activatedOn ? Number(b.activatedOn.slice(-2)) : 10);
+        const [y, mo] = m.split('-').map(Number);
+        const lastDay = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+        return `${m}-${String(Math.min(day, lastDay)).padStart(2, '0')}`;
+    };
+    const getStatus = (b) => {
+        const r = b.months?.[curMonth] || { amount: b.active && b.activatedOn && curMonth >= firstDueMonth(b) && !b.annual ? b.rate : 0, paid: false };
+        if (!b.active || !b.activatedOn) return 'Inactive';
+        if (r.paid) return 'Received';
+        if (!r.amount) return b.rate || b.pendingAnnual ? ((b.months?.[firstDueMonth(b)]?.paid) ? 'Received' : 'Upcoming') : 'Not configured';
+        const due = dueDateFor(b, curMonth);
+        const diff = Math.round((Date.parse(due) - Date.parse(todayIst)) / 86400000);
+        if (diff < 0) return 'Overdue';
+        if (diff <= 5) return 'Due Soon';
+        return 'Upcoming';
+    };
+
+    subscribeAttendanceAuth(async (user) => {
+        if (!user) return;
+        const access = await verifyCentralAdminAccess(user.uid);
+        if (!access || !access.authorized) return;
+        try {
+            const { institutes } = await listInstituteBillingData();
+            const counts = { Received: 0, 'Due Soon': 0, Overdue: 0, Upcoming: 0 };
+            for (const inst of (institutes || [])) {
+                const st = getStatus(inst.billing || {});
+                if (st in counts) counts[st]++;
+            }
+            document.getElementById('payOvReceived').textContent = counts.Received;
+            document.getElementById('payOvDueSoon').textContent = counts['Due Soon'];
+            document.getElementById('payOvOverdue').textContent = counts.Overdue;
+            document.getElementById('payOvUpcoming').textContent = counts.Upcoming;
+            document.getElementById('payOvSubtitle').textContent = 'Subscription collection · ' + new Date(curMonth + '-01T12:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+            const noteEl = document.getElementById('payOvNote');
+            if (noteEl) noteEl.remove();
+        } catch (err) {
+            console.warn('Dashboard payment overview error:', err);
+        }
+    });
+})();
+</script>
 </body>
 </html>
 

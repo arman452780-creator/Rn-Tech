@@ -345,9 +345,9 @@ export async function createInstitute({ name, code, joinCode }) {
     };
 }
 
-export const DISPLAY_NAME_FONTS = new Set(['original','modern','bold','italic','serif','mono','rounded','condensed','wide','elegant']);
-export const DISPLAY_NAME_STYLES = new Set(['classic','gradient','soft','pulse','neon','wave','float','underline','glint','breathe','static']);
-export const DISPLAY_NAME_FX = new Set(['none','electric','neon','halo','holo','depth','chrome','frost','outline','emboss','spark','shadow']);
+export const DISPLAY_NAME_FONTS = new Set(['original', 'modern', 'bold', 'italic', 'serif', 'mono', 'rounded', 'condensed', 'wide', 'elegant']);
+export const DISPLAY_NAME_STYLES = new Set(['classic', 'gradient', 'soft', 'pulse', 'neon', 'wave', 'float', 'underline', 'glint', 'breathe', 'static']);
+export const DISPLAY_NAME_FX = new Set(['none', 'electric', 'neon', 'halo', 'holo', 'depth', 'chrome', 'frost', 'outline', 'emboss', 'spark', 'shadow']);
 export const DISPLAY_NAME_DEFAULTS = {
     c1: '#7856ef',
     c2: '#ffffff',
@@ -651,8 +651,12 @@ export async function listInstituteBillingData() {
     });
 
     const billingByInst = new Map();
-    const billSnap = await getDocs(collection(db, 'institute_billing'));
-    billSnap.forEach(d => billingByInst.set(d.id, { id: d.id, ...d.data() }));
+    try {
+        const billSnap = await getDocs(collection(db, 'institute_billing'));
+        billSnap.forEach(d => billingByInst.set(d.id, { id: d.id, ...d.data() }));
+    } catch (billErr) {
+        console.warn('Optional institute_billing read failed:', billErr);
+    }
 
     const institutes = (instRows || []).map(data => {
         const instId = data.id;
@@ -673,8 +677,8 @@ export async function listInstituteBillingData() {
                 activatedOn,
                 active: data.active !== false && (assignedCount > 0 || !!activatedOn),
                 suspended: data.billingSuspended === true || b.suspended === true,
-                annual: !!b.annual,
-                pendingAnnual: !!b.pendingAnnual,
+                annual: (b.annual && typeof b.annual === 'object') ? b.annual : null,
+                pendingAnnual: (b.pendingAnnual && typeof b.pendingAnnual === 'object') ? b.pendingAnnual : (Number(b.pendingAnnual || 0) || null),
                 months: b.months || {},
                 events: Array.isArray(b.events) ? b.events : [],
                 adminContact: b.adminContact || ''
@@ -685,12 +689,25 @@ export async function listInstituteBillingData() {
     return { institutes, teachers };
 }
 
-export async function saveInstituteBillingConfig(instituteId, { rate, planType, dueDay, adminContact = '' }) {
+export async function saveInstituteBillingConfig(instituteId, { rate, planType, dueDay, adminContact = '', annualStart = '', annualTotal = 0 }) {
     const cleanId = String(instituteId ?? '').trim();
     if (!cleanId) throw new Error('Institute ID is required.');
     const { db, auth } = ensureInitialized();
     const billRef = doc(db, 'institute_billing', cleanId);
     const nowIso = toIsoDateOnly(new Date());
+
+    let annualObj = null;
+    if (planType === 'yearly' && annualStart) {
+        const [sy, sm] = annualStart.split('-').map(Number);
+        const months = Array.from({ length: 12 }, (_, k) => new Date(Date.UTC(sy, sm - 1 + k, 1)).toISOString().slice(0, 7));
+        annualObj = {
+            start: months[0],
+            end: months[11],
+            months,
+            total: Number(annualTotal || Number(rate || 0) * 12),
+            monthly: Number(rate || 0)
+        };
+    }
 
     await runTransaction(db, async (tx) => {
         const snap = await tx.get(billRef);
@@ -699,14 +716,14 @@ export async function saveInstituteBillingConfig(instituteId, { rate, planType, 
         events.unshift({
             date: nowIso,
             action: 'Billing configured',
-            reason: `${planType === 'yearly' ? 'Yearly' : 'Monthly'} plan · ₹${Number(rate || 0)}`,
+            reason: `${planType === 'yearly' ? `Yearly (${annualObj?.start || ''}–${annualObj?.end || ''})` : 'Monthly'} plan · ₹${Number(rate || 0)}`,
             by: auth.currentUser?.email || auth.currentUser?.uid || 'Admin'
         });
         tx.set(billRef, {
             ...prev,
             rate: Number(rate || 0),
-            annual: planType === 'yearly',
-            pendingAnnual: planType === 'yearly',
+            annual: planType === 'yearly' ? annualObj : null,
+            pendingAnnual: planType === 'yearly' && !annualObj ? Number(annualTotal || Number(rate || 0) * 12) : null,
             dueDay: Number(dueDay || 10),
             adminContact: String(adminContact || prev.adminContact || ''),
             events: events.slice(0, 100),
@@ -836,6 +853,51 @@ export async function getPdfDesignerSettings() {
     const { db } = ensureInitialized();
     const snap = await getDoc(doc(db, 'central_admin_settings', 'pdf_designer'));
     return snap.exists() ? snap.data() : null;
+}
+
+export async function recordAdvancePayment(instituteId, { months, amountPerMonth, receivedDate, note = '' }) {
+    const cleanId = String(instituteId ?? '').trim();
+    if (!cleanId || !Array.isArray(months) || months.length === 0) {
+        throw new Error('Institute ID and at least one month are required.');
+    }
+    const { db, auth } = ensureInitialized();
+    const billRef = doc(db, 'institute_billing', cleanId);
+    const nowIso = receivedDate || toIsoDateOnly(new Date());
+
+    await runTransaction(db, async (tx) => {
+        const snap = await tx.get(billRef);
+        const prev = snap.exists() ? snap.data() : {};
+        const prevMonths = { ...(prev.months || {}) };
+        const newlyPaid = [];
+        for (const m of months) {
+            if (!prevMonths[m]?.paid) {
+                prevMonths[m] = {
+                    amount: Number(amountPerMonth || prev.rate || 0),
+                    paid: true,
+                    received: nowIso,
+                    note: String(note || `Advance payment (${months.length} mo)`)
+                };
+                newlyPaid.push(m);
+            }
+        }
+        if (newlyPaid.length === 0) {
+            throw new Error('All selected months are already marked as received.');
+        }
+        const total = newlyPaid.length * Number(amountPerMonth || prev.rate || 0);
+        const events = Array.isArray(prev.events) ? [...prev.events] : [];
+        events.unshift({
+            date: nowIso,
+            action: `Advance payment (${newlyPaid.join(', ')})`,
+            reason: `₹${total}${note ? ' · ' + note : ''}`,
+            by: auth.currentUser?.email || auth.currentUser?.uid || 'Admin'
+        });
+        tx.set(billRef, {
+            ...prev,
+            months: prevMonths,
+            events: events.slice(0, 100),
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+    });
 }
 
 export async function savePdfDesignerSettings(settings) {
