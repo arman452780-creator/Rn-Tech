@@ -627,53 +627,39 @@ function toIsoDateOnly(ts) {
 
 export async function listInstituteBillingData() {
     const { db } = ensureInitialized();
-    const [instSnap, dirSnap, assignSnap, billSnap] = await Promise.all([
-        getDocs(collection(db, 'institutes')),
-        getDocs(collection(db, 'teacher_directory')),
-        getDocs(collection(db, 'teacher_assignments')),
-        getDocs(collection(db, 'institute_billing'))
+    const [instRows, teacherRows] = await Promise.all([
+        listInstitutes(),
+        listTeachers()
     ]);
 
-    const assignmentsByUid = new Map();
     const firstAssignByInst = new Map();
-    assignSnap.forEach(d => {
-        const data = d.data() || {};
-        assignmentsByUid.set(d.id, data);
-        const instId = data.instituteId;
-        const assignedIso = toIsoDateOnly(data.updatedAt || data.createdAt);
+    const teachers = (teacherRows || []).map(t => {
+        const instId = t.instituteId || '';
+        const assignedIso = toIsoDateOnly(t.assignedAt || t.updatedAt || t.createdAt);
         if (instId && assignedIso) {
             const prev = firstAssignByInst.get(instId);
             if (!prev || assignedIso < prev) firstAssignByInst.set(instId, assignedIso);
         }
-    });
-
-    const dirByUid = new Map();
-    dirSnap.forEach(d => dirByUid.set(d.id, { id: d.id, ...d.data() }));
-
-    const teachers = [];
-    dirByUid.forEach((t, uid) => {
-        const assign = assignmentsByUid.get(uid);
-        teachers.push({
-            id: uid,
+        return {
+            id: t.id || t.uid || '',
             name: t.name || t.displayName || t.email || 'Teacher',
             email: t.email || '',
-            instituteId: assign?.instituteId || t.instituteId || '',
+            instituteId: instId,
             joined: toIsoDateOnly(t.createdAt),
-            assigned: toIsoDateOnly(assign?.updatedAt || assign?.createdAt)
-        });
+            assigned: assignedIso
+        };
     });
 
     const billingByInst = new Map();
+    const billSnap = await getDocs(collection(db, 'institute_billing'));
     billSnap.forEach(d => billingByInst.set(d.id, { id: d.id, ...d.data() }));
 
-    const institutes = [];
-    instSnap.forEach(d => {
-        const data = d.data() || {};
-        const instId = d.id;
+    const institutes = (instRows || []).map(data => {
+        const instId = data.id;
         const b = billingByInst.get(instId) || {};
         const assignedCount = teachers.filter(t => t.instituteId === instId).length;
         const activatedOn = b.activatedOn || firstAssignByInst.get(instId) || null;
-        institutes.push({
+        return {
             id: instId,
             name: data.name || 'Unnamed Institute',
             code: data.code || instId.slice(0, 6).toUpperCase(),
@@ -693,7 +679,7 @@ export async function listInstituteBillingData() {
                 events: Array.isArray(b.events) ? b.events : [],
                 adminContact: b.adminContact || ''
             }
-        });
+        };
     });
 
     return { institutes, teachers };
