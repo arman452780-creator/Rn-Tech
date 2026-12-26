@@ -21,16 +21,15 @@
         }
         @media (max-width: 768px) {
             .inbox-container { grid-template-columns: 1fr; height: auto; gap: 1rem; }
-            .inbox-container.mobile-detail-open .message-list { display: none; }
-            .inbox-container:not(.mobile-detail-open) .message-detail { display: none; }
-            .inbox-container.mobile-detail-open .message-detail { width: 100%; min-height: calc(100dvh - 120px); overflow-y: auto; }
             .mobile-reply-modal-trigger { display: none !important; }
             .mobile-inline-reply { display: block !important; }
             #replyModal > div { width: calc(100vw - 24px) !important; max-width: 100% !important; max-height: 90dvh; overflow-y: auto; }
         }
-        .mobile-inline-reply { display: none; margin-top: 12px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
-        .mobile-back-btn { display: none; margin-bottom: 10px; }
-        @media (max-width: 768px) { .mobile-back-btn { display: inline-flex; align-items: center; gap: 6px; } }
+        .mobile-inline-reply { display: none; margin-top: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+        .mobile-inline-reply textarea { min-height: 44px !important; max-height: 30dvh; height: 44px; overflow-y: hidden; resize: none; }
+        .mobile-back-btn { display: none; margin-bottom: 10px; align-self: flex-start; }
+        .mobile-detail-backdrop { display: none; }
+        @media (max-width: 1024px) { .mobile-back-btn { display: inline-flex; align-items: center; gap: 6px; } }
 
         .message-list {
             background: var(--color-card-bg);
@@ -94,9 +93,67 @@
             .inbox-container {
                 grid-template-columns: 1fr;
             }
-            .message-detail {
-                display: none; /* Mobile inbox view logic can be added */
+            .inbox-container:not(.mobile-detail-open) .message-detail {
+                display: none;
             }
+            .inbox-container.mobile-detail-open .mobile-detail-backdrop {
+                display: block;
+                position: fixed;
+                inset: 0;
+                background: rgba(4, 8, 15, 0.72);
+                backdrop-filter: blur(4px);
+                z-index: 940;
+            }
+            .inbox-container.mobile-detail-open .message-detail {
+                display: flex;
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: min(560px, calc(100vw - 24px));
+                max-width: calc(100vw - 24px);
+                height: auto;
+                max-height: 85dvh;
+                overflow-y: auto;
+                overflow-x: hidden;
+                padding: 1rem;
+                gap: 0.85rem;
+                z-index: 950;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+                word-break: break-word;
+                overflow-wrap: anywhere;
+            }
+            .inbox-container.mobile-detail-open .msg-body-box {
+                min-height: 0 !important;
+                padding: 0.9rem 1rem !important;
+            }
+            .inbox-container.mobile-detail-open .msg-actions-row .btn {
+                padding: 0.45rem 0.75rem;
+                font-size: 0.82rem;
+            }
+        }
+        .page-header .search {
+            height: 42px;
+            min-height: 42px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-sizing: border-box;
+        }
+        .page-header .search svg {
+            flex: none;
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+        .page-header .search input#msgSearch {
+            height: 100%;
+            min-height: 0;
+            padding: 0;
+            margin: 0;
+            line-height: 42px;
+            box-sizing: border-box;
         }
     </style>
 </head>
@@ -120,6 +177,7 @@
                 <div class="message-item skeleton" style="height: 100px;"></div>
                 <div class="message-item skeleton" style="height: 100px;"></div>
             </div>
+            <div class="mobile-detail-backdrop" id="mobileDetailBackdrop" onclick="document.querySelector('.inbox-container')?.classList.remove('mobile-detail-open')"></div>
             <div class="message-detail" id="messageDetail">
                 <div class="empty-state">
                     <i class="fas fa-inbox" style="font-size: 4rem; margin-bottom: 2rem; opacity: 0.2;"></i>
@@ -289,9 +347,9 @@ import { adminCache } from './js/adminCache.js';
                     </div>
                 </div>
                 
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--line); padding: 1.5rem; border-radius: 12px; min-height: 160px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;">${body}</div>
+                <div class="msg-body-box" style="background: rgba(255,255,255,0.02); border: 1px solid var(--line); padding: 1.5rem; border-radius: 12px; min-height: 160px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;">${body}</div>
 
-                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <div class="msg-actions-row" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     ${emailRaw ? `<button class="btn primary mobile-reply-modal-trigger" type="button" onclick="openReplyModal('${kEsc}')"><i class="fas fa-reply"></i> Reply</button>` : ''}
                     <button class="btn danger" type="button" onclick="deleteMsg('${kEsc}')">
                         <i class="fas fa-trash"></i> Delete
@@ -308,6 +366,19 @@ import { adminCache } from './js/adminCache.js';
                     <button id="mobileSendReplyBtn" type="button" class="btn primary" style="width:100%;" onclick="sendMobileReply('${kEsc}')"><i class="fas fa-paper-plane"></i> Send Reply</button>
                 </div>` : ''}
             `;
+
+            const mobileReplyBody = document.getElementById('mobileReplyBody');
+            if (mobileReplyBody) {
+                const autoResizeReply = () => {
+                    mobileReplyBody.style.height = 'auto';
+                    const maxH = Math.round(window.innerHeight * 0.3);
+                    const nextH = Math.min(mobileReplyBody.scrollHeight, maxH);
+                    mobileReplyBody.style.height = nextH + 'px';
+                    mobileReplyBody.style.overflowY = mobileReplyBody.scrollHeight > maxH ? 'auto' : 'hidden';
+                };
+                mobileReplyBody.addEventListener('input', autoResizeReply);
+                autoResizeReply();
+            }
         };
 
         let pendingDeleteMsg = null;

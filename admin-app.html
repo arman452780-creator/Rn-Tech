@@ -84,6 +84,23 @@
         }
     </style>
     <link rel="stylesheet" href="admin-v8-integration.css">
+    <style>
+        .badge.badge-success {
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+        .badge.badge-warning {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+        }
+        .badge.badge-danger {
+            background: rgba(239, 68, 68, 0.16);
+            color: #f87171;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+        }
+    </style>
 </head>
 
 <body>
@@ -324,6 +341,7 @@ import { adminCache } from './js/adminCache.js';
         import { appService } from './js/app-service.js';
         import { downloadService } from './js/downloadService.js';
         import { providerFactory } from './js/providers/providerFactory.js';
+        import { githubProvider } from './js/providers/githubProvider.js';
         import CONFIG from './js/config.js';
 
         const authOverlay = document.getElementById('authOverlay');
@@ -746,162 +764,119 @@ import { adminCache } from './js/adminCache.js';
             document.getElementById('preview-notes-text').textContent = notesText;
         }
 
+        function renderHistoryRows(tbody, history) {
+            tbody.innerHTML = '';
+            if (!history || history.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No releases found.</td></tr>';
+                return;
+            }
+
+            const seenTags = new Set();
+            history.forEach(release => {
+                const tag = release.tag_name || release.version || String(release.id || '');
+                if (tag && seenTags.has(tag)) return;
+                if (tag) seenTags.add(tag);
+
+                const tr = document.createElement('tr');
+                const status = release.status || 'Old Version';
+                const isLatest = status === 'Latest';
+                if (isLatest) tr.style.backgroundColor = 'rgba(0, 242, 255, 0.05)';
+
+                const dateValue = (release.published_at || release.created_at) ? new Date(release.published_at || release.created_at) : null;
+                const date = (dateValue && !isNaN(dateValue)) ? dateValue.toLocaleDateString() : 'Unknown';
+
+                let badgeClass = 'badge-danger';
+                if (status === 'Latest') badgeClass = 'badge-success';
+                else if (status === 'Pre-release') badgeClass = 'badge-warning';
+
+                const hasApk = Boolean(release.apk_size && release.apk_size !== '-' && release.direct_download_link);
+                const canRestore = status === 'Old Version' && hasApk;
+
+                tr.innerHTML = `
+                    <td>
+                        <strong>${release.version || 'Unknown'}</strong>
+                        ${isLatest ? '<span class="badge badge-success" style="margin-left:8px; font-size:0.6rem;">LATEST</span>' : ''}
+                    </td>
+                    <td>${date}</td>
+                    <td>${release.provider || 'GitHub Releases'}</td>
+                    <td>${release.download_count ?? 0}</td>
+                    <td>${release.apk_size || '-'}</td>
+                    <td><span class="badge ${badgeClass}">${status}</span></td>
+                    <td>
+                        <div style="display: flex; gap: 8px;">
+                            ${isLatest ?
+                            `<button class="btn btn-primary btn-sm" disabled>Current</button>` :
+                            (canRestore ?
+                                `<button class="btn btn-outline btn-sm rollback-btn" data-id="${release.id}" title="Restore">
+                                    <i class="fas fa-undo"></i> Restore
+                                </button>` : '')}
+                            <button class="btn btn-outline btn-sm test-btn" data-url="${release.direct_download_link || release.download_link || release.html_url || ''}" title="Download">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tbody.querySelectorAll('.rollback-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    if (confirm("Set this version as the latest live version?")) {
+                        try {
+                            await appService.rollbackRelease(id);
+                            showToast("Rolled back successfully!", "success");
+                            await loadHistory();
+                        } catch (err) {
+                            console.error("Rollback error:", err);
+                            showToast("Rollback failed.", "error");
+                        }
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.test-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const url = e.currentTarget.getAttribute('data-url');
+                    if (url) window.open(url, '_blank');
+                });
+            });
+        }
+
         async function loadHistory() {
             const tbody = document.getElementById('historyTableBody');
             const uid = window.__RN_ADMIN_UID;
             const reqToken = adminCache.beginRequest(uid);
             const cached = adminCache.read(uid, 'app_release_history');
-            if (Array.isArray(cached) && cached.length > 0 && tbody) {
-                tbody.innerHTML = cached.map(item => `<tr><td>${item.version || ''}</td><td>${item.created_at ? new Date(item.created_at).toLocaleDateString() : ''}</td><td>GitHub Releases</td><td>${item.download_count ?? 0}</td><td>${item.file_size || ''}</td><td><span class="badge">${item.is_active ? 'Active' : 'Archived'}</span></td><td>—</td></tr>`).join('');
+            const hasCached = Array.isArray(cached) && cached.length > 0;
+            if (hasCached && tbody) {
+                renderHistoryRows(tbody, cached);
             }
             try {
-                const history = await appService.getReleaseHistory();
+                const result = await githubProvider.fetchAllReleases(CONFIG.GITHUB.OWNER, CONFIG.GITHUB.REPO, CONFIG.GITHUB.PAT);
                 if (!adminCache.isCurrent(reqToken)) return;
-                adminCache.write(uid, 'app_release_history', history || [], reqToken);
-                tbody.innerHTML = '';
 
-                // Add event listener for file input to show local preview
-                const screenInput = document.getElementById('app_screenshots');
-                if (screenInput) {
-                    screenInput.addEventListener('change', () => {
-                        // Show local preview
-                        const previewContainer = document.getElementById('branding_screenshots_preview');
-                        const livePreviewScreenshots = document.getElementById('live_preview_screenshots');
-
-                        if (screenInput.files && screenInput.files.length > 0) {
-                            previewContainer.innerHTML = '';
-                            livePreviewScreenshots.innerHTML = '';
-                            Array.from(screenInput.files).forEach(file => {
-                                const reader = new FileReader();
-                                reader.onload = (e) => {
-                                    const thumbWrapper = document.createElement('div');
-                                    thumbWrapper.style.position = 'relative';
-                                    thumbWrapper.style.display = 'inline-block';
-                                    thumbWrapper.style.margin = '4px';
-
-                                    const img = document.createElement('img');
-                                    img.src = e.target.result;
-                                    img.style.width = '60px';
-                                    img.style.height = '100px';
-                                    img.style.objectFit = 'cover';
-                                    img.style.borderRadius = '8px';
-                                    img.style.border = '1px solid rgba(255,255,255,0.2)';
-
-                                    thumbWrapper.appendChild(img);
-                                    previewContainer.appendChild(thumbWrapper);
-
-                                    const imgLiveWrapper = document.createElement('div');
-                                    imgLiveWrapper.className = 'admin-screenshot-item';
-                                    const imgLive = document.createElement('img');
-                                    imgLive.src = e.target.result;
-                                    imgLiveWrapper.appendChild(imgLive);
-                                    livePreviewScreenshots.appendChild(imgLiveWrapper);
-                                }
-                                reader.readAsDataURL(file);
-                            });
-                        }
-                    });
-                }
-
-                // Add event listener for logo to show local preview
-                const logoInput = document.getElementById('app_logo_url');
-                if (logoInput) {
-                    logoInput.addEventListener('change', () => {
-                        if (logoInput.files && logoInput.files[0]) {
-                            const reader = new FileReader();
-                            reader.onload = function (e) {
-                                document.getElementById('branding_logo_preview').src = e.target.result;
-                                document.querySelector('.preview-logo').src = e.target.result;
-                            }
-                            reader.readAsDataURL(logoInput.files[0]);
-                        }
-                    });
-                }
-
-                if (history && history.error) {
-                    if (history.code === '42P01') {
-                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #ff4757;"><strong>Database Table Missing!</strong></td></tr>';
-                    } else {
-                        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #ff4757;">Error: ${history.error}</td></tr>`;
+                if (!result || !result.isValid) {
+                    if (hasCached) {
+                        showToast('GitHub sync failed; showing last verified history.', 'error');
+                    } else if (tbody) {
+                        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem; color: #ff4757;">Error: ${result?.error || 'Failed to load GitHub releases.'}</td></tr>`;
                     }
                     return;
                 }
 
-                if (!history || history.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No releases found.</td></tr>';
-                    return;
-                }
-
-                history.forEach(release => {
-                    const tr = document.createElement('tr');
-                    const isActive = release.status === 'Active';
-                    if (isActive) tr.style.backgroundColor = 'rgba(0, 242, 255, 0.05)';
-
-                    const dateValue = release.created_at ? new Date(release.created_at) : new Date();
-                    const date = isNaN(dateValue) ? 'Unknown' : dateValue.toLocaleDateString();
-
-                    const status = release.status || release.release_status || 'Archived';
-                    let badgeClass = 'badge-primary';
-                    if (status === 'Archived') badgeClass = 'badge-warning';
-                    if (status === 'Testing' || status === 'Draft') badgeClass = 'badge-danger';
-                    if (status === 'Active') badgeClass = 'badge-success';
-
-                    tr.innerHTML = `
-                        <td>
-                            <strong>${release.version || 'Unknown'}</strong>
-                            ${isActive ? '<span class="badge badge-success" style="margin-left:8px; font-size:0.6rem;">LATEST</span>' : ''}
-                        </td>
-                        <td>${date}</td>
-                        <td>${release.provider || 'Google Drive'}</td>
-                        <td>${release.download_count || 0}</td>
-                        <td>${release.apk_size || '-'}</td>
-                        <td><span class="badge ${badgeClass}">${status}</span></td>
-                        <td>
-                            <div style="display: flex; gap: 8px;">
-                                ${!isActive ?
-                            `<button class="btn btn-outline btn-sm rollback-btn" data-id="${release.id}" title="Restore">
-                                    <i class="fas fa-undo"></i> Restore
-                                 </button>` :
-                            `<button class="btn btn-primary btn-sm" disabled>Current</button>`}
-                                <button class="btn btn-outline btn-sm test-btn" data-url="${release.direct_download_link || release.download_link}" title="Download">
-                                    <i class="fas fa-download"></i>
-                                </button>
-                            </div>
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-
-                // Attach Rollback Events
-                document.querySelectorAll('.rollback-btn').forEach(btn => {
-                    btn.addEventListener('click', async (e) => {
-                        const id = e.currentTarget.getAttribute('data-id');
-                        if (confirm("Set this version as the latest live version?")) {
-                            try {
-                                await appService.rollbackRelease(id);
-                                showToast("Rolled back successfully!", "success");
-                                await loadHistory();
-                            } catch (err) {
-                                console.error("Rollback error:", err);
-                                showToast("Rollback failed.", "error");
-                            }
-                        }
-                    });
-                });
-
-                document.querySelectorAll('.test-btn').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        const url = e.currentTarget.getAttribute('data-url');
-                        if (url) window.open(url, '_blank');
-                    });
-                });
+                const history = result.releases || [];
+                adminCache.write(uid, 'app_release_history', history, reqToken);
+                if (tbody) renderHistoryRows(tbody, history);
             } catch (err) {
                 console.error("Error loading history in UI:", err);
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="color:red; padding: 2rem;">Error loading history. Check console.</td></tr>';
+                if (hasCached) {
+                    showToast('GitHub sync failed; showing last verified history.', 'error');
+                } else if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="color:red; padding: 2rem;">Error loading history. Check console.</td></tr>';
+                }
             }
         }
-
-
 
         function showToast(message, type = 'success') {
             const toast = document.getElementById('toast');
