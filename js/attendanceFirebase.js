@@ -291,6 +291,7 @@ export async function createInstitute({ name, code, joinCode }) {
     const publicRef = doc(db, 'public_institutes', instituteRef.id);
     const joinCodeRef = doc(db, 'institutes', instituteRef.id, 'joinCodes', normalizedJoinCode);
     const joinMetaRef = doc(db, 'institute_join_meta', instituteRef.id);
+    const serviceStatusRef = doc(db, 'institutes', instituteRef.id, 'settings', 'serviceStatus');
 
     await runTransaction(db, async (tx) => {
         const existingCode = await tx.get(codeRef);
@@ -332,6 +333,11 @@ export async function createInstitute({ name, code, joinCode }) {
             active: true,
             createdAt: serverTimestamp(),
             createdBy: currentUser.uid
+        });
+
+        tx.set(serviceStatusRef, {
+            active: true,
+            billingSuspended: false
         });
     });
 
@@ -807,6 +813,7 @@ export async function setInstituteSuspension(instituteId, { suspended, reason = 
     const { db, auth } = ensureInitialized();
     const billRef = doc(db, 'institute_billing', cleanId);
     const instRef = doc(db, 'institutes', cleanId);
+    const serviceStatusRef = doc(db, 'institutes', cleanId, 'settings', 'serviceStatus');
     const notifRef = doc(collection(db, 'institutes', cleanId, 'notifications'));
     const nowIso = toIsoDateOnly(new Date());
 
@@ -834,6 +841,10 @@ export async function setInstituteSuspension(instituteId, { suspended, reason = 
                 billingSuspendedReason: suspended ? String(reason || 'Contact AcadFlow Admin') : '',
                 billingAdminContact: String(adminContact || prev.adminContact || ''),
                 updatedAt: serverTimestamp()
+            });
+            tx.set(serviceStatusRef, {
+                active: instSnap.data().active !== false,
+                billingSuspended: Boolean(suspended)
             });
         }
 
