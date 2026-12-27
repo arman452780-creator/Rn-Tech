@@ -1570,3 +1570,297 @@ export function getAttendanceCacheScope(firebaseUid) {
     adminCache.setSession(dualUid);
     return dualUid;
 }
+
+// --- Student Tracking V2 UI Adapter Wiring ---
+(function wireStudentTrackingV2() {
+    let trackingSeq = 0;
+    const toYmd = (v) => {
+        if (!v) return '';
+        if (typeof v === 'string') return /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '';
+        if (typeof v === 'number' && Number.isFinite(v)) return new Date(v).toISOString().slice(0, 10);
+        if (typeof v?.toDate === 'function') return v.toDate().toISOString().slice(0, 10);
+        if (typeof v?.seconds === 'number') return new Date(v.seconds * 1000).toISOString().slice(0, 10);
+        if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0, 10);
+        return '';
+    };
+    async function loadTrackingScope(scopeInstId = 'all') {
+        const ui = window.RNStudentTrackingUI;
+        if (!ui) return;
+        const seq = ++trackingSeq;
+        const insts = cachedInstitutes || [];
+        const targetInsts = scopeInstId && scopeInstId !== 'all'
+            ? insts.filter(i => i.id === scopeInstId)
+            : insts;
+        const coursesOut = [];
+        const studentsOut = [];
+        let complete = true;
+        await Promise.all(targetInsts.map(async (inst) => {
+            try {
+                const [roster, cList] = await Promise.all([
+                    studentRosterCache.get(inst.id) || listStudentsByInstitute(inst.id).then(r => { studentRosterCache.set(inst.id, r); return r; }),
+                    listInstituteCourses(inst.id)
+                ]);
+                const instCourses = (cList || []).filter(c => c.active !== false).map(c => ({
+                    id: c.id || c.name,
+                    instituteId: inst.id,
+                    name: c.name || c.title || 'Unnamed Course',
+                    norm: String(c.normalizedName || c.name || c.title || '').trim().toUpperCase(),
+                    durationMonths: Number(c.durationMonths || c.duration_months || 0) || null
+                }));
+                coursesOut.push(...instCourses);
+                for (const s of (roster || [])) {
+                    const rawTokens = Array.isArray(s.courses) ? s.courses : String(s.course || s.courseName || s.courseId || '').split(',').map(x => x.trim()).filter(Boolean);
+                    const matched = [];
+                    const seenIds = new Set();
+                    for (const tok of rawTokens) {
+                        const normTok = String(tok).trim().toUpperCase();
+                        const hit = instCourses.find(c => c.id === tok || (normTok && c.norm === normTok));
+                        if (hit && !seenIds.has(hit.id)) {
+                            seenIds.add(hit.id);
+                            matched.push(hit);
+                        }
+                    }
+                    let resolvedCourseId = s.courseId || s.course_id || '';
+                    let resolvedCourseName = s.course || s.courseName || '';
+                    if (matched.length === 1) {
+                        resolvedCourseId = matched[0].id;
+                        resolvedCourseName = matched[0].name;
+                    } else if (matched.length > 1) {
+                        const comboId = matched.map(m => m.id).join('+');
+                        const totalDur = matched.every(m => m.durationMonths > 0) ? matched.reduce((sum, m) => sum + m.durationMonths, 0) : null;
+                        if (!coursesOut.some(c => c.id === comboId && c.instituteId === inst.id)) {
+                            coursesOut.push({ id: comboId, instituteId: inst.id, name: matched.map(m => m.name).join(' + '), durationMonths: totalDur, isComposite: true });
+                        }
+                        resolvedCourseId = comboId;
+                        resolvedCourseName = matched.map(m => m.name).join(' + ');
+                    }
+                    studentsOut.push({
+                        uid: s.uid || s.id || '',
+                        instituteId: inst.id,
+                        courseId: resolvedCourseId,
+                        courseName: resolvedCourseName,
+                        name: s.name || s.student_name || s.email || 'Unnamed Student',
+                        email: s.email || '',
+                        phone: s.phone || s.mobile || s.phoneNumber || '',
+                        batch: s.batch || s.batchName || '',
+                        registrationDate: toYmd(s.createdAt || s.signupAt || s.registeredAt)
+                    });
+                }
+            } catch (e) {
+                complete = false;
+                console.warn('Tracking scope load incomplete for', inst.id, e);
+            }
+        }));
+        if (seq !== trackingSeq) return;
+        ui.setData({
+            verifiedAdmin: true,
+            complete,
+            institutes: insts.map(i => ({ id: i.id, name: i.name || i.id })),
+            students: studentsOut,
+            courses: coursesOut
+        });
+    }
+    const initAdapter = () => {
+        const ui = window.RNStudentTrackingUI;
+        if (!ui) return false;
+        ui.setAdapter({
+            onOpen: () => loadTrackingScope('all'),
+            onInstituteChange: (id) => loadTrackingScope(id || 'all'),
+            onRefresh: () => { studentRosterCache.clear(); return loadTrackingScope('all'); },
+            saveDurations: async ({ instituteId, updates }) => {
+                if (!instituteId || !Array.isArray(updates)) return { success: false, error: 'Invalid duration payload' };
+                const { doc, updateDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+                const { ensureInitialized } = await import('./attendanceFirebase.js');
+                const { db } = ensureInitialized();
+                for (const u of updates) {
+                    if (!u.courseId) continue;
+                    await updateDoc(doc(db, 'institutes', instituteId, 'courses', u.courseId), {
+                        durationMonths: Number(u.durationMonths),
+                        updatedAt: serverTimestamp()
+                    });
+                }
+                return { success: true };
+            },
+            loadCleanupPreview: async ({ uid, instituteId }) => {
+                if (!uid || !instituteId) return { verified: false, records: [] };
+                try {
+                    const { collection, doc, getDoc, getDocs, query, where } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+                    const { ensureInitialized } = await import('./attendanceFirebase.js');
+                    const { db } = ensureInitialized();
+                    const userSnap = await getDoc(doc(db, 'users', uid));
+                    if (!userSnap.exists()) return { verified: false, records: [], error: 'Student profile not found.' };
+                    const uData = userSnap.data();
+                    if (String(uData.role || '').toLowerCase() !== 'student' || uData.instituteId !== instituteId) {
+                        return { verified: false, records: [], error: 'Verified student role & institute mismatch.' };
+                    }
+                    const [attSnap, chkSnap, lvSnap] = await Promise.all([
+                        getDocs(query(collection(db, 'attendanceRecords'), where('studentID', '==', uid))),
+                        getDocs(query(collection(db, 'checkInRequests'), where('studentID', '==', uid))),
+                        getDocs(query(collection(db, 'leaveRequests'), where('studentID', '==', uid)))
+                    ]);
+                    return {
+                        verified: true,
+                        uid,
+                        instituteId,
+                        records: [
+                            { label: 'Student profile (users/' + uid + ')', count: 1, key: 'profile' },
+                            { label: 'Attendance records', count: attSnap.size, key: 'attendanceRecords' },
+                            { label: 'Check-in requests', count: chkSnap.size, key: 'checkInRequests' },
+                            { label: 'Leave requests', count: lvSnap.size, key: 'leaveRequests' }
+                        ],
+                        _docs: {
+                            profile: { id: userSnap.id, data: uData },
+                            attendanceRecords: attSnap.docs.map(d => ({ id: d.id, data: d.data() })),
+                            checkInRequests: chkSnap.docs.map(d => ({ id: d.id, data: d.data() })),
+                            leaveRequests: lvSnap.docs.map(d => ({ id: d.id, data: d.data() }))
+                        }
+                    };
+                } catch (err) {
+                    return { verified: false, records: [], error: 'Inventory blocked (' + (err?.code || err?.message || 'permission-denied') + ').' };
+                }
+            },
+            downloadBackup: async ({ uid, instituteId, inventory }) => {
+                const roster = studentRosterCache.get(instituteId) || [];
+                const stu = roster.find(s => (s.uid || s.id) === uid) || { uid, instituteId };
+                const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), uid, instituteId, student: stu, inventory }, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `student_backup_${uid}.json`;
+                document.body.append(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 10000);
+                return { success: true };
+            },
+            confirmCleanup: async ({ uid, instituteId, inventory, typedUid, confirmed, withdrawn = false, reason = '' }) => {
+                if (!confirmed || typedUid !== uid || !uid || !instituteId) {
+                    return { success: false, error: 'Confirmation or UID mismatch.' };
+                }
+                const { getSupabase } = await import('./supabase-client.js');
+                const sb = getSupabase();
+                if (!sb) return { success: false, error: 'Supabase client not initialized.' };
+                const { data: authData } = await sb.auth.getUser();
+                const supaUid = authData?.user?.id;
+                if (!supaUid) return { success: false, error: 'Supabase Admin session required for Recycle Bin.' };
+
+                const roster = studentRosterCache.get(instituteId) || [];
+                const stu = roster.find(s => (s.uid || s.id) === uid);
+                if (!stu) return { success: false, error: 'Student not found in verified institute roster.' };
+
+                const { data: meta, error: metaErr } = await sb.from('acadflow_student_recycle_bin').insert([{
+                    uid,
+                    institute_id: instituteId,
+                    name: stu.name || stu.student_name || '',
+                    email: stu.email || '',
+                    reason: reason || (withdrawn ? 'Withdrawn before completion' : 'Course completed'),
+                    cleanup_type: withdrawn ? 'withdrawn' : 'completed',
+                    record_counts: inventory?.records || [],
+                    status: 'pending_cleanup',
+                    archived_by: supaUid
+                }]).select('id').single();
+                if (metaErr || !meta?.id) return { success: false, error: metaErr?.message || 'Failed to create Recycle Bin metadata.' };
+
+                const docsBundle = inventory?._docs;
+                if (!docsBundle?.profile?.data) return { success: false, error: 'Complete inventory snapshot required before cleanup.' };
+
+                const { error: payErr } = await sb.from('acadflow_student_recycle_payloads').insert([{
+                    recycle_id: meta.id,
+                    schema_version: 1,
+                    payload: { uid, instituteId, docs: docsBundle, counts: inventory?.records || [] }
+                }]);
+                if (payErr) return { success: false, error: payErr.message || 'Failed to archive backup payload.' };
+
+                const { data: verifiedPay, error: verErr } = await sb.from('acadflow_student_recycle_payloads').select('recycle_id').eq('recycle_id', meta.id).single();
+                if (verErr || !verifiedPay) return { success: false, error: 'Backup payload durability check failed. Aborting deletion.' };
+
+                try {
+                    const { doc, writeBatch } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+                    const { ensureInitialized } = await import('./attendanceFirebase.js');
+                    const { db } = ensureInitialized();
+                    const refs = [
+                        ...(docsBundle.attendanceRecords || []).map(r => doc(db, 'attendanceRecords', r.id)),
+                        ...(docsBundle.checkInRequests || []).map(r => doc(db, 'checkInRequests', r.id)),
+                        ...(docsBundle.leaveRequests || []).map(r => doc(db, 'leaveRequests', r.id)),
+                        doc(db, 'users', uid)
+                    ];
+                    for (let idx = 0; idx < refs.length; idx += 8) {
+                        const batch = writeBatch(db);
+                        refs.slice(idx, idx + 8).forEach(ref => batch.delete(ref));
+                        await batch.commit();
+                    }
+                    await sb.from('acadflow_student_recycle_bin').update({ status: 'archived' }).eq('id', meta.id);
+                } catch (delErr) {
+                    await sb.from('acadflow_student_recycle_bin').update({ status: 'incomplete' }).eq('id', meta.id);
+                    return { success: false, error: delErr?.message || 'Firebase deletion failed; marked incomplete in Recycle Bin.' };
+                }
+                studentRosterCache.delete(instituteId);
+                await loadTrackingScope(instituteId);
+                return { success: true };
+            },
+            listRecycleBin: async (instituteId = 'all') => {
+                const { getSupabase } = await import('./supabase-client.js');
+                const sb = getSupabase();
+                if (!sb) throw new Error('Supabase client not initialized.');
+                let q = sb.from('acadflow_student_recycle_bin').select('*').order('archived_at', { ascending: false });
+                if (instituteId && instituteId !== 'all') q = q.eq('institute_id', instituteId);
+                const { data, error } = await q;
+                if (error) throw new Error(error.message);
+                return data || [];
+            },
+            getRecyclePayload: async (recycleId) => {
+                const { getSupabase } = await import('./supabase-client.js');
+                const sb = getSupabase();
+                if (!sb) throw new Error('Supabase client not initialized.');
+                const { data, error } = await sb.from('acadflow_student_recycle_payloads').select('*').eq('recycle_id', recycleId).single();
+                if (error) throw new Error(error.message);
+                return data;
+            },
+            restoreStudent: async ({ recycleId, uid, instituteId, typedUid }) => {
+                if (!recycleId || !uid || typedUid !== uid) return { success: false, error: 'Exact UID confirmation required.' };
+                const { getSupabase } = await import('./supabase-client.js');
+                const sb = getSupabase();
+                if (!sb) return { success: false, error: 'Supabase client not initialized.' };
+                const { data: payRow, error: payErr } = await sb.from('acadflow_student_recycle_payloads').select('payload').eq('recycle_id', recycleId).single();
+                if (payErr || !payRow?.payload?.docs) return { success: false, error: payErr?.message || 'Backup payload not found.' };
+                const docsBundle = payRow.payload.docs;
+                const { doc, getDoc, writeBatch } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+                const { ensureInitialized } = await import('./attendanceFirebase.js');
+                const { db } = ensureInitialized();
+                const writes = [
+                    { ref: doc(db, 'users', uid), data: docsBundle.profile.data },
+                    ...(docsBundle.attendanceRecords || []).map(r => ({ ref: doc(db, 'attendanceRecords', r.id), data: r.data })),
+                    ...(docsBundle.checkInRequests || []).map(r => ({ ref: doc(db, 'checkInRequests', r.id), data: r.data })),
+                    ...(docsBundle.leaveRequests || []).map(r => ({ ref: doc(db, 'leaveRequests', r.id), data: r.data }))
+                ];
+                const conflictSnaps = await Promise.all(writes.map(w => getDoc(w.ref)));
+                const conflictIdx = conflictSnaps.findIndex(s => s.exists());
+                if (conflictIdx !== -1) {
+                    return { success: false, error: 'Conflict: Target document already exists (' + writes[conflictIdx].ref.path + ').' };
+                }
+                for (let idx = 0; idx < writes.length; idx += 8) {
+                    const batch = writeBatch(db);
+                    writes.slice(idx, idx + 8).forEach(w => batch.set(w.ref, w.data));
+                    await batch.commit();
+                }
+                await sb.from('acadflow_student_recycle_bin').update({ status: 'restored', restored_at: new Date().toISOString() }).eq('id', recycleId);
+                studentRosterCache.delete(instituteId);
+                await loadTrackingScope(instituteId);
+                return { success: true };
+            },
+            purgeRecycleArchives: async (ids) => {
+                if (!Array.isArray(ids) || !ids.length) return { success: false, error: 'No archives selected.' };
+                const { getSupabase } = await import('./supabase-client.js');
+                const sb = getSupabase();
+                if (!sb) return { success: false, error: 'Supabase client not initialized.' };
+                const { data, error } = await sb.rpc('purge_student_recycle_archives', { p_ids: ids });
+                if (error) return { success: false, error: error.message || 'Purge failed.' };
+                return { success: true, deletedCount: data };
+            }
+        });
+        return true;
+    };
+    if (!initAdapter()) {
+        window.addEventListener('DOMContentLoaded', initAdapter);
+    }
+})();

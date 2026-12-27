@@ -54,7 +54,7 @@ let firebaseApp = null;
 let firebaseAuth = null;
 let firebaseDb = null;
 
-function ensureInitialized() {
+export function ensureInitialized() {
     if (!isFirebaseConfigured()) {
         throw new Error('Firebase Web App config is not set in js/attendanceFirebase.js');
     }

@@ -368,6 +368,7 @@
 
     </style>
     <link rel="stylesheet" href="admin-v8-integration.css">
+    <link rel="stylesheet" href="student-tracking-ui.css">
 </head>
 <body>
     <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav active" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>Attendance Admin</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
@@ -418,6 +419,8 @@
 
         <!-- 4. Authorized Central Admin View -->
         <section id="attendanceDashboardSection" style="display: none;">
+<div class="rn-student-tracking" id="rnTrackingNav"><div class="tabs" role="group" aria-label="Attendance Admin sections"><button class="tab active" type="button" id="rst-overviewTab" aria-pressed="true">Overview</button><button class="tab" type="button" id="rst-studentTab" aria-pressed="false"><i class="fas fa-user-graduate"></i> Students by Institute</button><button class="tab" type="button" id="rst-recycleTab" aria-pressed="false">Recycle Bin</button></div></div>
+<div id="rnTrackingOverview">
 
             <div class="att-placeholder-grid">
                 <div class="att-placeholder-card panel content-card" style="border-style: solid; border-color: rgba(0, 242, 255, 0.22); grid-column: 1 / -1; padding: 1.1rem 1.25rem;">
@@ -519,7 +522,9 @@
                     </div>
                     <div id="teachersPaginationFooter" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--rn-text-muted);"></div>
                 </div>
-                <div id="studentsByInstituteCard" class="att-placeholder-card panel content-card" style="border-style: solid; border-color: rgba(0, 242, 255, 0.22); padding: 1.1rem 1.25rem;">
+            </div>
+</div>
+<section id="rnTrackingView" class="rn-student-tracking" hidden><div class="panelhead"><div><h2>Students by Institute</h2><p class="muted">Track course duration, completion progress and student records before cleanup.</p></div><button class="btn" id="rst-back">← Overview</button></div><div class="dashboard-select"><div class="field"><label for="rst-institute">Institute</label><select id="rst-institute"><option value="all">All institutes</option></select></div><button class="btn" id="rst-manageCourses">⚙ Manage Course Duration</button></div><div class="metrics" id="rst-metrics"></div><div class="dashboard-charts" id="rst-charts"></div><div class="panel"><div class="filtergrid"><div class="field"><label for="rst-search">Search students</label><input id="rst-search" type="search" placeholder="Name, email, UID, course..."></div><div class="field"><label for="rst-course">Course</label><select id="rst-course"><option value="all">All courses</option></select></div></div><div class="filters" id="rst-filters"></div><div class="notice" id="rnTrackingConnection">Tracking data wiring pending. Existing roster remains available below.</div><div class="notice">Completion date is calculated from Auth registration date + institute course duration. Authentication account deletion is manual. No automatic data deletion.</div><table class="roster"><thead><tr><th>Student / Institute</th><th>Course / Batch</th><th>Course dates</th><th>Course status</th><th style="text-align:right">Actions</th></tr></thead><tbody id="rst-rows"></tbody></table><div id="rst-empty" class="empty" hidden>No matching students.</div><div class="footer"><div class="controls"><label>Rows: <select id="rst-size"><option>10</option><option>5</option><option>20</option></select></label><span id="rst-range"></span></div><div class="controls"><button class="btn" id="rst-prev">Previous</button><button class="btn" id="rst-next">Next</button></div></div></div><div id="rnTrackingLegacy" class="rn-legacy-roster">                <div id="studentsByInstituteCard" class="att-placeholder-card panel content-card" style="border-style: solid; border-color: rgba(0, 242, 255, 0.22); padding: 1.1rem 1.25rem;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.55rem;">
                         <div>
                             <h3 style="margin: 0;"><i class="fas fa-user-graduate" style="color: #00f2ff;"></i> Students by Institute</h3>
@@ -543,9 +548,9 @@
                         </div>
                         <div id="studentsPaginationFooter" style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(255,255,255,0.08); font-size: 0.78rem; color: var(--rn-text-muted);"></div>
                     </div>
-                </div>
-
-            </div>
+                </div></div></section>
+<section id="rnRecycleView" class="rn-student-tracking" hidden><div class="panelhead"><div><h2>Recycle Bin</h2><p class="muted">Archived student backups. Payloads are fetched only on View, Download or Restore.</p></div><button class="btn" id="rst-recycleBack">← Overview</button></div><div class="panel"><div class="rb-toolbar"><div class="field rb-f-inst"><label for="rst-recycleInst">Institute</label><select id="rst-recycleInst"><option value="all">All institutes</option></select></div><div class="field rb-f-status"><label for="rst-recycleStatus">View</label><select id="rst-recycleStatus"><option value="active">Archived</option><option value="restored">Restored history</option><option value="all">All statuses</option></select></div><div class="field rb-f-search"><label for="rst-recycleSearch">Search name or UID</label><input id="rst-recycleSearch" type="search" placeholder="Name or student UID..."></div><div class="rb-toolbar-actions"><button type="button" class="btn small danger" id="rst-recycleDeleteSel" disabled>Delete Selected (0)</button></div></div><table class="roster rb-table"><thead><tr><th style="width:32px"><input type="checkbox" id="rst-recycleSelectAll" aria-label="Select all visible eligible archives"></th><th>Student / UID</th><th>Institute</th><th>Archived</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead><tbody id="rst-recycleRows"></tbody></table><div id="rst-recycleEmpty" class="empty" hidden>No archived student records.</div></div></section>
+<div class="rn-student-tracking"><div class="modalback" id="rst-modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="rst-modalTitle"><div class="modalhead"><div><h2 id="rst-modalTitle"></h2><small id="rst-modalSub"></small></div><button class="btn x" id="rst-close" aria-label="Close">×</button></div><div id="rst-modalBody"></div></div></div><div class="toast" id="rst-toast" hidden></div></div>
         </section>
     </div></main></div>
 <script src="js/admin-v8-shell.js"></script>
@@ -562,6 +567,7 @@
             </div>
             <form id="addInstCourseForm" style="display: none; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
                 <input type="text" id="instCourseNameInput" class="form-control" placeholder="New course name" minlength="2" maxlength="80" required style="flex: 1; min-width: 180px; padding: 0.45rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.28); color: #f8fafc; font-size: 0.84rem;">
+                <label id="rnTrackingAssignDuration" style="display:none;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);">Duration <input type="number" id="rnTrackingNewCourseDuration" min="1" max="120" step="1" placeholder="Months" style="width:100px;max-width:100%;" disabled></label>
                 <button type="submit" id="addInstCourseBtn" class="btn btn-primary btn-sm" style="padding: 0.45rem 0.9rem; font-size: 0.84rem;">
                     <i class="fas fa-plus"></i> Add Course
                 </button>
@@ -667,8 +673,10 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script type="module" src="./js/auth-service.js"></script>
     <script type="module" src="./js/adminAttendance.js"></script>
+    <script src="./js/student-tracking-ui.js" defer></script>
     <script type="module">
         import { authService } from './js/auth-service.js';
 

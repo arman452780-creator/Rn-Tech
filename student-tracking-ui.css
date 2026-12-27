@@ -1,0 +1,228 @@
+.rn-student-tracking{--bg:#0a1020;--panel:#111b2e;--panel2:#141f32;--line:#24334c;--text:#f1f5fc;--muted:#9eaec6;--cyan:#62e5e8;--green:#38d39f;--amber:#f8bc5b;--danger:#fb919b;color:var(--text);width:100%;min-width:0}
+.rn-student-tracking [hidden],#rnTrackingView[hidden],#rnTrackingOverview[hidden]{display:none!important}
+.rn-student-tracking *{box-sizing:border-box}
+.rn-student-tracking h2{margin:0;font-size:19px}.rn-student-tracking h3{margin:0;font-size:17px}.rn-student-tracking p{margin:4px 0;color:var(--muted)}.rn-student-tracking small{color:var(--muted)}.rn-student-tracking button:disabled{opacity:.4;cursor:not-allowed}.rn-student-tracking button:focus-visible,.rn-student-tracking input:focus-visible,.rn-student-tracking select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.rn-student-tracking .rn-legacy-roster{margin-top:12px}
+.rn-student-tracking input,.rn-student-tracking select{font:inherit}
+.rn-student-tracking select{cursor:pointer}
+.rn-student-tracking input:focus-visible,.rn-student-tracking select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.rn-student-tracking .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 19px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.rn-student-tracking .btn,.rn-student-tracking .tab,.rn-student-tracking .filter{background:#1a293f;border:1px solid #344b66;border-radius:8px;color:#deebff;font-weight:650;padding:9px 13px;min-height:38px;white-space:nowrap;font-size:13px}
+.rn-student-tracking .btn:hover,.rn-student-tracking .tab:hover,.rn-student-tracking .filter:hover{border-color:var(--cyan)}
+.rn-student-tracking .primary{background:var(--cyan);border-color:var(--cyan);color:#071b2b}
+.rn-student-tracking .tab.active,.rn-student-tracking .filter.active{background:#173b4b;color:var(--cyan);border-color:#337783}
+.rn-student-tracking .danger{background:#371f2d;color:#ff9cae;border-color:#633744}
+.rn-student-tracking .subtle{background:#0d1728}
+.rn-student-tracking .panel{background:#111b2e;border:1px solid #24334c;border-radius:15px;padding:19px;margin-bottom:16px}
+.rn-student-tracking .panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.rn-student-tracking .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rn-student-tracking .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rn-student-tracking .field label{font-size:12px;color:#b7c8dc;font-weight:650}
+.rn-student-tracking input,.rn-student-tracking select{border:1px solid #344b66;background:#0e1728;color:var(--text);border-radius:8px;padding:9px 12px;min-height:39px;max-width:100%;min-width:0}
+.rn-student-tracking select{color-scheme:dark}
+.rn-student-tracking input::placeholder{color:#8292a9}
+.rn-student-tracking .demo{color:#f8bc5b;font-size:12px;border:1px solid #6a532f;background:#2a2530;padding:5px 9px;border-radius:20px;white-space:nowrap}
+.rn-student-tracking .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:20px;border:1px solid #30485f;color:#bacde3;background:#1b2b40;font-size:11px;white-space:nowrap;font-weight:700}
+.rn-student-tracking .badge.active{color:#67e1bb;border-color:#285d52;background:#153830}
+.rn-student-tracking .badge.expiring{color:#f8bc5b;border-color:#69532c;background:#362d1e}
+.rn-student-tracking .badge.completed{color:#f8b0b8;border-color:#653c48;background:#382532}
+.rn-student-tracking .badge.missing{color:#b7c8e6}
+.rn-student-tracking .badge.cleaned{color:#b8a9ff;background:#30284d;border-color:#65568b}
+.rn-student-tracking .rowcard{background:#162236;border:1px solid #293b54;border-radius:10px;padding:14px 15px;display:flex;gap:12px;justify-content:space-between;align-items:center;margin:10px 0;flex-wrap:wrap}
+.rn-student-tracking .rowcard strong{font-size:15px}
+.rn-student-tracking .rowcard small{display:block}
+.rn-student-tracking .icon{color:#00eaff;margin-right:8px}
+.rn-student-tracking .metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.rn-student-tracking .metric{background:#111b2e;border:1px solid var(--line);border-radius:12px;text-align:left;padding:14px 15px;cursor:pointer;min-width:0}
+.rn-student-tracking .metric:hover,.rn-student-tracking .metric.selected{border-color:#58d9e0}
+.rn-student-tracking .metric .label{font-size:12px;color:#b5c6da;font-weight:650}
+.rn-student-tracking .metric .num{display:block;font-size:29px;font-weight:760;line-height:1.3;margin:5px 0}
+.rn-student-tracking .metric small{font-size:11px}
+.rn-student-tracking .num.g{color:var(--green)}
+.rn-student-tracking .num.y{color:var(--amber)}
+.rn-student-tracking .num.r{color:var(--danger)}
+.rn-student-tracking .num.c{color:var(--cyan)}
+.rn-student-tracking .filtergrid{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(140px,1fr);gap:10px;margin-bottom:12px}
+.rn-student-tracking .filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.rn-student-tracking .filter{font-size:12px;min-height:32px;padding:6px 10px}
+.rn-student-tracking .roster{width:100%;border-collapse:collapse;table-layout:fixed}
+.rn-student-tracking .roster th{text-align:left;color:#a5b5cf;font-size:11px;text-transform:uppercase;letter-spacing:.7px;padding:11px 8px;border-bottom:1px solid var(--line);font-weight:700}
+.rn-student-tracking .roster td{border-bottom:1px solid #23334a;padding:12px 8px;vertical-align:middle;font-size:13px;overflow-wrap:anywhere}
+.rn-student-tracking .roster tbody tr:hover{background:#16243a}
+.rn-student-tracking .roster th:first-child{width:29%}
+.rn-student-tracking .roster th:nth-child(2){width:14%}
+.rn-student-tracking .roster th:nth-child(3){width:18%}
+.rn-student-tracking .roster th:nth-child(4){width:17%}
+.rn-student-tracking .roster th:nth-child(5){width:22%}
+.rn-student-tracking .studentname{font-weight:700;font-size:14px}
+.rn-student-tracking .studentemail{font-size:11px;color:#a7b9d3;margin-top:3px}
+.rn-student-tracking .roster small{display:block;font-size:11px;margin-top:3px}
+.rn-student-tracking .actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.rn-student-tracking .actions .btn{padding:6px 9px;min-height:32px;font-size:11px}
+.rn-student-tracking .footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;color:var(--muted);font-size:12px}
+.rn-student-tracking .notice{padding:10px 12px;background:#142b3b;border:1px solid #2c5263;border-radius:9px;color:#b7d7e5;font-size:12px;margin-bottom:12px}
+.rn-student-tracking .modalback{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#020610ca;backdrop-filter:blur(4px);padding:14px}
+.rn-student-tracking .modal{width:min(600px,100%);max-height:90dvh;overflow:auto;border:1px solid #344b66;background:#111b2e;border-radius:15px;padding:20px;box-shadow:0 20px 80px #020610}
+.rn-student-tracking .modalhead{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.rn-student-tracking .x{padding:0 10px;font-size:20px}
+.rn-student-tracking .details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.rn-student-tracking .detail{background:#0e1728;padding:10px;border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.rn-student-tracking .detail small{display:block;font-size:11px}
+.rn-student-tracking .detail b{font-size:14px}
+.rn-student-tracking .warn{background:#2b2029;border:1px solid #633744;border-radius:9px;color:#ffc5c9;font-size:12px;padding:11px;margin:12px 0}
+.rn-student-tracking .counts{display:grid;gap:5px;margin:10px 0}
+.rn-student-tracking .countrow{display:flex;justify-content:space-between;padding:8px 10px;background:#162236;border-radius:7px;font-size:13px}
+.rn-student-tracking .modalfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:15px}
+.rn-student-tracking .confirm{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:13px 0}
+.rn-student-tracking .confirm input{min-height:0;accent-color:var(--cyan)}
+.rn-student-tracking .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#164236;border:1px solid #3b8f73;color:#9ff2cb;padding:12px 18px;border-radius:10px;z-index:50;width:max-content;max-width:90vw}
+.rn-student-tracking .empty{text-align:center;color:var(--muted);padding:32px}
+@media(max-width:1050px){.rn-student-tracking .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rn-student-tracking .filtergrid{grid-template-columns:1fr 1fr}
+.rn-student-tracking .filtergrid .field:first-child{grid-column:1/-1}
+.rn-student-tracking .roster th:first-child{width:26%}
+.rn-student-tracking .roster th:nth-child(5){width:24%}}
+@media(max-width:760px){.rn-student-tracking .tabs{gap:6px}
+.rn-student-tracking .panel{padding:13px}
+.rn-student-tracking .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rn-student-tracking .metric{padding:10px}
+.rn-student-tracking .metric .num{font-size:25px}
+.rn-student-tracking .filtergrid{grid-template-columns:1fr 1fr;gap:8px}
+.rn-student-tracking .filtergrid .field:first-child{grid-column:1/-1}
+.rn-student-tracking .roster,.rn-student-tracking .roster tbody,.rn-student-tracking .roster tr,.rn-student-tracking .roster td{display:block;width:100%}
+.rn-student-tracking .roster thead{display:none}
+.rn-student-tracking .roster tbody{display:grid;gap:9px}
+.rn-student-tracking .roster tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid #2a3b55;border-radius:10px;background:#162236;padding:10px;gap:4px}
+.rn-student-tracking .roster td{border:none;padding:4px;min-width:0}
+.rn-student-tracking .roster td:first-child,.rn-student-tracking .roster td:last-child{grid-column:1/-1}
+.rn-student-tracking .roster td:before{content:attr(data-label);font-size:10px;text-transform:uppercase;letter-spacing:.6px;display:block;color:var(--muted);margin-bottom:3px}
+.rn-student-tracking .roster td:first-child:before,.rn-student-tracking .roster td:last-child:before{display:none}
+.rn-student-tracking .actions{justify-content:stretch}
+.rn-student-tracking .actions .btn{flex:1;min-height:36px}
+.rn-student-tracking .details{grid-template-columns:1fr 1fr}
+.rn-student-tracking .modal{padding:15px}
+.rn-student-tracking .modalfoot>.btn{flex:1}
+.rn-student-tracking .panelhead .controls{width:100%}
+.rn-student-tracking .panelhead .controls .btn{white-space:normal}}
+.rn-student-tracking .dashboard-charts{display:grid;grid-template-columns:minmax(290px,.85fr) minmax(0,1.35fr);gap:12px;margin-bottom:15px}
+.rn-student-tracking .chartpanel{margin:0;min-width:0;padding:15px 18px}
+.rn-student-tracking .charthead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
+.rn-student-tracking .charthead h3{font-size:15px}
+.rn-student-tracking .charthead small{font-size:11px}
+.rn-student-tracking .donutbox{display:flex;align-items:center;gap:16px;min-height:145px}
+.rn-student-tracking .donut{width:132px;height:132px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative}
+.rn-student-tracking .donut:after{content:"";position:absolute;inset:19px;background:var(--panel);border-radius:50%}
+.rn-student-tracking .donut .middle{z-index:1;text-align:center;line-height:1.2}
+.rn-student-tracking .middle b{display:block;font-size:26px}
+.rn-student-tracking .middle small{font-size:10px}
+.rn-student-tracking .legend{min-width:0;flex:1;display:grid;gap:5px}
+.rn-student-tracking .legend button{border:0;background:transparent;text-align:left;display:flex;align-items:center;gap:7px;padding:4px 0;color:var(--muted);font-size:12px;white-space:nowrap}
+.rn-student-tracking .legend button:hover{color:var(--cyan)}
+.rn-student-tracking .legend i{width:8px;height:8px;border-radius:50%;flex:none}
+.rn-student-tracking .legend b{color:var(--text);margin-left:auto}
+.rn-student-tracking .barchart{display:flex;height:155px;align-items:flex-end;gap:10px;padding:5px 7px 0;border-bottom:1px solid var(--line)}
+.rn-student-tracking .barcol{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.rn-student-tracking .barcol i{display:block;width:70%;max-width:48px;background:linear-gradient(0deg,#1b879b,#62e5e8);border-radius:5px 5px 0 0;min-height:3px}
+.rn-student-tracking .barcol b{font-size:12px}
+.rn-student-tracking .barcol small{font-size:10px;white-space:nowrap;color:var(--muted)}
+.rn-student-tracking .courseprogress{margin-top:7px;display:grid;gap:3px;max-width:150px}
+.rn-student-tracking .progressrail{height:5px;background:#28384e;border-radius:10px;overflow:hidden}
+.rn-student-tracking .progressfill{height:100%;background:var(--cyan);border-radius:10px}
+.rn-student-tracking .progressfill.expiring{background:var(--amber)}
+.rn-student-tracking .progressfill.completed{background:var(--green)}
+.rn-student-tracking .progressline{display:flex;justify-content:space-between;gap:5px;font-size:10px;color:var(--muted)}
+.rn-student-tracking .dashboard-select{margin-bottom:13px;display:flex;justify-content:space-between;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.rn-student-tracking .dashboard-select .field{flex:1;max-width:520px}
+.rn-student-tracking .durationrow{display:grid;grid-template-columns:1fr minmax(80px,110px);align-items:center;gap:10px;margin:9px 0;padding:9px;background:#162236;border:1px solid #293b54;border-radius:9px}
+.rn-student-tracking .durationrow input{width:100%}
+.rn-student-tracking .durationrow small{display:block}
+.rn-student-tracking .duration-grid{display:grid;gap:12px}
+.rn-student-tracking .duration-grid .field select{width:100%}
+@media(max-width:1000px){.rn-student-tracking .dashboard-charts{grid-template-columns:1fr}
+.rn-student-tracking .donutbox{justify-content:center}
+.rn-student-tracking .legend{max-width:300px}}
+@media(max-width:760px){.rn-student-tracking .dashboard-select .field{max-width:100%}
+.rn-student-tracking .dashboard-select>button{width:100%}
+.rn-student-tracking .chartpanel{padding:12px}
+.rn-student-tracking .donut{width:115px;height:115px}
+.rn-student-tracking .donut:after{inset:16px}
+.rn-student-tracking .donutbox{gap:11px}
+.rn-student-tracking .barchart{gap:5px}
+.rn-student-tracking .courseprogress{max-width:none}
+.rn-student-tracking .charthead small{font-size:10px}
+.rn-student-tracking .barcol small{font-size:9px}}
+.rn-student-tracking .modalback{z-index:2100}.rn-student-tracking .toast{z-index:2200}.rn-student-tracking .roster td:last-child .actions button{white-space:normal}.rn-student-tracking .modal{min-width:0}.rn-student-tracking .modalfoot button{white-space:normal}.rn-student-tracking .dashboard-select input,.rn-student-tracking .dashboard-select select{width:100%}
+#rnTrackingNav{margin-bottom:12px}
+
+/* RN-TECH V8 navy-cyan theme for all Student Tracking dropdowns and option menus */
+#rnTrackingView select,
+#rnTrackingView select option,
+#rnRecycleView select,
+#rnRecycleView select option,
+#rst-modalBack select,
+#rst-modalBack select option {
+  background-color: #0d1728 !important;
+  color: #f8fafc !important;
+  color-scheme: dark;
+}
+#rnTrackingView select,
+#rnRecycleView select,
+#rst-modalBack select {
+  border: 1px solid rgba(0, 242, 255, 0.28) !important;
+  border-radius: 8px;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.86rem;
+  max-width: 100%;
+}
+#rnTrackingView select:focus,
+#rst-modalBack select:focus {
+  outline: none;
+  border-color: #00f2ff !important;
+  box-shadow: 0 0 0 2px rgba(0, 242, 255, 0.18);
+}
+#rnTrackingView select option:checked,
+#rnTrackingView select option:hover,
+#rst-modalBack select option:checked,
+#rst-modalBack select option:hover {
+  background-color: #132944 !important;
+  color: #00f2ff !important;
+}
+
+/* Compact Recycle Bin toolbar & custom V8 navy-cyan floating dropdowns */
+#rnRecycleView .rb-toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#rnRecycleView .rb-f-inst{flex:0 1 270px;width:270px;max-width:100%}
+#rnRecycleView .rb-f-status{flex:0 1 185px;width:185px;max-width:100%}
+#rnRecycleView .rb-f-search{flex:1 1 240px;min-width:200px;max-width:280px}
+#rnRecycleView .rb-toolbar-actions{margin-left:auto;display:flex;align-items:center}
+#rnRecycleView .rb-select-native{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+#rnRecycleView .rb-select-wrap{position:relative;width:100%}
+#rnRecycleView .rb-select-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#0d1728;color:#f8fafc;border:1px solid rgba(0,242,255,.28);border-radius:8px;padding:7px 10px;font-size:.84rem;line-height:1.25;cursor:pointer;white-space:normal;word-break:break-word}
+#rnRecycleView .rb-select-btn:focus{outline:none;border-color:#00f2ff;box-shadow:0 0 0 2px rgba(0,242,255,.18)}
+#rnRecycleView .rb-select-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:120;background:#0b1424;border:1px solid rgba(0,242,255,.32);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.55);max-height:240px;overflow-y:auto;padding:4px}
+#rnRecycleView .rb-select-opt{width:100%;display:block;text-align:left;background:transparent;color:#e2e8f0;border:none;border-radius:6px;padding:7px 9px;font-size:.83rem;line-height:1.25;cursor:pointer;white-space:normal;word-break:break-word}
+#rnRecycleView .rb-select-opt:hover,#rnRecycleView .rb-select-opt.active{background:#132944;color:#00f2ff}
+#rnRecycleView .rb-table small.muted{word-break:break-all;display:inline-block}
+#rnRecycleView input[type="checkbox"]{accent-color:#00f2ff;width:15px;height:15px;cursor:pointer}
+@media (max-width:760px){
+  #rnRecycleView .rb-f-inst,#rnRecycleView .rb-f-status,#rnRecycleView .rb-f-search{flex:1 1 100%;width:100%;max-width:100%}
+  #rnRecycleView .rb-toolbar-actions{margin-left:0;width:100%;justify-content:flex-end}
+}
+
+/* Recycle Bin 42px aligned toolbar controls & V8 navy-cyan custom checkboxes */
+#rnRecycleView .rb-toolbar{align-items:flex-end}
+#rnRecycleView .rb-toolbar .field{display:flex;flex-direction:column;gap:5px;margin:0}
+#rnRecycleView .rb-toolbar .field label{margin:0;font-size:.78rem;line-height:1.1}
+#rnRecycleView .rb-select-btn,#rnRecycleView .rb-f-search input{height:42px!important;min-height:42px!important;box-sizing:border-box;padding:0 12px!important;font-size:.84rem!important;border-radius:8px!important;line-height:1.2}
+#rnRecycleView .rb-select-btn span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rnRecycleView .rb-toolbar-actions{height:42px;display:flex;align-items:center}
+#rnRecycleView .rb-toolbar-actions .btn{height:38px}
+#rnRecycleView input[type="checkbox"]{-webkit-appearance:none;appearance:none;width:16px;height:16px;border:1.5px solid rgba(148,163,184,.55);border-radius:4px;background:#0d1728;display:inline-grid;place-content:center;cursor:pointer;margin:0;vertical-align:middle;transition:border-color .15s,background-color .15s}
+#rnRecycleView input[type="checkbox"]:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(0,242,255,.3);border-color:#00f2ff}
+#rnRecycleView input[type="checkbox"]:checked,#rnRecycleView input[type="checkbox"]:indeterminate{background:#00f2ff;border-color:#00f2ff}
+#rnRecycleView input[type="checkbox"]:checked::after{content:"";width:4px;height:8px;border:solid #06101f;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+#rnRecycleView input[type="checkbox"]:indeterminate::after{content:"";width:8px;height:2px;background:#06101f;border-radius:1px}
+#rnRecycleView input[type="checkbox"]:disabled{opacity:.38;cursor:not-allowed}
+
+/* Explicit 18x18 square override for Recycle Bin header & row checkboxes */
+#rnRecycleView .rb-table input[type="checkbox"]{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;padding:0!important;margin:0!important;flex-shrink:0!important;aspect-ratio:1 / 1;border-radius:4px!important;vertical-align:middle}
+#rnRecycleView .rb-table th:first-child,#rnRecycleView .rb-table td:first-child{width:38px;text-align:center;vertical-align:middle;padding-left:8px;padding-right:8px}
