@@ -52,7 +52,8 @@ async function copy(text){
   showCopyMsg('Clipboard unavailable. Select and copy the value manually.');
  }
 }
-by('rnTrackingView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rstFilter){filter=b.dataset.rstFilter;page=1;render()}if(b.dataset.rstView){const s=students.find(s=>s.uid===b.dataset.rstView);if(s)view(s)}if(b.dataset.rstClean){const s=students.find(s=>s.uid===b.dataset.rstClean);if(s)review(s)}if(b.dataset.rstAction==='close')closeModal();if(b.dataset.rstAction==='review'&&selected)review(selected);if(b.dataset.rstAction==='reviewWithdrawn'&&selected)review(selected,true);if(b.dataset.rstAction==='copyUid'&&selected)copy(selected.uid);if(b.dataset.rstAction==='copyEmail'&&selected)copy(selected.email||'')});
+by('rnTrackingView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rstFilter){filter=b.dataset.rstFilter;page=1;render()}if(b.dataset.rstView){const s=students.find(s=>s.uid===b.dataset.rstView);if(s)view(s)}if(b.dataset.rstClean){const s=students.find(s=>s.uid===b.dataset.rstClean);if(s)review(s)}});
+$('modalBack').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rstAction==='close')closeModal();if(b.dataset.rstAction==='review'&&selected)review(selected);if(b.dataset.rstAction==='reviewWithdrawn'&&selected)review(selected,true);if(b.dataset.rstAction==='copyUid'&&selected)copy(selected.uid);if(b.dataset.rstAction==='copyEmail'&&selected)copy(selected.email||'')});
 let recycleRows=[];
 let recycleSelected=new Set();
 const isPurgeEligible=r=>r&&(r.status==='archived'||r.status==='restored');

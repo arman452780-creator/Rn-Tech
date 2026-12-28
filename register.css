@@ -309,10 +309,11 @@ input[type=number] {
 }
 
 #previewImage {
-    width: 150px;
-    height: 150px;
-    border-radius: 8px; /* Passport square corners */
-    object-fit: cover;
+    width: 140px;
+    height: 175px;
+    aspect-ratio: 4 / 5;
+    border-radius: 8px;
+    object-fit: contain;
     border: 2px solid var(--color-accent);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
 }
@@ -377,72 +378,108 @@ input[type=number] {
     display: none !important;
 }
 
+.rd-form-card:has(#regVerificationGate:not([hidden])),
+.registration-card:has(#regVerificationGate:not([hidden])) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    min-height: 280px;
+}
+
 .reg-verification-gate {
-    max-width: 560px;
-    margin: 1.5rem auto 2.5rem;
-    padding: 2.25rem 2rem;
-    border-radius: 18px;
-    background: rgba(12, 18, 30, 0.9);
-    border: 1px solid rgba(0, 242, 255, 0.25);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 28px rgba(0, 242, 255, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    text-align: center;
-}
-
-.reg-verification-gate.is-blocked {
-    border-color: rgba(239, 68, 68, 0.38);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 28px rgba(239, 68, 68, 0.09);
-}
-
-.reg-gate-icon {
-    width: 60px;
-    height: 60px;
-    margin: 0 auto 1.1rem;
-    border-radius: 16px;
-    background: rgba(0, 242, 255, 0.08);
-    border: 1px solid rgba(0, 242, 255, 0.28);
-    color: #00f2ff;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.55rem;
+    box-sizing: border-box;
+}
+
+.reg-gate-modal-card {
+    max-width: 520px;
+    width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 1.75rem 1.5rem;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.reg-verification-gate.is-blocked .reg-gate-modal-card {
+    border-color: #fecaca;
+}
+
+.reg-gate-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto;
+    border-radius: 14px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    flex-shrink: 0;
 }
 
 .reg-verification-gate.is-blocked .reg-gate-icon {
-    background: rgba(239, 68, 68, 0.1);
-    border-color: rgba(239, 68, 68, 0.38);
-    color: #f87171;
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
 }
 
 .reg-gate-title {
-    margin: 0 0 0.55rem;
-    font-size: 1.35rem;
+    margin: 0 auto !important;
+    width: 100%;
+    text-align: center !important;
+    font-size: 1.3rem;
     font-weight: 700;
-    color: #fff;
+    line-height: 1.3;
+    color: #0f172a;
     font-family: var(--rn-font-primary, 'Outfit', sans-serif);
 }
 
 .reg-gate-message {
-    margin: 0 auto;
-    max-width: 44ch;
+    margin: 0 auto !important;
+    max-width: 440px !important;
+    width: 100%;
+    text-align: center !important;
     font-size: 0.94rem;
-    line-height: 1.55;
-    color: #94a3b8;
+    line-height: 1.55 !important;
+    text-wrap: balance;
+    color: #475569;
 }
 
 .reg-gate-actions {
-    margin-top: 1.5rem;
+    margin-top: 4px;
+    width: 100%;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.85rem;
+    align-items: center;
+    gap: 12px;
 }
 
 .reg-gate-btn {
     height: 44px;
     padding: 0 1.35rem;
-    border-radius: 11px;
+    border-radius: 10px;
     font-family: var(--rn-font-primary, 'Outfit', sans-serif);
     font-size: 0.92rem;
     font-weight: 600;
@@ -452,35 +489,44 @@ input[type=number] {
     justify-content: center;
     gap: 8px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.reg-gate-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .reg-gate-btn-primary {
-    background: linear-gradient(135deg, #00f2ff 0%, #06b6d4 100%);
-    border: 1px solid transparent;
-    color: #03141a;
-    box-shadow: 0 4px 16px rgba(0, 242, 255, 0.22);
+    background: #a3e635;
+    border: 1px solid #84cc16;
+    color: #0f172a;
+    box-shadow: 0 4px 12px rgba(132, 204, 22, 0.2);
 }
 
 .reg-gate-btn-primary:hover,
 .reg-gate-btn-primary:focus-visible {
-    background: linear-gradient(135deg, #33f6ff 0%, #22d3ee 100%);
-    box-shadow: 0 8px 22px rgba(0, 242, 255, 0.34);
+    background: #bef264;
+    border-color: #65a30d;
+    box-shadow: 0 6px 16px rgba(132, 204, 22, 0.28);
     transform: translateY(-1px);
-    color: #03141a;
+    color: #0f172a;
     outline: none;
 }
 
 .reg-gate-btn-secondary {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #e2e8f0;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
 }
 
-.reg-gate-btn-secondary:hover,
-.reg-gate-btn-secondary:focus-visible {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(0, 242, 255, 0.45);
+.reg-gate-btn-secondary:hover:not(:disabled),
+.reg-gate-btn-secondary:focus-visible:not(:disabled) {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #0f172a;
     outline: none;
 }
 
@@ -494,4 +540,461 @@ input[type=number] {
     .reg-gate-btn {
         width: 100%;
     }
+}
+
+/* Custom theme-matched floating calendar popover for registration date inputs */
+.rn-date-cal-popover {
+    position: fixed;
+    z-index: 2100;
+}
+.rn-date-cal-popover[hidden] {
+    display: none !important;
+}
+.rn-date-cal-card {
+    width: min(310px, calc(100vw - 16px));
+    border-radius: 14px;
+    padding: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+    font-family: var(--rn-font-primary, 'Inter', sans-serif);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+html[data-theme="dark"] .rn-date-cal-card {
+    background: #0d1728;
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #f8fafc;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+.rn-date-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.rn-date-cal-nav {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+html[data-theme="dark"] .rn-date-cal-nav {
+    background: #132138;
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #f8fafc;
+}
+.rn-date-cal-selects {
+    display: flex;
+    gap: 6px;
+    flex: 1;
+    justify-content: center;
+}
+.rn-date-cal-selects select {
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 0 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+html[data-theme="dark"] .rn-date-cal-selects select {
+    background: #132138;
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #f8fafc;
+    color-scheme: dark;
+}
+.rn-date-cal-grid {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+}
+.rn-date-cal-dow {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #64748b;
+    padding: 4px 0;
+    min-width: 0;
+}
+html[data-theme="dark"] .rn-date-cal-dow {
+    color: #94a3b8;
+}
+.rn-date-cal-day {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    padding: 0;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+.rn-date-cal-day:hover {
+    background: rgba(163, 230, 53, 0.25);
+}
+.rn-date-cal-day.is-selected {
+    background: #a3e635;
+    color: #0f172a;
+    font-weight: 700;
+}
+.rn-date-cal-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+html[data-theme="dark"] .rn-date-cal-foot {
+    border-top-color: rgba(148, 163, 184, 0.2);
+}
+.rn-date-cal-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+html[data-theme="dark"] .rn-date-cal-btn {
+    background: #132138;
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #f8fafc;
+}
+.rn-date-cal-btn.is-primary {
+    background: #a3e635;
+    border-color: #84cc16;
+    color: #0f172a;
+}
+
+/* Theme-matched dropdowns & opened option lists for registration form (Light & Dark) */
+html:not([data-theme="dark"]) #courseRegisterForm select,
+html:not([data-theme="dark"]) #courseRegisterForm select option {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light;
+}
+html:not([data-theme="dark"]) #courseRegisterForm select option:checked,
+html:not([data-theme="dark"]) #courseRegisterForm select option:hover {
+    background-color: #ecfccb !important;
+    color: #0f172a !important;
+}
+html[data-theme="dark"] #courseRegisterForm select,
+html[data-theme="dark"] #courseRegisterForm select option {
+    background-color: #0d1728 !important;
+    color: #f8fafc !important;
+    color-scheme: dark;
+}
+html[data-theme="dark"] #courseRegisterForm select option:checked,
+html[data-theme="dark"] #courseRegisterForm select option:hover {
+    background-color: #132944 !important;
+    color: #a3e635 !important;
+}
+#courseRegisterForm select:focus {
+    outline: none;
+    border-color: #a3e635 !important;
+    box-shadow: 0 0 0 2px rgba(163, 230, 53, 0.25);
+}
+
+/* Searchable State -> District dropdown styling (Light & Dark theme) */
+.rn-ac-wrap {
+    position: relative;
+    width: 100%;
+}
+.rn-ac-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 1500;
+    max-height: 220px;
+    overflow-y: auto;
+    border-radius: 10px;
+    padding: 4px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+}
+html[data-theme="dark"] .rn-ac-menu {
+    background: #0d1728;
+    border-color: rgba(148, 163, 184, 0.3);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+.rn-ac-item {
+    width: 100%;
+    display: block;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: #0f172a;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+html[data-theme="dark"] .rn-ac-item {
+    color: #f8fafc;
+}
+.rn-ac-item:hover,
+.rn-ac-item.is-active {
+    background: #ecfccb;
+    color: #0f172a;
+}
+html[data-theme="dark"] .rn-ac-item:hover,
+html[data-theme="dark"] .rn-ac-item.is-active {
+    background: #132944;
+    color: #a3e635;
+}
+
+/* Hide visible scrollbars in registration dropdown lists and Address textarea while keeping scroll */
+.rn-ac-menu,
+#courseRegisterForm textarea#address,
+#courseRegisterForm textarea[name="address"] {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+.rn-ac-menu::-webkit-scrollbar,
+#courseRegisterForm textarea#address::-webkit-scrollbar,
+#courseRegisterForm textarea[name="address"]::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+}
+
+.rn-date-cal-btn[hidden] {
+    display: none !important;
+}
+
+/* Theme-matched Replace & Remove buttons below uploaded passport photo */
+.photo-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+#replacePhotoBtn,
+#removePhotoBtn {
+    height: 36px !important;
+    padding: 0 14px !important;
+    border-radius: 8px !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+#replacePhotoBtn {
+    background: #a3e635 !important;
+    border: 1px solid #84cc16 !important;
+    color: #0f172a !important;
+}
+#replacePhotoBtn:hover,
+#replacePhotoBtn:focus-visible {
+    background: #bef264 !important;
+    border-color: #65a30d !important;
+    color: #0f172a !important;
+    outline: none;
+}
+#removePhotoBtn {
+    background: rgba(220, 38, 38, 0.08) !important;
+    border: 1px solid rgba(220, 38, 38, 0.45) !important;
+    color: #dc2626 !important;
+}
+#removePhotoBtn:hover,
+#removePhotoBtn:focus-visible {
+    background: rgba(220, 38, 38, 0.15) !important;
+    border-color: #dc2626 !important;
+    outline: none;
+}
+html[data-theme="dark"] #removePhotoBtn {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border: 1px solid rgba(248, 113, 113, 0.45) !important;
+    color: #f87171 !important;
+}
+html[data-theme="dark"] #removePhotoBtn:hover,
+html[data-theme="dark"] #removePhotoBtn:focus-visible {
+    background: rgba(239, 68, 68, 0.24) !important;
+    border-color: #f87171 !important;
+    outline: none;
+}
+
+/* Redesigned Registration Successful Popup (Light & Dark themes) */
+.rn-success-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0.22s ease;
+    box-sizing: border-box;
+}
+.rn-success-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+.rn-success-card {
+    width: min(440px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    border-radius: 16px;
+    padding: 26px 24px 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
+    text-align: center;
+    box-sizing: border-box;
+    font-family: var(--rn-font-primary, 'Inter', sans-serif);
+}
+html[data-theme="dark"] .rn-success-card {
+    background: #0d1728;
+    border-color: rgba(148, 163, 184, 0.28);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
+}
+.rn-success-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    background: #ecfccb;
+    border: 1px solid #bef264;
+    color: #3f6212;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+}
+html[data-theme="dark"] .rn-success-icon {
+    background: rgba(163, 230, 53, 0.14);
+    border-color: rgba(163, 230, 53, 0.4);
+    color: #a3e635;
+}
+.rn-success-title {
+    margin: 0 0 16px;
+    font-size: 1.32rem;
+    font-weight: 700;
+    color: #0f172a;
+    font-family: var(--rn-font-primary, 'Outfit', sans-serif);
+}
+html[data-theme="dark"] .rn-success-title {
+    color: #f8fafc;
+}
+.rn-success-summary {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+}
+html[data-theme="dark"] .rn-success-summary {
+    background: #132138;
+    border-color: rgba(148, 163, 184, 0.22);
+}
+.rn-success-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9rem;
+}
+.rn-success-row span {
+    color: #475569;
+}
+html[data-theme="dark"] .rn-success-row span {
+    color: #94a3b8;
+}
+.rn-success-row strong {
+    color: #0f172a;
+    font-weight: 600;
+    text-align: right;
+    word-break: break-word;
+}
+html[data-theme="dark"] .rn-success-row strong {
+    color: #f8fafc;
+}
+.rn-success-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.rn-success-btn {
+    width: 100%;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-family: var(--rn-font-primary, 'Outfit', sans-serif);
+    font-size: 0.94rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.rn-success-btn-primary {
+    background: #a3e635;
+    border: 1px solid #84cc16;
+    color: #0f172a;
+}
+.rn-success-btn-primary:hover,
+.rn-success-btn-primary:focus-visible {
+    background: #bef264;
+    border-color: #65a30d;
+    outline: none;
+}
+.rn-success-btn-secondary {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+}
+.rn-success-btn-secondary:hover,
+.rn-success-btn-secondary:focus-visible {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    outline: none;
+}
+html[data-theme="dark"] .rn-success-btn-secondary {
+    background: #132138;
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #f8fafc;
+}
+html[data-theme="dark"] .rn-success-btn-secondary:hover,
+html[data-theme="dark"] .rn-success-btn-secondary:focus-visible {
+    background: #1e293b;
+    border-color: #a3e635;
+    outline: none;
 }

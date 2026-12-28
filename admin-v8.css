@@ -82,7 +82,14 @@ body {
 @media (max-width: 720px) {
     .main { margin-left: 0 !important; }
     .sidebar {
-        width: 265px !important;
+        width: min(265px, calc(100vw - 44px)) !important;
+        max-width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
         transform: translateX(-100%) !important;
         visibility: hidden !important;
         pointer-events: none !important;
@@ -91,6 +98,20 @@ body {
         transform: none !important;
         visibility: visible !important;
         pointer-events: auto !important;
+    }
+    .sidebar .nav-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    .sidebar .nav,
+    .sidebar .account,
+    .sidebar .logout {
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-wrap: anywhere;
     }
 }
 

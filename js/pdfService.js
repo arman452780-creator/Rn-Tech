@@ -1130,7 +1130,20 @@ NOTIFY pgrst, 'reload schema';`;
             if (safeData.profile_photo_url) {
                 const b64 = await this.getBase64ImageFromUrl(safeData.profile_photo_url);
                 if (b64) {
-                    doc.addImage(b64, this.getImageFormat(b64), res2.photoRect.x + 1, res2.photoRect.y + 1, res2.photoRect.w - 2, res2.photoRect.h - 2);
+                    const boxX = res2.photoRect.x + 1, boxY = res2.photoRect.y + 1;
+                    const boxW = res2.photoRect.w - 2, boxH = res2.photoRect.h - 2;
+                    let drawW = boxW, drawH = boxH;
+                    try {
+                        const props = doc.getImageProperties(b64);
+                        if (props?.width > 0 && props?.height > 0) {
+                            const scale = Math.min(boxW / props.width, boxH / props.height);
+                            drawW = props.width * scale;
+                            drawH = props.height * scale;
+                        }
+                    } catch (_) {}
+                    const drawX = boxX + (boxW - drawW) / 2;
+                    const drawY = boxY + (boxH - drawH) / 2;
+                    doc.addImage(b64, this.getImageFormat(b64), drawX, drawY, drawW, drawH);
                 } else {
                     doc.setTextColor(153, 153, 153);
                     doc.setFont(bodyFont, 'normal');

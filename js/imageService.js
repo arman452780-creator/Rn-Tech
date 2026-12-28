@@ -3,8 +3,9 @@ import { getSupabase } from './supabase-client.js';
 // Configuration
 const CONFIG = {
     TARGET_WIDTH: 400,
-    TARGET_HEIGHT: 400,
-    MAX_FILE_SIZE: 2 * 1024 * 1024, // 2MB
+    TARGET_HEIGHT: 500,
+    MAX_FILE_SIZE: 2 * 1024 * 1024, // 2MB compressed output limit
+    MAX_SOURCE_SIZE: 25 * 1024 * 1024, // 25MB safe local decode limit
     CROPPER_CSS: 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css',
     CROPPER_JS: 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js'
 };
@@ -125,118 +126,135 @@ export const imageService = {
 
     _showCropModal(imageSrc, originalSize) {
         return new Promise((resolve, reject) => {
-            // Create Modal UI
+            if (originalSize > CONFIG.MAX_SOURCE_SIZE) {
+                reject(new Error('Source image exceeds 25 MB local decode limit. Please choose a smaller photo.'));
+                return;
+            }
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const surface = isDark ? '#0d1728' : '#ffffff';
+            const border = isDark ? 'rgba(148,163,184,0.28)' : '#e2e8f0';
+            const text = isDark ? '#f8fafc' : '#0f172a';
+            const muted = isDark ? '#94a3b8' : '#475569';
+            const subSurface = isDark ? '#132138' : '#f8fafc';
+
             const modal = document.createElement('div');
             Object.assign(modal.style, {
-                position: 'fixed', top: '0', left: '0', width: '100vw', height: '100vh',
-                background: 'rgba(0,0,0,0.95)', zIndex: '99999', display: 'flex',
-                flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
+                position: 'fixed', inset: '0', background: 'rgba(15,23,42,0.72)', backdropFilter: 'blur(4px)',
+                zIndex: '99999', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '14px'
             });
 
-            const header = document.createElement('div');
-            header.innerHTML = '<h3 style="color:white; margin:0 0 10px 0; font-family:sans-serif;">Adjust Passport Photo</h3><p style="color:#aaa; margin:0 0 20px 0; font-size:14px; font-family:sans-serif;">Move and zoom to fit your face inside the guide. Aspect ratio is locked.</p>';
-            header.style.textAlign = 'center';
-            modal.appendChild(header);
-
-            const container = document.createElement('div');
-            Object.assign(container.style, {
-                width: '100%', maxWidth: '500px', height: '500px',
-                position: 'relative', background: '#111', borderRadius: '8px', overflow: 'hidden'
+            const card = document.createElement('div');
+            Object.assign(card.style, {
+                width: 'min(640px, 100%)', maxHeight: 'calc(100vh - 28px)', overflowY: 'auto',
+                background: surface, color: text, border: `1px solid ${border}`, borderRadius: '16px',
+                padding: '18px', boxShadow: '0 20px 50px rgba(0,0,0,0.35)', fontFamily: 'Inter, system-ui, sans-serif',
+                boxSizing: 'border-box'
             });
 
-            const img = document.createElement('img');
-            img.src = imageSrc;
-            img.style.display = 'block';
-            img.style.maxWidth = '100%';
-            container.appendChild(img);
-
-            // Safe Area Guide Overlay (non-exported)
-            const guide = document.createElement('div');
-            Object.assign(guide.style, {
-                position: 'absolute', top: '50%', left: '50%',
-                transform: 'translate(-50%, -50%)',
-                width: '250px', height: '320px',
-                border: '2px dashed rgba(255, 255, 255, 0.7)',
-                borderRadius: '125px 125px 50px 50px', // Head shape
-                pointerEvents: 'none', zIndex: '9999',
-                display: 'none', // will show after cropper init
-                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.4)' // Dim surroundings
-            });
-            container.appendChild(guide);
-
-            const controls = document.createElement('div');
-            Object.assign(controls.style, {
-                display: 'flex', gap: '15px', marginTop: '20px'
-            });
-
-            const btnCancel = document.createElement('button');
-            btnCancel.textContent = 'Cancel';
-            Object.assign(btnCancel.style, { padding: '10px 24px', borderRadius: '4px', border: 'none', background: '#444', color: '#fff', cursor: 'pointer', fontWeight: 'bold' });
-
-            const btnReset = document.createElement('button');
-            btnReset.innerHTML = '&#8635; Reset';
-            Object.assign(btnReset.style, { padding: '10px 24px', borderRadius: '4px', border: 'none', background: '#004aad', color: '#fff', cursor: 'pointer', fontWeight: 'bold' });
-
-            const btnDone = document.createElement('button');
-            btnDone.textContent = '✓ Crop & Save';
-            Object.assign(btnDone.style, { padding: '10px 24px', borderRadius: '4px', border: 'none', background: '#28a745', color: '#fff', cursor: 'pointer', fontWeight: 'bold' });
-
-            controls.appendChild(btnCancel);
-            controls.appendChild(btnReset);
-            controls.appendChild(btnDone);
-
-            modal.appendChild(container);
-            modal.appendChild(controls);
+            card.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+                    <div>
+                        <h3 style="margin:0 0 4px;font-size:1.1rem;font-weight:700;color:${text};">Adjust Passport Photo</h3>
+                        <p style="margin:0;font-size:0.82rem;color:${muted};">Drag, zoom, or resize the crop frame proportionally (4:5). Face guide is not exported.</p>
+                    </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:center;">
+                    <div id="rnCropStage" style="flex:1 1 320px;min-width:240px;height:min(360px,50vh);position:relative;background:#0b1220;border-radius:10px;overflow:hidden;border:1px solid ${border};">
+                        <img id="rnCropImg" src="${imageSrc}" style="display:block;max-width:100%;">
+                        <div id="rnCropGuide" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:170px;height:220px;border:2px dashed rgba(255,255,255,0.65);border-radius:85px 85px 36px 36px;pointer-events:none;z-index:20;display:none;"></div>
+                    </div>
+                    <div style="flex:0 0 132px;display:flex;flex-direction:column;align-items:center;gap:8px;background:${subSurface};border:1px solid ${border};border-radius:10px;padding:10px;">
+                        <span style="font-size:0.76rem;font-weight:600;color:${muted};">Live Preview</span>
+                        <div id="rnCropPreview" style="width:108px;height:135px;overflow:hidden;border-radius:8px;border:1px solid ${border};background:#fff;"></div>
+                        <small style="font-size:0.72rem;color:${muted};text-align:center;">400×500 px</small>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:12px;background:${subSurface};border:1px solid ${border};border-radius:10px;padding:8px 10px;">
+                    <button type="button" id="rnZoomOut" aria-label="Zoom out" style="width:32px;height:32px;border-radius:8px;border:1px solid ${border};background:${surface};color:${text};font-weight:700;cursor:pointer;">−</button>
+                    <input type="range" id="rnZoomRange" min="0.2" max="3" step="0.05" value="1" aria-label="Zoom level" style="flex:1;accent-color:#a3e635;cursor:pointer;">
+                    <button type="button" id="rnZoomIn" aria-label="Zoom in" style="width:32px;height:32px;border-radius:8px;border:1px solid ${border};background:${surface};color:${text};font-weight:700;cursor:pointer;">+</button>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                    <button type="button" id="rnCropCancel" style="height:38px;padding:0 16px;border-radius:9px;border:1px solid ${border};background:${subSurface};color:${text};font-weight:600;cursor:pointer;">Cancel</button>
+                    <button type="button" id="rnCropReset" style="height:38px;padding:0 16px;border-radius:9px;border:1px solid ${border};background:${subSurface};color:${text};font-weight:600;cursor:pointer;">&#8635; Reset</button>
+                    <button type="button" id="rnCropDone" style="height:38px;padding:0 18px;border-radius:9px;border:1px solid #84cc16;background:#a3e635;color:#0f172a;font-weight:700;cursor:pointer;">✓ Crop & Save</button>
+                </div>
+            `;
+            modal.appendChild(card);
             document.body.appendChild(modal);
 
-            // Init Cropper
-            let cropper = new Cropper(img, {
-                aspectRatio: 1, // Strict 1:1 square
-                viewMode: 1, // Restrict crop box to canvas
-                dragMode: 'move', // Only move image
-                autoCropArea: 1, // Cover whole cropper area
+            const img = card.querySelector('#rnCropImg');
+            const guide = card.querySelector('#rnCropGuide');
+            const previewEl = card.querySelector('#rnCropPreview');
+            const zoomRange = card.querySelector('#rnZoomRange');
+            let baseZoom = 1;
+
+            const cropper = new Cropper(img, {
+                aspectRatio: 4 / 5,
+                viewMode: 1,
+                dragMode: 'move',
+                autoCropArea: 0.9,
                 restore: false,
-                guides: false, // We use custom guide
+                guides: false,
                 center: true,
                 highlight: false,
-                cropBoxMovable: false, // Locked crop box
-                cropBoxResizable: false, // Locked size
+                cropBoxMovable: true,
+                cropBoxResizable: true,
                 toggleDragModeOnDblclick: false,
+                preview: previewEl,
                 ready() {
-                    guide.style.display = 'block'; // Show guide
+                    guide.style.display = 'block';
+                    const imgData = cropper.getImageData();
+                    baseZoom = imgData.naturalWidth ? (imgData.width / imgData.naturalWidth) : 1;
+                    zoomRange.min = String(Math.max(0.1, +(baseZoom * 0.5).toFixed(2)));
+                    zoomRange.max = String(+(baseZoom * 4).toFixed(2));
+                    zoomRange.step = String(Math.max(0.01, +(baseZoom * 0.05).toFixed(3)));
+                    zoomRange.value = String(baseZoom);
+                },
+                zoom(e) {
+                    if (zoomRange && Number.isFinite(e.detail?.ratio)) {
+                        zoomRange.value = String(e.detail.ratio);
+                    }
                 }
             });
 
-            // Events
-            btnCancel.onclick = () => {
+            zoomRange.oninput = () => cropper.zoomTo(Number(zoomRange.value));
+            card.querySelector('#rnZoomOut').onclick = () => cropper.zoom(-0.12);
+            card.querySelector('#rnZoomIn').onclick = () => cropper.zoom(0.12);
+
+            card.querySelector('#rnCropCancel').onclick = () => {
                 cropper.destroy();
                 modal.remove();
                 reject(new Error('Crop Cancelled'));
             };
 
-            btnReset.onclick = () => {
+            card.querySelector('#rnCropReset').onclick = () => {
                 cropper.reset();
+                zoomRange.value = String(baseZoom);
             };
 
-            btnDone.onclick = async () => {
+            card.querySelector('#rnCropDone').onclick = async () => {
+                const doneBtn = card.querySelector('#rnCropDone');
+                doneBtn.disabled = true;
                 showToast('Compressing...', 'info');
-                
-                // Extract 400x400 exactly (automatically strips EXIF/Orientation because Canvas renders visually)
-                const canvas = cropper.getCroppedCanvas({
-                    width: CONFIG.TARGET_WIDTH,
-                    height: CONFIG.TARGET_HEIGHT,
-                    imageSmoothingEnabled: true,
-                    imageSmoothingQuality: 'high',
-                });
-
-                // Adaptive compress
-                showToast('Optimizing...', 'info');
-                const processedBlob = await this.adaptiveCompress(canvas, originalSize);
-                
-                cropper.destroy();
-                modal.remove();
-                
-                resolve(processedBlob);
+                try {
+                    const canvas = cropper.getCroppedCanvas({
+                        width: CONFIG.TARGET_WIDTH,
+                        height: CONFIG.TARGET_HEIGHT,
+                        imageSmoothingEnabled: true,
+                        imageSmoothingQuality: 'high',
+                    });
+                    const processedBlob = await this.adaptiveCompress(canvas, originalSize);
+                    if (!processedBlob || processedBlob.size > CONFIG.MAX_FILE_SIZE) {
+                        throw new Error('Compressed photo exceeds 2 MB limit. Please crop closer or use another photo.');
+                    }
+                    cropper.destroy();
+                    modal.remove();
+                    resolve(processedBlob);
+                } catch (err) {
+                    doneBtn.disabled = false;
+                    showToast(err.message || 'Compression failed', 'error');
+                }
             };
         });
     },
@@ -267,6 +285,9 @@ export const imageService = {
     },
 
     async uploadProcessedImage(blob, studentId, year) {
+        if (!blob || blob.size > CONFIG.MAX_FILE_SIZE) {
+            throw new Error('Processed photo exceeds 2 MB storage limit.');
+        }
         showToast('Uploading...', 'info');
         const supabase = getSupabase();
         // Strict folder structure: student-photos/YYYY/StudentID.jpg
