@@ -243,7 +243,7 @@
     <div id="pdf-qrcode" style="display: none;"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WU1yMtaDqjj027cV44QxO1X07U8gv5iXgQ5n1zL931xXq6L4/8Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <script type="module">
         import { authService } from './js/auth-service.js';
@@ -281,6 +281,7 @@
 
                 // Success - User is authenticated
                 adminCache.setSession(user.id);
+                if (typeof window.__RN_APPLY_PAYMENT_OVERVIEW === 'function') window.__RN_APPLY_PAYMENT_OVERVIEW();
                 window.__RN_ADMIN_UID = user.id;
                 const resolvedName = user.user_metadata?.full_name || user.user_metadata?.name || 'Armaan';
                 adminNameDisplay.textContent = resolvedName;
@@ -404,8 +405,11 @@
                     console.warn('Could not compute student status breakdown:', statusErr);
                 }
 
-                applyDashboardSummary(summary);
-                adminCache.write(uid, 'dashboard_summary', summary, reqToken);
+                const hadCache = Boolean(adminCache.read(uid, 'dashboard_summary'));
+                const { changed } = adminCache.writeIfChanged(uid, 'dashboard_summary', summary, reqToken);
+                if (changed || !hadCache) {
+                    applyDashboardSummary(summary);
+                }
             } catch (err) {
                 console.error('Failed to load stats:', err);
                 if (!adminCache.read(uid, 'dashboard_summary')) {
@@ -481,8 +485,29 @@ import { subscribeAttendanceAuth, verifyCentralAdminAccess, listInstituteBilling
         return 'Upcoming';
     };
 
+    const applyOverviewCounts = (counts) => {
+        if (!counts) return;
+        document.getElementById('payOvReceived').textContent = counts.Received ?? 0;
+        document.getElementById('payOvDueSoon').textContent = counts['Due Soon'] ?? 0;
+        document.getElementById('payOvOverdue').textContent = counts.Overdue ?? 0;
+        document.getElementById('payOvUpcoming').textContent = counts.Upcoming ?? 0;
+        const noteEl = document.getElementById('payOvNote');
+        if (noteEl) noteEl.remove();
+    };
+
+    window.__RN_APPLY_PAYMENT_OVERVIEW = () => {
+        const uid = window.__RN_ADMIN_UID;
+        if (uid && window.adminCache) {
+            applyOverviewCounts(window.adminCache.read(uid, 'dashboard_payment_overview'));
+        }
+    };
+    window.__RN_APPLY_PAYMENT_OVERVIEW();
+
     subscribeAttendanceAuth(async (user) => {
         if (!user) return;
+        const uid = window.__RN_ADMIN_UID || user.uid;
+        const cachedOv = uid && window.adminCache ? window.adminCache.read(uid, 'dashboard_payment_overview') : null;
+        if (cachedOv) applyOverviewCounts(cachedOv);
         const access = await verifyCentralAdminAccess(user.uid);
         if (!access || !access.authorized) return;
         try {
@@ -492,6 +517,7 @@ import { subscribeAttendanceAuth, verifyCentralAdminAccess, listInstituteBilling
                 const st = getStatus(inst.billing || {});
                 if (st in counts) counts[st]++;
             }
+            if (uid && window.adminCache) window.adminCache.write(uid, 'dashboard_payment_overview', counts);
             document.getElementById('payOvReceived').textContent = counts.Received;
             document.getElementById('payOvDueSoon').textContent = counts['Due Soon'];
             document.getElementById('payOvOverdue').textContent = counts.Overdue;

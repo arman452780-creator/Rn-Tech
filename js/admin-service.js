@@ -358,7 +358,7 @@ export const adminService = {
         return data;
     },
 
-    async uploadMedia(file, category, mediaType, showInSlider = false) {
+    async uploadMedia(file, category, mediaType, showInSlider = false, mediaLabel = null, mediaFit = 'contain', mediaCrop = null) {
         const supabase = getSupabase();
         if (!supabase) throw new Error('Supabase client not initialized');
         const fileExt = file.name.split('.').pop();
@@ -382,6 +382,9 @@ export const adminService = {
                 media_type: mediaType,
                 category: category,
                 show_in_slider: showInSlider,
+                media_label: mediaLabel && String(mediaLabel).trim() ? String(mediaLabel).trim() : null,
+                media_fit: mediaFit === 'crop' ? 'crop' : 'contain',
+                media_crop: mediaCrop || null,
                 uploaded_at: new Date()
             }])
             .select();
@@ -416,5 +419,62 @@ export const adminService = {
             .select();
         if (error) throw error;
         return data[0];
+    },
+
+    async updateGalleryLabel(id, mediaLabel) {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error('Supabase client not initialized');
+        const clean = mediaLabel && String(mediaLabel).trim() ? String(mediaLabel).trim() : null;
+        const { data, error } = await supabase
+            .from('gallery')
+            .update({ media_label: clean })
+            .eq('id', id)
+            .select()
+            .single();
+        if (error) throw error;
+        return data;
+    },
+
+    async updateGalleryFraming(id, mediaFit, mediaCrop) {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error('Supabase client not initialized');
+        const { data, error } = await supabase
+            .from('gallery')
+            .update({ media_fit: mediaFit === 'crop' ? 'crop' : 'contain', media_crop: mediaCrop || null })
+            .eq('id', id)
+            .select()
+            .single();
+        if (error) throw error;
+        return data;
+    },
+
+    async getGallerySliderSettings() {
+        const supabase = getSupabase();
+        if (!supabase) return { id: 'default', transition: 'fade', duration_ms: 800, display_ms: 4000 };
+        const { data, error } = await supabase
+            .from('gallery_slider_settings')
+            .select('*')
+            .eq('id', 'default')
+            .maybeSingle();
+        if (error || !data) return { id: 'default', transition: 'fade', duration_ms: 800, display_ms: 4000 };
+        return data;
+    },
+
+    async saveGallerySliderSettings({ transition, duration_ms, display_ms }) {
+        const supabase = getSupabase();
+        if (!supabase) throw new Error('Supabase client not initialized');
+        const { data, error } = await supabase
+            .from('gallery_slider_settings')
+            .update({
+                transition: transition || 'fade',
+                duration_ms: Number(duration_ms || 800),
+                display_ms: Number(display_ms || 4000),
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', 'default')
+            .select()
+            .single();
+        if (error) throw error;
+        return data;
     }
 };

@@ -68,6 +68,16 @@ export const dbService = {
         return data;
     },
 
+    async getGallerySliderSettings() {
+        const { data, error } = await supabase
+            .from('gallery_slider_settings')
+            .select('*')
+            .eq('id', 'default')
+            .maybeSingle();
+        if (error || !data) return { id: 'default', transition: 'fade', duration_ms: 800, display_ms: 4000 };
+        return data;
+    },
+
     // --- Upcoming Batches ---
     async getUpcomingBatches() {
         const { data, error } = await supabase

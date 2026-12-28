@@ -75,6 +75,7 @@
         }
     </style>
     <link rel="stylesheet" href="admin-v8-integration.css">
+    <link rel="stylesheet" href="gallery-studio.css">
 </head>
 <body>
     <div class="app"><div class="shade" id="shade"></div><aside class="sidebar" id="sidebar"><div class="brand"><div class="brandmark">RN</div><div><b>RN-TECH</b><small>Admin workspace</small></div></div><div class="nav-body"><div class="nav-label">OVERVIEW</div><a href="admin-dashboard.html" class="nav" ><svg><use href="#dash"/></svg>Dashboard</a><div class="nav-label">ACADEMIC</div><a href="admin-students.html" class="nav" ><svg><use href="#students"/></svg>Students</a><a href="admin-courses.html" class="nav" ><svg><use href="#book"/></svg>Courses</a><a href="admin-batches.html" class="nav" ><svg><use href="#cal"/></svg>Upcoming Batches</a><div class="nav-label">COMMUNICATION</div><a href="admin-notices.html" class="nav" ><svg><use href="#notice"/></svg>Notices</a><a href="admin-gallery.html" class="nav active" ><svg><use href="#image"/></svg>Gallery</a><a href="admin-messages.html" class="nav" ><svg><use href="#message"/></svg>Messages</a><div class="nav-label">MANAGEMENT</div><a href="admin-app.html" class="nav" ><svg><use href="#phone"/></svg>App Updates</a><a href="javascript:void(0)" data-open-pdf-design="1" class="nav" title="Customize PDF layout &amp; design for all students and public portal"><svg><use href="#pdf"/></svg>PDF Design</a><a href="admin-attendance.html" class="nav" ><svg><use href="#shield"/></svg>Attendance Admin</a></div><div class="account"><div class="account-row"><div class="avatar">A</div><div><b id="sidebarAdminName">Armaan</b><small>Administrator</small></div></div><button class="logout" id="logoutBtn" type="button"><svg><use href="#svg-logout"/></svg>Sign out</button></div></aside><main class="main"><header class="top"><div class="crumb"><button class="menu" id="menu" type="button" aria-label="Open navigation"><svg><use href="#svg-menu"/></svg></button><span>Admin portal /</span><strong>Gallery</strong></div><div class="top-right"><div class="date" id="topDate"></div></div></header><div class="content">
@@ -102,41 +103,20 @@
         <div class="phead"><div><h2>Media preview</h2><p>Original uploaded media</p></div><button type="button" class="btn small" id="closeV8GalleryPreview" aria-label="Close">×</button></div>
         <div id="v8GalleryPreviewBody" class="content-card"></div>
     </dialog>
-    <!-- Modal: Upload Media -->
-    <div class="modal-overlay" id="uploadModal">
-        <div class="modal-content">
-            <button class="modal-close"><i class="fas fa-times"></i></button>
-            <h2 style="margin-bottom: 2rem;">Upload Media</h2>
-            <form id="uploadForm">
-                <div class="upload-zone" id="dropZone">
-                    <i class="fas fa-cloud-upload-alt" style="font-size: 3rem; color: var(--color-accent); margin-bottom: 1rem;"></i>
-                    <p style="margin-bottom: 0.5rem;">Click or Drag & Drop media here</p>
-                    <p style="font-size: 0.8rem; color: var(--color-text-dim);">Supported: JPG, PNG, MP4 (Max 10MB)</p>
-                    <input type="file" id="fileInput" hidden accept="image/*,video/*">
-                </div>
-                <div id="filePreview" style="margin-top: 1.5rem; display: none;">
-                    <p id="fileName" style="font-size: 0.9rem; margin-bottom: 1rem;"></p>
-                    <div class="input-group">
-                        <label class="input-label">Category</label>
-                        <select id="mediaCategory" class="form-input">
-                            <option value="Events">Events</option>
-                            <option value="Campus">Campus</option>
-                            <option value="Students">Students</option>
-                            <option value="Achievements">Achievements</option>
-                        </select>
-                    </div>
-                    <div class="input-group" style="display: flex; align-items: center; gap: 10px; margin-top: 1rem;">
-                        <input type="checkbox" id="showInSlider" style="width: 20px; height: 20px; accent-color: var(--color-accent);">
-                        <label class="input-label" style="margin-bottom: 0; cursor: pointer;" for="showInSlider">Show in Homepage Slider</label>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                    <button type="submit" class="btn btn-primary primary" id="submitBtn" style="flex: 1;" disabled>Start Upload</button>
-                    <button type="button" class="btn-outline modal-close-btn" style="flex: 1;">Cancel</button>
-                </div>
-            </form>
+    <dialog id="v8DeleteMediaDialog" class="dialog" aria-labelledby="v8DeleteTitle" style="position:fixed;inset:0;margin:auto;max-width:420px;width:calc(100% - 32px);">
+        <div class="phead">
+            <div><h2 id="v8DeleteTitle">Delete media</h2><p>Permanently delete this media?</p></div>
+            <button type="button" class="btn small" id="closeV8DeleteDialog" aria-label="Close">×</button>
         </div>
-    </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+            <button type="button" class="btn secondary" id="cancelDeleteMedia">Cancel</button>
+            <button type="button" class="btn" id="confirmDeleteMedia" style="background:#ef4444;border-color:#ef4444;color:#fff;">Delete</button>
+        </div>
+    </dialog>
+    <!-- Modal: Upload Media -->
+    <!-- Gallery Studio Dialogs (from RN-TECH_V8_Gallery_Studio_Source.zip) -->
+    <dialog id="uploadDialog" class="gallery-studio-scope" aria-labelledby="uploadTitle"><main class="uploadMain"><header class="top"><div class="logo">RN</div><div><div class="eyebrow">RN-TECH · V8 ADMIN WORKSPACE</div><h1 id="uploadTitle">Upload Media</h1><p>Choose, frame and preview media before upload.</p></div><button class="btn secondary closeUpload" id="closeUpload" aria-label="Close upload">✕</button></header><div class="layout"><section class="panel"><h2>Live Preview</h2><p class="sub">Choose multiple photos or preview transitions immediately.</p><div class="upload" id="drop"><div><strong>Click or drag &amp; drop media here</strong><br><span id="fileName">JPG, PNG, MP4 · Max 10 MB</span></div><label for="pick">Choose Photos</label><input type="file" id="pick" accept="image/jpeg,image/png,image/webp,video/mp4" multiple></div><div class="gallery-card"><div class="photo" id="photo" aria-label="Gallery photo animation preview"></div><div class="caption"><span id="slideLabel">Classroom</span><span class="tag" id="effect">Fade In</span></div></div><div class="frame-tools"><div class="frame-head"><strong>Public slider framing · 4:3</strong><span id="fitState" class="muted">Fit (full photo)</span></div><p class="note" style="margin-top:7px">Same public slider frame. Use the normal crop box with four locked-ratio corners, or keep the entire image.</p><div class="crop-actions"><button class="btn" type="button" id="openCrop">✂ Crop Photo</button><button class="btn secondary" type="button" id="resetFit">Fit Original</button><span class="muted" id="frameStatus" aria-live="polite">Per-photo framing</span></div></div><div class="settings"><button class="btn secondary" id="prev">← Prev</button><button class="btn" id="replay">↻ Replay</button><button class="btn secondary" id="next">Next →</button><button class="btn secondary" id="auto">Pause</button><label class="muted" for="speed">Duration</label><input type="range" id="speed" min="400" max="5000" step="100" value="1000"><span id="ms" class="muted">1.0s</span></div><div class="settings"><label class="muted" for="hold">Photo display time</label><input type="range" id="hold" min="1000" max="8000" step="500" value="2500"><span id="holdMs" class="muted">2.5s</span><span id="index" class="muted">1 / 5</span></div><div class="metaFields"><label for="category">CATEGORY</label><select id="category"><option>Events</option><option>Campus</option><option>Students</option><option>Achievements</option></select><label for="mediaLabel">MEDIA LABEL (OPTIONAL)</label><div class="labelPresets"><button type="button">Classroom</button><button type="button">Computer Lab</button><button type="button">Office</button><button type="button">Campus</button></div><input type="text" id="mediaLabel" maxlength="80" placeholder="e.g., Classroom, Computer Lab or custom label"><label class="check"><input type="checkbox" id="showSlider"> Show in homepage slider</label></div></section><section class="panel"><h2>Animation Style</h2><p>Pick an effect to preview it instantly.</p><div class="presets" id="presets"></div><div class="foot"><button class="btn" id="choose">Choose this animation</button><p aria-live="polite" id="chosen">Not selected yet.</p></div></section></div><footer class="uploadFooter"><button class="btn" id="startUpload">Start Upload</button><button class="btn" type="button" id="saveSliderSettings">Save Slider Settings</button><button class="btn secondary" id="cancelUpload">Cancel</button><span class="muted" id="uploadStatus" aria-live="polite">Ready</span></footer></main></dialog>
+    <dialog id="cropDialog" class="gallery-studio-scope" aria-labelledby="cropTitle"><div class="crop-head"><div><h2 id="cropTitle">Crop Photo</h2><p>Drag the box to move; drag any corner to resize. Ratio locked at 4:3.</p></div><button class="btn secondary" id="closeCrop" aria-label="Close crop">✕</button></div><div class="crop-stage-wrap"><div class="crop-stage" id="cropStage"><img id="cropImage" alt="Original photo for crop" draggable="false"><div id="cropBox" class="crop-box"><i class="grid-line v1"></i><i class="grid-line v2"></i><i class="grid-line h1"></i><i class="grid-line h2"></i><b class="corner tl" data-corner="tl"></b><b class="corner tr" data-corner="tr"></b><b class="corner bl" data-corner="bl"></b><b class="corner br" data-corner="br"></b></div></div></div><div class="crop-footer"><span class="muted" id="cropSize">4:3</span><button class="btn secondary" id="cancelCrop">Cancel</button><button class="btn" id="applyCrop">Apply Crop</button></div></dialog>
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -195,9 +175,12 @@ import { adminCache } from './js/adminCache.js';
             try {
                 const fresh = await adminService.getAllGallery();
                 if (!adminCache.isCurrent(reqToken)) return;
-                mediaItems = fresh || [];
-                adminCache.write(uid, 'gallery_list', mediaItems, reqToken);
-                renderGallery();
+                const nextItems = fresh || [];
+                const { changed } = adminCache.writeIfChanged(uid, 'gallery_list', nextItems, reqToken);
+                mediaItems = nextItems;
+                if (changed || !Array.isArray(cached)) {
+                    renderGallery();
+                }
             } catch (err) {
                 console.error("Load failed:", err);
             }
@@ -210,7 +193,7 @@ import { adminCache } from './js/adminCache.js';
             }
 
             galleryGrid.innerHTML = mediaItems.map(m => `
-                <div class="gallery-item panel media-card">
+                <div class="gallery-item panel media-card" data-media-id="${m.id}">
                     ${m.media_type === 'video' 
                         ? `<video src="${m.media_url}" muted loop onmouseover="this.play()" onmouseout="this.pause()"></video>` 
                         : `<img src="${m.media_url}" alt="Gallery Item" loading="lazy">`
@@ -271,9 +254,15 @@ import { adminCache } from './js/adminCache.js';
         }
 
         // Upload Logic
-        dropZone.addEventListener('click', () => fileInput.click());
+        if (dropZone && fileInput) dropZone.addEventListener('click', () => fileInput.click());
+        document.querySelectorAll('.media-label-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const inp = document.getElementById('mediaLabelInput');
+                if (inp) inp.value = btn.getAttribute('data-label') || '';
+            });
+        });
         
-        fileInput.addEventListener('change', () => {
+        if (fileInput) fileInput.addEventListener('change', () => {
             if (fileInput.files.length > 0) {
                 const file = fileInput.files[0];
                 document.getElementById('fileName').textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)}MB)`;
@@ -282,7 +271,7 @@ import { adminCache } from './js/adminCache.js';
             }
         });
 
-        uploadForm.addEventListener('submit', async (e) => {
+        if (uploadForm) uploadForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const file = fileInput.files[0];
             const category = document.getElementById('mediaCategory').value;
@@ -293,12 +282,13 @@ import { adminCache } from './js/adminCache.js';
             submitBtn.disabled = true;
 
             try {
-                await adminService.uploadMedia(file, category, type, showInSlider);
+                const mediaLabel = document.getElementById('mediaLabelInput')?.value?.trim() || null;
+                await adminService.uploadMedia(file, category, type, showInSlider, mediaLabel);
                 modal.style.display = 'none';
                 uploadForm.reset();
                 document.getElementById('filePreview').style.display = 'none';
             } catch (err) {
-                alert("Upload failed: " + err.message);
+                showToast("Upload failed: " + err.message, "error");
             } finally {
                 submitBtn.textContent = 'Start Upload';
             }
@@ -306,29 +296,160 @@ import { adminCache } from './js/adminCache.js';
 
         window.toggleSliderStatus = async (id, currentStatus) => {
             try {
-                await adminService.updateMediaSliderStatus(id, !currentStatus);
-                console.log(`Slider status updated for ${id}`);
+                const nextStatus = !currentStatus;
+                await adminService.updateMediaSliderStatus(id, nextStatus);
+                const idx = (mediaItems || []).findIndex(m => String(m.id) === String(id));
+                if (idx >= 0) mediaItems[idx] = { ...mediaItems[idx], show_in_slider: nextStatus };
+                if (window.__RN_ADMIN_UID) adminCache.write(window.__RN_ADMIN_UID, 'gallery_list', mediaItems);
+                renderGallery();
+                showToast(nextStatus ? 'Added to Homepage Slider' : 'Removed from Homepage Slider', 'success');
             } catch (err) {
-                alert("Update failed: " + err.message);
+                showToast("Update failed: " + err.message, "error");
             }
         };
 
-        window.deleteMedia = async (id, url) => {
-            if (confirm("Permanently delete this media?")) {
-                try {
-                    await adminService.deleteMedia(id, url);
-                } catch (err) {
-                    alert("Delete failed: " + err.message);
-                }
+        const deleteDialog = document.getElementById('v8DeleteMediaDialog');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteMedia');
+        let pendingDelete = null;
+
+        function closeDeleteDialog() {
+            pendingDelete = null;
+            if (deleteDialog?.open) deleteDialog.close();
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.disabled = false;
+                confirmDeleteBtn.textContent = 'Delete';
+            }
+        }
+        document.getElementById('closeV8DeleteDialog')?.addEventListener('click', closeDeleteDialog);
+        document.getElementById('cancelDeleteMedia')?.addEventListener('click', closeDeleteDialog);
+        deleteDialog?.addEventListener('cancel', (e) => { e.preventDefault(); closeDeleteDialog(); });
+
+        confirmDeleteBtn?.addEventListener('click', async () => {
+            if (!pendingDelete) return;
+            const { id, url } = pendingDelete;
+            confirmDeleteBtn.disabled = true;
+            confirmDeleteBtn.textContent = 'Deleting…';
+            try {
+                await adminService.deleteMedia(id, url);
+                mediaItems = (mediaItems || []).filter(m => String(m.id) !== String(id));
+                if (window.__RN_ADMIN_UID) adminCache.write(window.__RN_ADMIN_UID, 'gallery_list', mediaItems);
+                const card = galleryGrid?.querySelector(`.gallery-item[data-media-id="${CSS.escape(String(id))}"]`);
+                if (card) card.remove();
+                if (mediaItems.length === 0) renderGallery();
+                closeDeleteDialog();
+                try { showToast('Media deleted', 'success'); } catch (_) {}
+            } catch (err) {
+                closeDeleteDialog();
+                try { showToast('Delete failed: ' + (err?.message || err), 'error'); } catch (_) {}
+            }
+        });
+
+        window.deleteMedia = (id, url) => {
+            pendingDelete = { id, url };
+            if (deleteDialog && typeof deleteDialog.showModal === 'function') {
+                deleteDialog.showModal();
             }
         };
 
         // Modal Controls
-        document.getElementById('openUploadModal').addEventListener('click', () => modal.style.display = 'flex');
+        const uploadDialog = document.getElementById('uploadDialog');
+        document.getElementById('openUploadModal').addEventListener('click', () => {
+            if (uploadDialog && typeof uploadDialog.showModal === 'function') uploadDialog.showModal();
+        });
+        document.getElementById('closeUpload')?.addEventListener('click', () => uploadDialog?.close());
+        document.getElementById('cancelUpload')?.addEventListener('click', () => uploadDialog?.close());
+        document.getElementById('startUpload')?.addEventListener('click', async () => {
+            const pickEl = document.getElementById('pick');
+            const files = pickEl && pickEl.files ? Array.from(pickEl.files) : [];
+            if (!files.length) {
+                showToast('Please choose at least one photo or video to upload.', 'error');
+                return;
+            }
+            const startBtn = document.getElementById('startUpload');
+            const statusEl = document.getElementById('uploadStatus');
+            const category = document.getElementById('category')?.value || 'Events';
+            const mediaLabel = document.getElementById('mediaLabel')?.value?.trim() || null;
+            const showSlider = !!document.getElementById('showSlider')?.checked;
+            if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Uploading...'; }
+            if (statusEl) statusEl.textContent = 'Uploading...';
+            try {
+                await authService.getCurrentUser();
+                const studioSlides = (window.__RN_GALLERY_STUDIO && typeof window.__RN_GALLERY_STUDIO.getSlides === 'function')
+                    ? window.__RN_GALLERY_STUDIO.getSlides()
+                    : [];
+                for (let idx = 0; idx < files.length; idx++) {
+                    const file = files[idx];
+                    const type = file.type && file.type.startsWith('video') ? 'video' : 'image';
+                    const slideMeta = studioSlides[idx] || {};
+                    const itemLabel = (slideMeta.mediaLabel && slideMeta.mediaLabel.trim()) || mediaLabel || null;
+                    const itemFit = type === 'image' && slideMeta.fit === 'crop' ? 'crop' : 'contain';
+                    const itemCrop = itemFit === 'crop' && slideMeta.crop ? slideMeta.crop : null;
+                    await adminService.uploadMedia(file, category, type, showSlider, itemLabel, itemFit, itemCrop);
+                }
+                if (statusEl) statusEl.textContent = 'Uploaded!';
+                uploadDialog?.close();
+                if (pickEl) pickEl.value = '';
+                await loadGallery();
+            } catch (err) {
+                showToast('Upload failed: ' + (err.message || err), 'error');
+                if (statusEl) statusEl.textContent = 'Upload failed';
+            } finally {
+                if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Start Upload'; }
+            }
+        });
+        async function saveCurrentSliderSettings(triggerBtn) {
+            const chosenEl = document.getElementById('chosen');
+            const statusEl = document.getElementById('uploadStatus');
+            const activePreset = document.querySelector('#presets .preset.active')?.dataset?.preset
+                || document.querySelector('#presets .preset.active')?.getAttribute('data-id')
+                || 'fade';
+            const durationMs = Number(document.getElementById('speed')?.value || 1000);
+            const displayMs = Number(document.getElementById('hold')?.value || 2500);
+            if (triggerBtn) triggerBtn.disabled = true;
+            if (chosenEl) chosenEl.textContent = '';
+            if (statusEl) {
+                statusEl.style.color = '';
+                statusEl.textContent = 'Saving…';
+            }
+            let summary = '';
+            try {
+                await adminService.saveGallerySliderSettings({
+                    transition: activePreset,
+                    duration_ms: durationMs,
+                    display_ms: displayMs
+                });
+                const { data: saved, error: readErr } = await getSupabase()
+                    .from('gallery_slider_settings')
+                    .select('*')
+                    .eq('id', 'default')
+                    .maybeSingle();
+                if (readErr) throw readErr;
+                if (!saved || saved.transition !== activePreset || Number(saved.duration_ms) !== durationMs || Number(saved.display_ms) !== displayMs) {
+                    throw new Error('Saved settings verification failed');
+                }
+                summary = `Saved: ${saved.transition} (${(saved.duration_ms / 1000).toFixed(1)}s / ${(saved.display_ms / 1000).toFixed(1)}s)`;
+                if (statusEl) statusEl.textContent = summary;
+            } catch (err) {
+                const msg = err?.message ? `Save failed: ${err.message}` : 'Save failed';
+                if (statusEl) statusEl.textContent = msg;
+                try {
+                    if (typeof showToast === 'function') showToast('Failed to save animation settings: ' + (err?.message || err), 'error');
+                } catch (_) {}
+                return;
+            } finally {
+                if (triggerBtn) triggerBtn.disabled = false;
+            }
+            try {
+                if (typeof showToast === 'function') showToast(summary, 'success');
+            } catch (_) {}
+        }
+        document.getElementById('choose')?.addEventListener('click', (e) => saveCurrentSliderSettings(e.currentTarget));
+        document.getElementById('saveSliderSettings')?.addEventListener('click', (e) => saveCurrentSliderSettings(e.currentTarget));
         document.querySelectorAll('.modal-close, .modal-close-btn').forEach(btn => btn.addEventListener('click', () => modal.style.display = 'none'));
 
         init();
     </script>
+<script src="js/gallery-studio.js"></script>
 </body>
 </html>
 

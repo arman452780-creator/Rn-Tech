@@ -154,9 +154,12 @@ import { adminCache } from './js/adminCache.js';
             try {
                 const fresh = await adminService.getAllNotices();
                 if (!adminCache.isCurrent(reqToken)) return;
-                notices = fresh || [];
-                adminCache.write(uid, 'notices_list', notices, reqToken);
-                renderNotices();
+                const nextNotices = fresh || [];
+                const { changed } = adminCache.writeIfChanged(uid, 'notices_list', nextNotices, reqToken);
+                notices = nextNotices;
+                if (changed || !Array.isArray(cached)) {
+                    renderNotices();
+                }
             } catch (err) {
                 console.error("Load failed:", err);
             }

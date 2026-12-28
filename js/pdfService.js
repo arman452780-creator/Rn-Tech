@@ -98,6 +98,8 @@ const FACTORY_DESIGN_OPTIONS = {
     showSignatures: true,
     showSignature: true,
     showQrCode: true,
+    qrOffsetX: 0,
+    qrOffsetY: 0,
     showFooterTimestamp: true
 };
 
@@ -452,6 +454,17 @@ export const pdfService = {
                 picked[key] = options[key];
             }
         });
+        if (options) {
+            if (options.showQrCode !== undefined) {
+                picked.showQrCode = options.showQrCode !== false;
+            }
+            if (options.qrOffsetX !== undefined && Number.isFinite(Number(options.qrOffsetX))) {
+                picked.qrOffsetX = Number(options.qrOffsetX);
+            }
+            if (options.qrOffsetY !== undefined && Number.isFinite(Number(options.qrOffsetY))) {
+                picked.qrOffsetY = Number(options.qrOffsetY);
+            }
+        }
         return picked;
     },
 
@@ -1291,25 +1304,61 @@ NOTIFY pgrst, 'reload schema';`;
                 tempQrDiv.style.top = '-9999px';
                 document.body.appendChild(tempQrDiv);
 
-                new window.QRCode(tempQrDiv, {
-                    text: `Reg: ${registrationNo} | ID: ${studentId}`,
-                    width: 80,
-                    height: 80,
-                    colorDark: "#000000",
-                    colorLight: "#ffffff",
-                    correctLevel: window.QRCode.CorrectLevel.L
-                });
+                try {
+                    new window.QRCode(tempQrDiv, {
+                        text: `RN-TECH Computer Academy\nAdmission Registration Form\nRegistration No: ${registrationNo}\nStudent ID: ${studentId}\nWebsite: rntechraiyam.com`,
+                        width: 80,
+                        height: 80,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: window.QRCode.CorrectLevel.L
+                    });
+                } catch (qrInitErr) {
+                    console.error('[PDF QR] QRCode init failed:', qrInitErr);
+                }
 
-                setTimeout(() => {
+                const finalizeWithQr = (attempt = 0) => {
                     const canvas = tempQrDiv.querySelector('canvas');
-                    if (canvas) {
-                        const qrDataUrl = canvas.toDataURL('image/png');
-                        const qrSize = 20;
-                        const qrY = opts.showSignatures !== false
-                            ? (bottomSigLineY - qrSize - 4)
-                            : (footerY - qrSize - 5);
-                        doc.addImage(qrDataUrl, 'PNG', margin, Math.max(margin, qrY), qrSize, qrSize);
+                    const imgEl = tempQrDiv.querySelector('img');
+                    const qrDataUrl = canvas
+                        ? canvas.toDataURL('image/png')
+                        : (imgEl && imgEl.src && imgEl.src.startsWith('data:image/') ? imgEl.src : null);
+
+                    if (!qrDataUrl && attempt === 0) {
+                        setTimeout(() => finalizeWithQr(1), 100);
+                        return;
                     }
+
+                    if (qrDataUrl) {
+                        try {
+                            const qrSize = 20;
+                            const defaultQrY = opts.showSignatures !== false
+                                ? (bottomSigLineY - qrSize - 4)
+                                : (footerY - qrSize - 5);
+                            const qrOffX = clampNumber(opts.qrOffsetX, -140, 170, 0);
+                            const qrOffY = clampNumber(opts.qrOffsetY, -250, 100, 0);
+                            const qrX = Number.isFinite(margin + qrOffX)
+                                ? Math.max(margin, Math.min(pageWidth - margin - qrSize, margin + qrOffX))
+                                : margin;
+                            const qrY = Number.isFinite(defaultQrY + qrOffY)
+                                ? Math.max(margin, Math.min(pageHeight - margin - qrSize, defaultQrY + qrOffY))
+                                : Math.max(margin, defaultQrY);
+                            doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+                        } catch (addImgErr) {
+                            console.error('[PDF QR] doc.addImage failed:', addImgErr, {
+                                showQrCode: opts.showQrCode,
+                                qrOffsetX: opts.qrOffsetX,
+                                qrOffsetY: opts.qrOffsetY
+                            });
+                        }
+                    } else {
+                        console.warn('[PDF QR] No QR image/canvas generated', {
+                            showQrCode: opts.showQrCode,
+                            hasQRCode: typeof window.QRCode !== 'undefined',
+                            html: tempQrDiv.innerHTML
+                        });
+                    }
+
                     if (tempQrDiv.parentNode) {
                         tempQrDiv.parentNode.removeChild(tempQrDiv);
                     }
@@ -1318,8 +1367,16 @@ NOTIFY pgrst, 'reload schema';`;
                         blobUrl: URL.createObjectURL(blob),
                         doc: doc
                     });
-                }, 80);
+                };
+
+                setTimeout(() => finalizeWithQr(0), 80);
             } else {
+                if (opts.showQrCode !== false) {
+                    console.warn('[PDF QR] Skipped because window.QRCode is undefined', {
+                        showQrCode: opts.showQrCode,
+                        hasQRCode: typeof window.QRCode !== 'undefined'
+                    });
+                }
                 const blob = doc.output('blob');
                 resolve({
                     blobUrl: URL.createObjectURL(blob),
@@ -2016,18 +2073,21 @@ NOTIFY pgrst, 'reload schema';`;
                 font-weight: 600;
             }
             #pdfPreviewModal .pdf-preview-pane {
+                position: relative;
                 flex: 1;
                 background: #1e2436;
                 display: flex;
                 flex-direction: column;
                 min-width: 0;
                 min-height: 0;
+                overflow: hidden;
+                contain: layout size style;
             }
             #pdfPreviewModal #pdfPreviewIframe {
-                flex: 1;
+                position: absolute;
+                inset: 0;
                 width: 100%;
                 height: 100%;
-                min-height: 0;
                 border: none;
                 background: #323639;
             }
@@ -2382,6 +2442,20 @@ NOTIFY pgrst, 'reload schema';`;
                     <div class="pdf-field">
                         <label for="pdfSigOffY">Move Up / Down <span class="pdf-range-val" data-range-for="sigOffsetY">${o.sigOffsetY}mm</span></label>
                         <input id="pdfSigOffY" data-pdf-scope="options" data-pdf-key="sigOffsetY" type="range" min="-120" max="35" step="1" value="${escapeAttr(o.sigOffsetY)}">
+                    </div>
+                    <div class="pdf-field full" style="margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <strong style="font-size:0.78rem;color:#e2e8f0;">QR Code Position</strong>
+                            <button type="button" class="pdf-btn" id="pdfResetQrPosBtn" style="padding:3px 8px;font-size:0.72rem;cursor:pointer;">Reset QR Position</button>
+                        </div>
+                    </div>
+                    <div class="pdf-field">
+                        <label for="pdfQrOffX">QR Left / Right <span class="pdf-range-val" data-range-for="qrOffsetX">${o.qrOffsetX || 0}mm</span></label>
+                        <input id="pdfQrOffX" data-pdf-scope="options" data-pdf-key="qrOffsetX" type="range" min="-20" max="165" step="1" value="${escapeAttr(o.qrOffsetX || 0)}">
+                    </div>
+                    <div class="pdf-field">
+                        <label for="pdfQrOffY">QR Up / Down <span class="pdf-range-val" data-range-for="qrOffsetY">${o.qrOffsetY || 0}mm</span></label>
+                        <input id="pdfQrOffY" data-pdf-scope="options" data-pdf-key="qrOffsetY" type="range" min="-220" max="60" step="1" value="${escapeAttr(o.qrOffsetY || 0)}">
                     </div>
                 </div>
             </details>
@@ -2884,8 +2958,34 @@ NOTIFY pgrst, 'reload schema';`;
             syncBadge.style.display = 'none';
         }
 
-        document.getElementById('pdfPreviewIframe').src = blobUrl;
+        document.getElementById('pdfPreviewIframe').src = blobUrl + '#view=FitH&navpanes=0';
         modal.style.display = 'flex';
+        this._syncQrDragOverlay();
+    },
+
+    _syncQrDragOverlay() {
+        const oldOverlay = document.getElementById('pdfQrDragOverlay');
+        if (oldOverlay) oldOverlay.remove();
+
+        const modalEl = document.getElementById('pdfPreviewModal');
+        if (modalEl && !modalEl.dataset.qrResetBound) {
+            modalEl.dataset.qrResetBound = '1';
+            modalEl.addEventListener('click', (e) => {
+                const rstBtn = e.target.closest('#pdfResetQrPosBtn');
+                if (!rstBtn || !this._editorState) return;
+                this._editorState.customOptions.qrOffsetX = 0;
+                this._editorState.customOptions.qrOffsetY = 0;
+                const xInput = document.getElementById('pdfQrOffX');
+                const yInput = document.getElementById('pdfQrOffY');
+                const xSpan = modalEl.querySelector('[data-range-for="qrOffsetX"]');
+                const ySpan = modalEl.querySelector('[data-range-for="qrOffsetY"]');
+                if (xInput) xInput.value = '0';
+                if (yInput) yInput.value = '0';
+                if (xSpan) xSpan.textContent = '0mm';
+                if (ySpan) ySpan.textContent = '0mm';
+                this._scheduleLiveRegenerate();
+            });
+        }
     },
 
     async _handleSaveGlobalDesignClick() {
@@ -3247,7 +3347,7 @@ NOTIFY pgrst, 'reload schema';`;
         });
     },
 
-    _scheduleLiveRegenerate(delayMs = 240) {
+    _scheduleLiveRegenerate(delayMs = 350) {
         if (!this._editorState) return;
         const syncBadge = document.getElementById('pdfSyncBadge');
         if (syncBadge) {
@@ -3276,14 +3376,75 @@ NOTIFY pgrst, 'reload schema';`;
                 this._editorState.currentBlobUrl = result.blobUrl;
                 this._editorState.currentDoc = result.doc;
 
-                const iframe = document.getElementById('pdfPreviewIframe');
-                if (iframe) iframe.src = result.blobUrl;
-
                 const downloadBtn = document.getElementById('pdfDownloadLiveBtn');
                 if (downloadBtn) downloadBtn.style.display = result.doc ? 'inline-flex' : 'none';
 
-                if (oldUrl && oldUrl !== result.blobUrl) {
-                    setTimeout(() => URL.revokeObjectURL(oldUrl), 1000);
+                const currentIframe = document.getElementById('pdfPreviewIframe');
+                const previewPane = currentIframe ? currentIframe.parentElement : document.querySelector('#pdfPreviewModal .pdf-preview-pane');
+
+                if (previewPane && currentIframe) {
+                    if (getComputedStyle(previewPane).position === 'static') {
+                        previewPane.style.position = 'relative';
+                    }
+                    // Ensure current iframe stays mounted and visible underneath while staging loads
+                    currentIframe.style.position = 'absolute';
+                    currentIframe.style.inset = '0';
+                    currentIframe.style.width = '100%';
+                    currentIframe.style.height = '100%';
+                    currentIframe.style.border = '0';
+                    currentIframe.style.zIndex = '2';
+
+                    // Remove any previous unused staging iframe
+                    previewPane.querySelectorAll('iframe.pdf-staging-iframe').forEach(el => el.remove());
+
+                    const staging = document.createElement('iframe');
+                    staging.className = 'pdf-staging-iframe';
+                    staging.title = 'PDF Preview';
+                    staging.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:1;opacity:0;pointer-events:none;transition:opacity 120ms ease;';
+
+                    let swapped = false;
+                    const finishSwap = () => {
+                        if (swapped) return;
+                        swapped = true;
+                        if (!this._editorState || seq !== this._editorState.renderSeq) {
+                            staging.remove();
+                            URL.revokeObjectURL(result.blobUrl);
+                            return;
+                        }
+                        staging.id = 'pdfPreviewIframe';
+                        staging.classList.remove('pdf-staging-iframe');
+                        staging.style.zIndex = '2';
+                        staging.style.opacity = '1';
+                        staging.style.pointerEvents = 'auto';
+
+                        const prev = currentIframe;
+                        prev.removeAttribute('id');
+                        prev.style.zIndex = '1';
+
+                        setTimeout(() => {
+                            if (prev && prev.parentNode) prev.remove();
+                            if (oldUrl && oldUrl !== result.blobUrl) {
+                                setTimeout(() => URL.revokeObjectURL(oldUrl), 1000);
+                            }
+                        }, 150);
+
+                        if (syncBadge) {
+                            syncBadge.textContent = this._editorState.mode === 'global' ? 'Demo Form Preview' : 'Live Sync';
+                            syncBadge.classList.remove('updating');
+                        }
+                    };
+
+                    staging.addEventListener('load', () => setTimeout(finishSwap, 120), { once: true });
+                    // Safety fallback in case browser PDF viewer skips firing load
+                    setTimeout(finishSwap, 900);
+                    staging.src = result.blobUrl + '#view=FitH&navpanes=0';
+                    previewPane.appendChild(staging);
+                    return;
+                } else if (currentIframe) {
+                    currentIframe.src = result.blobUrl;
+                    if (oldUrl && oldUrl !== result.blobUrl) {
+                        setTimeout(() => URL.revokeObjectURL(oldUrl), 1000);
+                    }
                 }
             }
 

@@ -389,43 +389,47 @@ async function initDynamicSlider() {
 
     const loadSlider = async () => {
         try {
-            const sliderImages = await dbService.getSliderImages();
+            const [sliderImages, sliderSettings] = await Promise.all([
+                dbService.getSliderImages(),
+                dbService.getGallerySliderSettings()
+            ]);
             console.log("Gallery Images Loaded");
             console.log("Featured Slider Images:", sliderImages);
+            console.log("Slider Settings:", sliderSettings);
 
             if (sliderImages && sliderImages.length > 0) {
                 // Save navigation buttons
                 const prevBtn = container.querySelector('.prev-btn');
                 const nextBtn = container.querySelector('.next-btn');
-                
+
                 // Clear existing slides and dots
                 container.innerHTML = '';
                 dotsContainer.innerHTML = '';
 
-                // Add dynamic slides
-                sliderImages.forEach((img, index) => {
-                    const slide = document.createElement('div');
-                    slide.className = `slide ${index === 0 ? 'active' : ''}`;
-                    
-                    if (img.media_type === 'video') {
-                        slide.innerHTML = `<video src="${img.media_url}" autoplay muted loop width="100%"></video>`;
-                    } else {
-                        slide.innerHTML = `<img src="${img.media_url}" alt="Slider Image" width="100%" loading="lazy">`;
-                    }
-                    container.appendChild(slide);
+                // Create approved photo-to-photo stage inside #hero-slider-container
+                const stage = document.createElement('div');
+                stage.className = 'photo';
+                stage.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit;';
+                container.appendChild(stage);
 
+                const labelBadge = document.createElement('div');
+                labelBadge.className = 'hero-slide-label';
+                labelBadge.style.cssText = 'position:absolute;left:16px;bottom:16px;z-index:4;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,0.72);color:#fff;font-size:0.85rem;font-weight:600;backdrop-filter:blur(6px);pointer-events:none;display:none;';
+                container.appendChild(labelBadge);
+
+                sliderImages.forEach((_, index) => {
                     const dot = document.createElement('span');
                     dot.className = `dot ${index === 0 ? 'active' : ''}`;
                     dot.setAttribute('data-slide', index);
                     dotsContainer.appendChild(dot);
                 });
 
-                // Put buttons back
+                // Put buttons back on top of stage
                 if (prevBtn) container.appendChild(prevBtn);
                 if (nextBtn) container.appendChild(nextBtn);
-                
-                // Re-initialize slider logic from script.js
-                reinitSliderLogic();
+
+                // Initialize approved photo-to-photo transition engine
+                initApprovedSliderEngine(stage, labelBadge, sliderImages, sliderSettings, dotsContainer, prevBtn, nextBtn);
                 console.log("Homepage Slider Synced");
             }
         } catch (error) {
@@ -445,62 +449,184 @@ async function initDynamicSlider() {
         .subscribe();
 }
 
-function reinitSliderLogic() {
-    let slideIndex = 0;
-    const slides = document.querySelectorAll('.slide');
-    const dots = document.querySelectorAll('.dot');
-    const prevBtn = document.querySelector('.prev-btn');
-    const nextBtn = document.querySelector('.next-btn');
+function initApprovedSliderEngine(photo, labelBadge, items, sliderSettings, dotsContainer, prevBtn, nextBtn) {
+    if (!photo || !items.length) return;
 
-    if (!slides.length) return;
-
-    function showSlides(n) {
-        if (n >= slides.length) { slideIndex = 0; }
-        if (n < 0) { slideIndex = slides.length - 1; }
-
-        slides.forEach(slide => slide.classList.remove('active'));
-        dots.forEach(dot => dot.classList.remove('active'));
-
-        slides[slideIndex].classList.add('active');
-        if(dots[slideIndex]) dots[slideIndex].classList.add('active');
+    if (window._heroSliderState) {
+        clearTimeout(window._heroSliderState.timer);
+        clearTimeout(window._heroSliderState.finish);
+        window._heroSliderState.generation++;
     }
 
-    function nextSlide() {
-        showSlides(++slideIndex);
+    const state = {
+        timer: null,
+        finish: null,
+        generation: 0,
+        current: 0,
+        transitionCount: 0,
+        running: false
+    };
+    window._heroSliderState = state;
+
+    const presetId = (sliderSettings && sliderSettings.transition) || 'fade';
+    const durationMs = Math.max(0, Number(sliderSettings && sliderSettings.duration_ms) || 800);
+    const displayMs = Math.max(500, Number(sliderSettings && sliderSettings.display_ms) || 4000);
+    const dots = dotsContainer ? dotsContainer.querySelectorAll('.dot') : [];
+
+    function getCleanMediaLabel(item) {
+        const raw = item && item.media_label ? String(item.media_label).trim() : '';
+        if (!raw) return '';
+        if (/[\/\\]/.test(raw)) return '';
+        if (/\.(jpe?g|png|webp|gif|bmp|svg|mp4|mov|webm|avi)$/i.test(raw)) return '';
+        if (/^0\.[0-9]{6,}$/.test(raw)) return '';
+        if (item.media_url) {
+            const urlFile = String(item.media_url).split('?')[0].split('/').pop() || '';
+            const urlBase = urlFile.replace(/\.[^.]+$/, '');
+            if (raw === urlFile || (urlBase && raw === urlBase)) return '';
+        }
+        return raw;
     }
 
-    function prevSlide() {
-        showSlides(--slideIndex);
+    function updateDotsAndLabel(i) {
+        dots.forEach((dot, idx) => dot.classList.toggle('active', idx === i));
+        const lbl = getCleanMediaLabel(items[i]);
+        if (labelBadge) {
+            labelBadge.textContent = lbl;
+            labelBadge.style.display = lbl ? 'block' : 'none';
+        }
     }
 
-    let slideInterval = setInterval(nextSlide, 4000);
-
-    function startTimer() {
-        clearInterval(slideInterval);
-        slideInterval = setInterval(nextSlide, 4000);
+    function createLayer(item, name, styles = {}, isBase = false) {
+        const el = document.createElement(item.media_type === 'video' ? 'video' : 'img');
+        el.className = 'layer ' + (isBase ? 'base' : 'incoming');
+        el.src = item.media_url;
+        if (item.media_type === 'video') {
+            el.autoplay = true;
+            el.muted = true;
+            el.loop = true;
+            el.playsInline = true;
+        } else {
+            el.alt = getCleanMediaLabel(item) || 'Slider Image';
+        }
+        const fit = item.media_fit === 'contain' ? 'contain' : 'cover';
+        const crop = item.media_crop && typeof item.media_crop === 'object' ? item.media_crop : null;
+        const posX = crop && typeof crop.x === 'number' ? crop.x : 50;
+        const posY = crop && typeof crop.y === 'number' ? crop.y : 50;
+        el.style.cssText = `position:absolute;inset:0;width:100%;height:100%;object-fit:${fit};object-position:${posX}% ${posY}%;`;
+        el.style.animationName = name;
+        Object.assign(el.style, styles);
+        photo.appendChild(el);
+        return el;
     }
 
-    if(prevBtn) {
-        prevBtn.onclick = () => {
-            prevSlide();
-            startTimer();
-        };
-    }
-    
-    if(nextBtn) {
-        nextBtn.onclick = () => {
-            nextSlide();
-            startTimer();
-        };
+    function clearTimers() {
+        clearTimeout(state.timer);
+        clearTimeout(state.finish);
+        state.generation++;
+        state.running = false;
     }
 
+    function staticSlide(i) {
+        photo.replaceChildren();
+        createLayer(items[i], 'none', {}, true);
+        updateDotsAndLabel(i);
+    }
+
+    function schedule() {
+        clearTimeout(state.timer);
+        if (items.length > 1) {
+            state.timer = setTimeout(() => advance(1), displayMs);
+        }
+    }
+
+    function transition(from, to, reverse) {
+        clearTimers();
+        const id = state.generation;
+        const d = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : durationMs;
+        const oldItem = items[from];
+        const nextItem = items[to];
+        photo.replaceChildren();
+        createLayer(oldItem, 'none', {}, true);
+        photo.style.setProperty('--duration', d + 'ms');
+        updateDotsAndLabel(to);
+        state.running = true;
+
+        if (presetId === 'none' || d === 0) {
+            staticSlide(to);
+            state.running = false;
+            schedule();
+            return;
+        }
+
+        if (presetId === 'slice') {
+            for (let i = 0; i < 5; i++) {
+                const x = createLayer(nextItem, 'slice', {
+                    animationDelay: ((reverse ? 4 - i : i) * d * 0.095) + 'ms',
+                    animationDuration: (d * 0.62) + 'ms'
+                });
+                x.style.setProperty('--begin', i * 20 + '%');
+                x.style.setProperty('--end', (i + 1) * 20 + '%');
+                x.style.setProperty('--shift', (i % 2 ? '-24px' : '24px'));
+            }
+        } else if (presetId === 'split') {
+            if (reverse) {
+                createLayer(nextItem, 'splitEdgesLeft');
+                createLayer(nextItem, 'splitEdgesRight');
+            } else {
+                createLayer(nextItem, 'splitCenter');
+            }
+        } else if (presetId === 'curtain') {
+            createLayer(nextItem, reverse ? 'curtainReverse' : 'curtain');
+        } else if (presetId === 'verticalCurtain') {
+            createLayer(nextItem, reverse ? 'verticalCurtainReverse' : 'verticalCurtain');
+        } else if (presetId === 'filmPush') {
+            const oldLayer = photo.querySelector('.base');
+            if (oldLayer) {
+                oldLayer.classList.remove('base');
+                oldLayer.style.animationName = reverse ? 'filmPushOutReverse' : 'filmPushOut';
+                oldLayer.style.animationTimingFunction = 'linear';
+            }
+            createLayer(nextItem, reverse ? 'filmPushInReverse' : 'filmPushIn', { animationTimingFunction: 'linear' });
+        } else if (presetId === 'iris') {
+            createLayer(nextItem, reverse ? 'irisReverse' : 'iris');
+        } else {
+            createLayer(nextItem, presetId);
+        }
+
+        state.finish = setTimeout(() => {
+            if (id !== state.generation) return;
+            staticSlide(to);
+            state.running = false;
+            schedule();
+        }, d + 35);
+    }
+
+    function advance(delta) {
+        if (items.length < 2) return;
+        const previous = state.current;
+        state.current = (state.current + delta + items.length) % items.length;
+        const reverse = state.transitionCount++ % 2 === 1;
+        transition(previous, state.current, reverse);
+    }
+
+    if (prevBtn) {
+        prevBtn.onclick = () => advance(-1);
+    }
+    if (nextBtn) {
+        nextBtn.onclick = () => advance(1);
+    }
     dots.forEach((dot, index) => {
         dot.onclick = () => {
-            slideIndex = index;
-            showSlides(slideIndex);
-            startTimer();
+            if (index === state.current) return;
+            const previous = state.current;
+            state.current = index;
+            const reverse = state.transitionCount++ % 2 === 1;
+            transition(previous, state.current, reverse);
         };
     });
+
+    staticSlide(0);
+    schedule();
 }
 
 function showSuccessMessage(form, title, message) {

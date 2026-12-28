@@ -1566,9 +1566,8 @@ if (openManageCoursesBtn && manageInstCoursesModal) {
 export function getAttendanceCacheScope(firebaseUid) {
     const supaUid = window.__RN_ADMIN_UID;
     if (!supaUid || !firebaseUid) return null;
-    const dualUid = `${supaUid}:${firebaseUid}`;
-    adminCache.setSession(dualUid);
-    return dualUid;
+    adminCache.setSession(supaUid);
+    return `attendance:${firebaseUid}`;
 }
 
 // --- Student Tracking V2 UI Adapter Wiring ---

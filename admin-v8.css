@@ -88,6 +88,12 @@ body {
         max-height: 100dvh !important;
         display: flex !important;
         flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        padding: 18px 17px 16px !important;
+        border-right: 1px solid #263348 !important;
+        border-bottom: 0 !important;
         overflow: hidden !important;
         box-sizing: border-box !important;
         transform: translateX(-100%) !important;
@@ -99,7 +105,13 @@ body {
         visibility: visible !important;
         pointer-events: auto !important;
     }
+    .sidebar .brand,
+    .sidebar .account {
+        width: 100% !important;
+        flex-shrink: 0 !important;
+    }
     .sidebar .nav-body {
+        width: 100% !important;
         flex: 1 1 auto !important;
         min-height: 0 !important;
         overflow-y: auto !important;

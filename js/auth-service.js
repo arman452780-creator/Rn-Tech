@@ -56,6 +56,22 @@ export const authService = {
     },
 
     async getCurrentUser() {
+        const client = supabase || getSupabase();
+        if (!client) throw new Error('Supabase client is not initialized.');
+        const { data: { session } } = await client.auth.getSession();
+        if (session && session.user) {
+            // Revalidate session with server in background; redirect if revoked/expired
+            supabase.auth.getUser().then(({ data, error }) => {
+                if (error || !data?.user) {
+                    supabase.auth.signOut().finally(() => {
+                        if (!location.pathname.endsWith('admin-login.html')) {
+                            window.location.replace('admin-login.html');
+                        }
+                    });
+                }
+            }).catch(() => {});
+            return session.user;
+        }
         const { data: { user } } = await supabase.auth.getUser();
         return user;
     },

@@ -90,6 +90,36 @@ export const adminCache = {
         }
     },
 
+    writeIfChanged(uid, scope, data, token = null) {
+        if (!uid || !scope || uid !== activeUid) return { changed: false, written: false };
+        if (token && !this.isCurrent(token)) return { changed: false, written: false };
+        try {
+            const sanitized = sanitize(data);
+            const nextJson = JSON.stringify(sanitized);
+            const key = makeKey(uid, scope);
+            const raw = localStorage.getItem(key);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.uid === uid && parsed.scope === scope) {
+                    const prevJson = JSON.stringify(parsed.data ?? null);
+                    if (prevJson === nextJson) {
+                        return { changed: false, written: false };
+                    }
+                }
+            }
+            const payload = {
+                uid,
+                scope,
+                updatedAt: Date.now(),
+                data: sanitized
+            };
+            localStorage.setItem(key, JSON.stringify(payload));
+            return { changed: true, written: true };
+        } catch {
+            return { changed: true, written: this.write(uid, scope, data, token) };
+        }
+    },
+
     invalidate(uid, scope) {
         if (!uid || !scope) return;
         try {
